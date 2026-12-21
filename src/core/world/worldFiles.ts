@@ -1,0 +1,15 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import type { LevelFile } from '../map/level';
+import type { WorldElementsFile } from './elements';
+
+/** Test access to the files the game downloads from `public/assets/world`. */
+const WORLD_FOLDER = new URL('../../../public/assets/world/', import.meta.url);
+
+const readJson = <Content>(path: string): Content =>
+  JSON.parse(readFileSync(new URL(path, WORLD_FOLDER), 'utf8')) as Content;
+
+export const readElementsFile = () => readJson<WorldElementsFile>('elements.json');
+export const readMapFile = (file: string) => readJson<LevelFile>(`maps/${file}`);
+export const mapFiles = () =>
+  readdirSync(new URL('maps/', WORLD_FOLDER)).filter((file) => file.endsWith('.json'));
+export const worldFileExists = (path: string) => existsSync(new URL(path, WORLD_FOLDER));

@@ -33,6 +33,7 @@ npm run verify     # format + lint + typecheck + unit + build + e2e (to samo co 
 - `src/core/` – czysta logika gry bez importów z Phasera (fizyka, projekcja izometryczna, mapa). Deterministyczna, testowana jednostkowo.
 - `src/game/` – warstwa Phasera: sceny, renderowanie, wejście. Cienka, deleguje do `src/core`.
 - `window.__DG__` – hak testowy (stan auta, mapa) używany przez Playwright; nie używać w kodzie gry.
+- `public/assets/world/` – elementy świata (obrazki w grupach, katalog `elements.json`) i mapy (`maps/*.json`), poza kodem gry. Instrukcja dodawania: `public/assets/world/README.md`.
 - Assety w `public/assets/`; źródła Blendera sprite'ów w `tools/blender/`.
 
 ## Phaser 4

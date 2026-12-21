@@ -3,16 +3,19 @@ import { createCar, stepCar } from '../../core/car/carPhysics';
 import type { CarInput, CarState } from '../../core/car/types';
 import { tileCenterToWorld } from '../../core/iso';
 import type { CityMap } from '../../core/map/cityMap';
-import { loadLevel } from '../../core/map/level1';
+import type { Level } from '../../core/map/level';
 import { carSilhouette } from '../../core/occlusion';
 import { PickupSprite, preloadPickup } from '../car/PickupSprite';
+import { showLoadError } from '../hud/loadError';
 import { SpeedHud } from '../hud/SpeedHud';
 import { exposeTestHook } from '../testHook';
 import { CityMapView } from '../world/CityMapView';
+import { createLevel, preloadWorld, requestedMapName } from '../world/worldAssets';
 
 const CAMERA_LERP = 0.12;
 
 export class DrivingScene extends Phaser.Scene {
+  private readonly mapName = requestedMapName();
   private map!: CityMap;
   private car!: CarState;
   private view!: CityMapView;
@@ -26,10 +29,20 @@ export class DrivingScene extends Phaser.Scene {
 
   preload(): void {
     preloadPickup(this);
+    preloadWorld(this, this.mapName);
   }
 
   create(): void {
-    const { map, spawn } = loadLevel();
+    try {
+      this.startLevel(createLevel(this, this.mapName));
+    } catch (error) {
+      console.error(error);
+      showLoadError(this, this.mapName, error);
+      this.scene.pause();
+    }
+  }
+
+  private startLevel({ map, spawn }: Level): void {
     this.map = map;
     this.car = createCar(tileCenterToWorld(spawn.tile), spawn.heading);
 
@@ -41,7 +54,8 @@ export class DrivingScene extends Phaser.Scene {
     const { x, y, width, height } = this.view.cameraBounds;
     this.cameras.main
       .setBounds(x, y, width, height)
-      .startFollow(this.pickup, true, CAMERA_LERP, CAMERA_LERP);
+      .startFollow(this.pickup, true, CAMERA_LERP, CAMERA_LERP)
+      .preRender();
 
     exposeTestHook({
       getCar: () => this.car,
@@ -58,7 +72,7 @@ export class DrivingScene extends Phaser.Scene {
     const dt = deltaMs / 1000;
     this.car = stepCar(this.car, this.readInput(), dt, this.map);
     this.pickup.show(this.car);
-    this.view.revealBehindTallObjects(carSilhouette(this.car), dt);
+    this.view.update(this.cameras.main.worldView, carSilhouette(this.car), dt);
     this.hud.showSpeed(this.car.speed);
   }
 

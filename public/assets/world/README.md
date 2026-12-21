@@ -1,0 +1,51 @@
+# Elementy świata
+
+Wszystko, z czego zbudowana jest plansza, leży w tym folderze. Dodanie elementu lub mapy nie wymaga zmian w kodzie gry.
+
+| Co                                                                       | Gdzie                                                              |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| Obrazki elementów, folder na grupę                                       | `grass/`, `roads/`, `sidewalks/`, `water/`, `trees/`, `buildings/` |
+| Katalog elementów: grupy, kolizje, zakotwiczenie, znaki używane w mapach | `elements.json`                                                    |
+| Mapy                                                                     | `maps/*.json`                                                      |
+
+## Nowa mapa
+
+Utwórz `maps/nazwa.json` i otwórz grę z `?map=nazwa` w adresie. Bez parametru ładuje się `level1`.
+
+```json
+{
+  "spawn": { "col": 1, "row": 2, "direction": "+col" },
+  "layout": ["......", ".::::.", ".####.", ".####.", ".:3T:.", "......"]
+}
+```
+
+- `layout`: jeden napis to jeden wiersz, jeden znak to jeden kafelek. Wszystkie wiersze muszą mieć tę samą długość, rozmiar mapy jest dowolny.
+- `spawn.direction`: kierunek jazdy na starcie, `+col` (w prawo w dół ekranu), `-col`, `+row` (w lewo w dół) lub `-row`.
+- Droga o szerokości dwóch kafelków dostaje linię środkową automatycznie.
+- `npm test` sprawdza każdą mapę z tego folderu: czy drogi się łączą, nie dochodzą do krawędzi, a auto startuje na drodze i ma miejsce.
+
+## Znaki
+
+| Znak      | Kafelek                              |
+| --------- | ------------------------------------ |
+| `.`       | trawnik                              |
+| `#`       | droga                                |
+| `:`       | chodnik                              |
+| `~`       | woda                                 |
+| `T`       | drzewo na trawniku                   |
+| `1` – `4` | budynek o tylu piętrach, na chodniku |
+
+## Nowy element
+
+1. Wrzuć obrazek SVG, PNG lub WebP do folderu grupy. Nowa grupa to nowy folder.
+2. Dodaj wpis w `elements.json`, pod `ground` (podłoże) albo `objects` (to, co stoi na podłożu).
+3. Przypisz mu znak w `symbols`: podłoże i opcjonalnie obiekt na nim.
+
+Pola wpisu:
+
+- `images`: warianty wyglądu. Gra wybiera jeden dla każdego kafelka, zawsze ten sam.
+- `solid`: czy auto się od niego odbija.
+- `anchor` (tylko obiekty): piksel obrazka, licząc od lewego górnego rogu, który stoi na środku kafelka.
+- `outline` (tylko obiekty): punkty obrysu względem `anchor`. Na ich podstawie obiekt robi się przezroczysty, gdy zasłania auto.
+
+Kafelek to romb 128×64 px. Obrazek podłoża ma 132×68 px, żeby sąsiednie kafelki zachodziły na siebie bez szpar. Obiekt zajmuje jeden kafelek. Grupa `roads` oznacza drogi, więc nowe nawierzchnie dróg dodawaj do niej.
