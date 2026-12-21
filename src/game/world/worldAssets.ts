@@ -10,9 +10,7 @@ const mapKey = (name: string) => `map-${name}`;
 
 /** Map chosen in the page address, e.g. `?map=level1`. */
 export function requestedMapName(): string {
-  const name = new URLSearchParams(window.location.search).get('map') ?? DEFAULT_MAP;
-  if (!/^[\w-]+$/.test(name)) throw new Error(`Invalid map name '${name}'`);
-  return name;
+  return new URLSearchParams(window.location.search).get('map') || DEFAULT_MAP;
 }
 
 /** Queues the map, the element catalogue and, once that is known, every image it lists. */
@@ -20,7 +18,7 @@ export function preloadWorld(scene: Phaser.Scene, mapName: string): void {
   const catalogueLoaded = `${Phaser.Loader.Events.FILE_KEY_COMPLETE}json-${ELEMENTS_KEY}`;
   scene.load.once(catalogueLoaded, () => preloadElementImages(scene));
   scene.load.json(ELEMENTS_KEY, `${WORLD_URL}/elements.json`);
-  scene.load.json(mapKey(mapName), `${WORLD_URL}/maps/${mapName}.json`);
+  scene.load.json(mapKey(mapName), `${WORLD_URL}/maps/${encodeURIComponent(mapName)}.json`);
 }
 
 export function createLevel(scene: Phaser.Scene, mapName: string): Level {
@@ -29,11 +27,19 @@ export function createLevel(scene: Phaser.Scene, mapName: string): Level {
 }
 
 function preloadElementImages(scene: Phaser.Scene): void {
-  const { images } = parseWorldElements(readJson<WorldElementsFile>(scene, ELEMENTS_KEY));
-  for (const image of images) {
+  for (const image of listElementImages(scene)) {
     const url = `${WORLD_URL}/${image}`;
     if (image.endsWith('.svg')) scene.load.svg(image, url);
     else scene.load.image(image, url);
+  }
+}
+
+function listElementImages(scene: Phaser.Scene): readonly string[] {
+  try {
+    return parseWorldElements(readJson<WorldElementsFile>(scene, ELEMENTS_KEY)).images;
+  } catch {
+    // Throwing here would stall the loader; createLevel parses the file again and reports it.
+    return [];
   }
 }
 

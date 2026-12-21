@@ -3,8 +3,10 @@ import { createCar, stepCar } from '../../core/car/carPhysics';
 import type { CarInput, CarState } from '../../core/car/types';
 import { tileCenterToWorld } from '../../core/iso';
 import type { CityMap } from '../../core/map/cityMap';
+import type { Level } from '../../core/map/level';
 import { carSilhouette } from '../../core/occlusion';
 import { PickupSprite, preloadPickup } from '../car/PickupSprite';
+import { showLoadError } from '../hud/loadError';
 import { SpeedHud } from '../hud/SpeedHud';
 import { exposeTestHook } from '../testHook';
 import { CityMapView } from '../world/CityMapView';
@@ -31,7 +33,16 @@ export class DrivingScene extends Phaser.Scene {
   }
 
   create(): void {
-    const { map, spawn } = createLevel(this, this.mapName);
+    try {
+      this.startLevel(createLevel(this, this.mapName));
+    } catch (error) {
+      console.error(error);
+      showLoadError(this, this.mapName, error);
+      this.scene.pause();
+    }
+  }
+
+  private startLevel({ map, spawn }: Level): void {
     this.map = map;
     this.car = createCar(tileCenterToWorld(spawn.tile), spawn.heading);
 
