@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { SHIFT_RULES } from '../src/core/delivery/shift';
+import { startGame } from './support/game';
 
 const HEADING_ALONG_COLS = -Math.PI / 4;
 const OPEN_ROAD = { col: 30, row: 17 };
@@ -34,8 +35,7 @@ async function startDriving(page: Page): Promise<void> {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/');
-  await page.waitForFunction(() => window.__DG__?.getShift() !== undefined);
+  await startGame(page);
 });
 
 test('the clock waits until the player drives off', async ({ page }) => {
@@ -55,7 +55,7 @@ test('a whole shift: three parcels, back to the depot, three more, result and re
   test.setTimeout(90_000);
   const attachScreenshot = async (name: string) =>
     testInfo.attach(name, {
-      body: await page.locator('#game canvas').screenshot(),
+      body: await page.screenshot(),
       contentType: 'image/png',
     });
   await attachScreenshot('start');
@@ -74,8 +74,8 @@ test('a whole shift: three parcels, back to the depot, three more, result and re
   expect((await readShift(page)).phase).toBe('finished');
   await attachScreenshot('result');
 
-  const { width, height } = page.viewportSize()!;
-  await page.mouse.click(width / 2, height / 2 + 122);
+  await expect(page.getByRole('heading', { name: 'Wszystko dowiezione!' })).toBeVisible();
+  await page.getByRole('button', { name: 'Jeszcze raz' }).click();
   await expect.poll(async () => (await readShift(page)).phase).toBe('ready');
   expect(await deliveredCount(page)).toBe(0);
 });

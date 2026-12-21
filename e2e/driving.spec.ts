@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { footprint } from '../src/core/car/carPhysics';
 import type { CarState } from '../src/core/car/types';
 import { countDistinctColours } from './support/canvas';
+import { startGame } from './support/game';
 
 async function readCar(page: Page): Promise<CarState> {
   return page.evaluate(() => window.__DG__!.getCar());
@@ -51,8 +52,7 @@ async function waitUntilBlocked(page: Page): Promise<void> {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/?map=level1');
-  await page.waitForFunction(() => window.__DG__ !== undefined);
+  await startGame(page, '/?map=level1');
 });
 
 test('shows the map with the pickup at the spawn point', async ({ page }, testInfo) => {

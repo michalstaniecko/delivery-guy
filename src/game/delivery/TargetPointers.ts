@@ -1,71 +1,83 @@
 import type Phaser from 'phaser';
-import { pointAtOffscreen, type EdgePointer } from '../../core/delivery/edgePointer';
+import type { CarState } from '../../core/car/types';
 import { placeCentre, type Place, type Places } from '../../core/delivery/places';
-import { tileCenterToWorld, worldToScreen, type Vec2 } from '../../core/iso';
-import { HUD_DEPTH, HUD_TEXT_STYLE } from '../hud/hudStyle';
+import {
+  layoutWaypoints,
+  shownMetres,
+  type Waypoint,
+  type WaypointTarget,
+} from '../../core/delivery/waypoints';
+import { TILE_HEIGHT, tileCenterToWorld, worldToScreen } from '../../core/iso';
+import type { Settings } from '../../core/settings/settings';
+import { TargetBadge } from './TargetBadge';
 import { DELIVERY_COLOURS } from './deliveryStyle';
 
-/** Room between the pointers and the window's edge, clear of the HUD in the upper corners. */
-const INSET = { side: 90, top: 120, bottom: 80 } as const;
-const LABEL_DISTANCE = 34;
+/** Room between the badges and the window's edge, clear of the rest of the HUD. */
+const INSET = { side: 48, top: 145, bottom: 100 } as const;
+/** From the middle of a place to its badge: up to the top of its area, then clear of the arrow. */
+const ANCHOR_LIFT = { world: TILE_HEIGHT, window: 38 } as const;
 
-interface Pointer {
-  arrow: Phaser.GameObjects.Triangle;
-  label: Phaser.GameObjects.Text;
-  target: Vec2;
-}
-
-/** Arrows round the edge of the window towards targets that are out of sight. */
+/** Name badges with arrows that lead to the targets, both in view and out of it. */
 export class TargetPointers {
-  private readonly pointers: ReadonlyMap<string, Pointer>;
+  private readonly badges: ReadonlyMap<string, TargetBadge>;
+  private shown: readonly Waypoint[] = [];
 
   constructor(
-    private readonly scene: Phaser.Scene,
+    hudScene: Phaser.Scene,
+    private readonly worldCamera: Phaser.Cameras.Scene2D.Camera,
     { depot, deliveries }: Places,
   ) {
-    this.pointers = new Map([
-      [depot.id, this.createPointer(depot, DELIVERY_COLOURS.depot)],
+    this.badges = new Map([
+      [depot.id, new TargetBadge(hudScene, depot.name, DELIVERY_COLOURS.depot)],
       ...deliveries.map(
-        (place) => [place.id, this.createPointer(place, DELIVERY_COLOURS.address)] as const,
+        ({ id, name }) => [id, new TargetBadge(hudScene, name, DELIVERY_COLOURS.address)] as const,
       ),
     ]);
   }
 
-  show(targets: readonly Place[]): void {
-    const { worldView } = this.scene.cameras.main;
+  get waypoints(): readonly Waypoint[] {
+    return this.shown;
+  }
+
+  show(
+    targets: readonly Place[],
+    car: CarState,
+    { pointers, showDistances }: Settings,
+    dt: number,
+  ): void {
+    const { width, height } = this.worldCamera;
     const view = {
-      x: worldView.x + INSET.side,
-      y: worldView.y + INSET.top,
-      width: Math.max(1, worldView.width - 2 * INSET.side),
-      height: Math.max(1, worldView.height - INSET.top - INSET.bottom),
+      x: INSET.side,
+      y: INSET.top,
+      width: Math.max(1, width - 2 * INSET.side),
+      height: Math.max(1, height - INSET.top - INSET.bottom),
     };
-    for (const [id, pointer] of this.pointers) {
-      const isTarget = targets.some((target) => target.id === id);
-      const edge = isTarget ? pointAtOffscreen(pointer.target, view) : undefined;
-      place(pointer, edge && { ...edge, x: edge.x - worldView.x, y: edge.y - worldView.y });
+    const seen = targets.map((place) => this.seeTarget(place, car, showDistances));
+    this.shown = layoutWaypoints(seen, view, pointers);
+    for (const [id, badge] of this.badges) {
+      badge.show(
+        this.shown.find((waypoint) => waypoint.id === id),
+        dt,
+      );
     }
   }
 
-  private createPointer(target: Place, colour: number): Pointer {
-    const arrow = this.scene.add
-      .triangle(0, 0, 0, 0, 0, 26, 40, 13, colour)
-      .setStrokeStyle(3, DELIVERY_COLOURS.light)
-      .setScrollFactor(0)
-      .setDepth(HUD_DEPTH);
-    const label = this.scene.add
-      .text(0, 0, target.name, { ...HUD_TEXT_STYLE, fontSize: '16px' })
-      .setOrigin(0.5)
-      .setScrollFactor(0)
-      .setDepth(HUD_DEPTH);
-    return { arrow, label, target: worldToScreen(tileCenterToWorld(placeCentre(target))) };
-  }
-}
+  private seeTarget(place: Place, car: CarState, showDistance: boolean): WaypointTarget {
+    const { worldView, zoom } = this.worldCamera;
+    const centre = tileCenterToWorld(placeCentre(place));
+    const distance = Math.hypot(centre.x - car.position.x, centre.y - car.position.y);
+    const badge = this.badges.get(place.id)!;
+    badge.setMetres(showDistance ? shownMetres(distance) : undefined);
 
-function place({ arrow, label }: Pointer, edge: EdgePointer | undefined): void {
-  arrow.setVisible(edge !== undefined);
-  label.setVisible(edge !== undefined);
-  if (!edge) return;
-  arrow.setPosition(edge.x, edge.y).setRotation(edge.angle);
-  const isPointingUp = edge.angle < 0;
-  label.setPosition(edge.x, edge.y + (isPointingUp ? LABEL_DISTANCE : -LABEL_DISTANCE));
+    const onMap = worldToScreen(centre);
+    const position = { x: (onMap.x - worldView.x) * zoom, y: (onMap.y - worldView.y) * zoom };
+    const lift = ANCHOR_LIFT.world * zoom + ANCHOR_LIFT.window;
+    return {
+      id: place.id,
+      position,
+      badgeAnchor: { x: position.x, y: position.y - lift },
+      badgeSize: badge.size,
+      distance,
+    };
+  }
 }

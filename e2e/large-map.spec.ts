@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { LevelFile } from '../src/core/map/level';
 import { countDistinctColours } from './support/canvas';
+import { startGame } from './support/game';
 
 /** Drawn as one texture it would be 12 800 px wide, more than many GPUs allow. */
 const SIZE = 100;
@@ -27,8 +28,7 @@ test('a map much larger than the first level is drawn all the way to its far cor
   await page.route('**/assets/world/maps/large.json', (route) =>
     route.fulfill({ json: createLargeMap() }),
   );
-  await page.goto('/?map=large');
-  await page.waitForFunction(() => window.__DG__ !== undefined);
+  await startGame(page, '/?map=large');
 
   await page.evaluate((tile) => window.__DG__!.placeCar(tile, 0), FAR_CORNER);
   const canvas = page.locator('#game canvas');
