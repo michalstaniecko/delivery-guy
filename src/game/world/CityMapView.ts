@@ -54,6 +54,8 @@ function tallTextureKey(cell: MapCell, col: number, row: number): string | undef
 export class CityMapView {
   /** Screen-space area of the map's tiles, e.g. for camera bounds. */
   readonly screenBounds: ScreenRect;
+  /** Everything drawn, including tree tops above the back edge and the earth skirt. */
+  readonly cameraBounds: ScreenRect;
   readonly ground: Phaser.GameObjects.RenderTexture;
   readonly tallObjects: Phaser.GameObjects.Image[];
 
@@ -62,6 +64,7 @@ export class CityMapView {
     this.screenBounds = mapScreenBounds(map);
     this.ground = this.bakeGround(scene, map);
     this.tallObjects = this.addTallObjects(scene, map);
+    this.cameraBounds = drawnArea([this.ground, ...this.tallObjects]);
   }
 
   destroy(): void {
@@ -102,6 +105,15 @@ export class CityMapView {
     }
     return objects;
   }
+}
+
+function drawnArea(objects: Phaser.GameObjects.Components.GetBounds[]): ScreenRect {
+  const bounds = objects.map((object) => object.getBounds());
+  const left = Math.min(...bounds.map((b) => b.left));
+  const top = Math.min(...bounds.map((b) => b.top));
+  const right = Math.max(...bounds.map((b) => b.right));
+  const bottom = Math.max(...bounds.map((b) => b.bottom));
+  return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
 function drawRoadCentreLines(g: Phaser.GameObjects.Graphics, map: CityMap) {

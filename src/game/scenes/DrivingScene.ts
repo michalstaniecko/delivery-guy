@@ -36,7 +36,7 @@ export class DrivingScene extends Phaser.Scene {
     this.hud = new SpeedHud(this);
     this.cursors = this.input.keyboard!.createCursorKeys();
 
-    const { x, y, width, height } = view.screenBounds;
+    const { x, y, width, height } = view.cameraBounds;
     this.cameras.main
       .setBounds(x, y, width, height)
       .startFollow(this.pickup, true, CAMERA_LERP, CAMERA_LERP);

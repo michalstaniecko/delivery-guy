@@ -1,11 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { CAR_TUNING, createCar, footprint, speedToKmh, stepCar } from './carPhysics';
+import { headingToVector, tileCenterToWorld, worldToTile, worldToTileFloat } from '../iso';
 import type { CarInput, CarState, CollisionWorld } from './types';
 
 const FRAME = 1 / 60;
 const openWorld: CollisionWorld = { isSolidAt: () => false };
 const WALL_X = 200;
 const wallOnTheRight: CollisionWorld = { isSolidAt: (p) => p.x > WALL_X };
+
+/** A tile edge, which runs diagonally in world space: everything past row −0.5 is solid. */
+const tileEdgeWall: CollisionWorld = { isSolidAt: (p) => worldToTileFloat(p).row < -0.5 };
+/** Heading straight into `tileEdgeWall`. */
+const INTO_TILE_EDGE = Math.PI / 4;
+const singleTile = { col: 3, row: 0 };
+const singleTileObstacle: CollisionWorld = {
+  isSolidAt: (p) => {
+    const tile = worldToTile(p);
+    return tile.col === singleTile.col && tile.row === singleTile.row;
+  },
+};
 
 const noInput: CarInput = {
   accelerate: false,
@@ -162,6 +175,42 @@ describe('collisions', () => {
     expect(car.speed).toBeGreaterThan(0);
   });
 
+  it.each([20, 45, 60])('slides along a tile edge hit at %i°', (degrees) => {
+    const towardWall = INTO_TILE_EDGE + ((90 - degrees) * Math.PI) / 180;
+    let everOverlapped = false;
+    const car = drive(createCar({ x: 0, y: 0 }, towardWall), gas, 3, tileEdgeWall, (s) => {
+      everOverlapped ||= overlaps(s, tileEdgeWall);
+    });
+    expect(everOverlapped).toBe(false);
+    expect(car.speed).toBeGreaterThan(30);
+    expect(Math.hypot(car.position.x, car.position.y)).toBeGreaterThan(80);
+  });
+
+  it.each([
+    { lane: 0, heading: 0, blocked: true },
+    { lane: 8, heading: 0.1, blocked: true },
+    { lane: -12, heading: -0.2, blocked: true },
+    // Clips the tile's bottom corner with its side, then slides past it.
+    { lane: 64 + CAR_TUNING.carWidth / 2 - 4, heading: 0, blocked: false },
+  ])(
+    'keeps a solid tile corner out of the car body ($lane px, $heading rad)',
+    ({ lane, heading, blocked }) => {
+      const obstacle = tileCenterToWorld(singleTile);
+      let deepestPoke = 0;
+      const car = drive(
+        createCar({ x: 0, y: obstacle.y + lane }, heading),
+        gas,
+        3,
+        singleTileObstacle,
+        (s) => {
+          deepestPoke = Math.max(deepestPoke, penetrationDepth(s, singleTileObstacle));
+        },
+      );
+      expect(car.position.x < obstacle.x).toBe(blocked);
+      expect(deepestPoke).toBeLessThanOrEqual(CAR_TUNING.footprintSampleSpacing / 2);
+    },
+  );
+
   it('refuses to rotate into a wall', () => {
     const touchingWall = {
       ...moving(0, Math.PI / 2),
@@ -172,12 +221,38 @@ describe('collisions', () => {
   });
 });
 
+/** How deep (px) solid ground reaches into the car body, sampled on a 1 px grid. */
+function penetrationDepth(car: CarState, world: CollisionWorld): number {
+  const forward = headingToVector(car.heading);
+  const left = { x: forward.y, y: -forward.x };
+  const halfLength = CAR_TUNING.carLength / 2;
+  const halfWidth = CAR_TUNING.carWidth / 2;
+  let deepest = 0;
+  for (let along = -halfLength; along <= halfLength; along++) {
+    for (let across = -halfWidth; across <= halfWidth; across++) {
+      const point = {
+        x: car.position.x + forward.x * along + left.x * across,
+        y: car.position.y + forward.y * along + left.y * across,
+      };
+      if (!world.isSolidAt(point)) continue;
+      const depth = Math.min(halfLength - Math.abs(along), halfWidth - Math.abs(across));
+      deepest = Math.max(deepest, depth);
+    }
+  }
+  return deepest;
+}
+
 describe('footprint', () => {
   it('outlines the car along its heading', () => {
     const points = footprint(createCar({ x: 100, y: 50 }, 0));
     const xs = points.map((p) => p.x);
     const ys = points.map((p) => p.y);
-    expect(points).toHaveLength(8);
+    points.forEach((point, i) => {
+      const next = points[(i + 1) % points.length]!;
+      expect(Math.hypot(next.x - point.x, next.y - point.y)).toBeLessThanOrEqual(
+        CAR_TUNING.footprintSampleSpacing,
+      );
+    });
     expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(CAR_TUNING.carLength);
     expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(CAR_TUNING.carWidth);
   });

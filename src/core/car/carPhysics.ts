@@ -15,13 +15,19 @@ export const CAR_TUNING = {
   fullSteeringSpeed: 90,
   /** Fraction of speed kept, in the opposite direction, after hitting a wall head-on. */
   collisionBounce: 0.2,
-  /** Speed lost per second, as a fraction, while scraping along a wall. */
-  wallScrapeDrag: 1.5,
+  /**
+   * Speed lost per second, as a fraction, while scraping along a wall: the base
+   * amount for a grazing touch plus up to `wallScrapeDrag` for a steep hit.
+   */
+  wallGrazeDrag: 0.3,
+  wallScrapeDrag: 6,
   carLength: 72,
   carWidth: 32,
   /** Longer frames (tab switches, hitches) are cut short to keep the simulation stable. */
   maxFrameDt: 0.05,
   maxSubstepDt: 1 / 120,
+  /** Gap between collision probes on the car's outline; also the deepest a solid corner can poke in. */
+  footprintSampleSpacing: 6,
   pixelsPerMetre: 17,
 } as const;
 
@@ -47,26 +53,37 @@ export function stepCar(
   return state;
 }
 
-/** Points along the car's outline (corners and edge midpoints) used for collision. */
+/**
+ * Points along the car's outline used for collision, no more than
+ * `footprintSampleSpacing` apart so a solid tile's corner cannot slip between them.
+ */
 export function footprint({ position, heading }: CarState): Vec2[] {
   const forward = headingToVector(heading);
   const left = { x: forward.y, y: -forward.x };
   const halfLength = CAR_TUNING.carLength / 2;
   const halfWidth = CAR_TUNING.carWidth / 2;
-  const offsets: [along: number, across: number][] = [
-    [1, 1],
-    [1, 0],
-    [1, -1],
-    [0, -1],
-    [-1, -1],
-    [-1, 0],
-    [-1, 1],
-    [0, 1],
+  const corners: [along: number, across: number][] = [
+    [halfLength, halfWidth],
+    [halfLength, -halfWidth],
+    [-halfLength, -halfWidth],
+    [-halfLength, halfWidth],
   ];
-  return offsets.map(([along, across]) => ({
-    x: position.x + forward.x * along * halfLength + left.x * across * halfWidth,
-    y: position.y + forward.y * along * halfLength + left.y * across * halfWidth,
-  }));
+  const toWorld = ([along, across]: [number, number]): Vec2 => ({
+    x: position.x + forward.x * along + left.x * across,
+    y: position.y + forward.y * along + left.y * across,
+  });
+
+  const points: Vec2[] = [];
+  corners.forEach((from, i) => {
+    const to = corners[(i + 1) % corners.length]!;
+    const edgeLength = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    const segments = Math.ceil(edgeLength / CAR_TUNING.footprintSampleSpacing);
+    for (let step = 0; step < segments; step++) {
+      const t = step / segments;
+      points.push(toWorld([from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t]));
+    }
+  });
+  return points;
 }
 
 export function speedToKmh(speed: number): number {
@@ -128,17 +145,37 @@ function resolveMove(
   const fullMove = moved(displacement);
   if (fits(fullMove)) return fullMove;
 
-  const scrapedSpeed = speed * Math.max(0, 1 - CAR_TUNING.wallScrapeDrag * dt);
-  const slides = [moved({ x: displacement.x, y: 0 }), moved({ x: 0, y: displacement.y })]
-    .filter((slide) => slide.position.x !== car.position.x || slide.position.y !== car.position.y)
-    .sort((a, b) => slideLength(b, car) - slideLength(a, car));
-  const slide = slides.find(fits);
-  if (slide) return { ...slide, speed: scrapedSpeed };
+  const fullLength = Math.hypot(displacement.x, displacement.y);
+  const slide = SLIDE_AXES.map((axis) => moved(project(displacement, axis)))
+    .filter((candidate) => slideLength(candidate, car) > 0)
+    .sort((a, b) => slideLength(b, car) - slideLength(a, car))
+    .find(fits);
+  if (slide) {
+    const alignment = slideLength(slide, car) / fullLength;
+    const drag = CAR_TUNING.wallGrazeDrag + CAR_TUNING.wallScrapeDrag * (1 - alignment);
+    return { ...slide, speed: speed * Math.max(0, 1 - drag * dt) };
+  }
 
   const bouncedSpeed = -speed * CAR_TUNING.collisionBounce;
   const rotatedInPlace = { position: car.position, heading, speed: bouncedSpeed };
   if (fits(rotatedInPlace)) return rotatedInPlace;
   return { ...car, speed: bouncedSpeed };
+}
+
+/**
+ * Directions the car may slide in after a blocked move: the world axes, and the
+ * map's tile edges, which run diagonally in world space (see `core/iso`).
+ */
+const SLIDE_AXES: readonly Vec2[] = [
+  { x: 1, y: 0 },
+  { x: 0, y: 1 },
+  { x: Math.SQRT1_2, y: Math.SQRT1_2 },
+  { x: Math.SQRT1_2, y: -Math.SQRT1_2 },
+];
+
+function project(vector: Vec2, unitAxis: Vec2): Vec2 {
+  const length = vector.x * unitAxis.x + vector.y * unitAxis.y;
+  return { x: unitAxis.x * length, y: unitAxis.y * length };
 }
 
 function slideLength(slide: CarState, from: CarState): number {
