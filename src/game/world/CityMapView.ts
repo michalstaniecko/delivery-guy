@@ -1,5 +1,11 @@
 import type Phaser from 'phaser';
-import { TILE_HEIGHT, TILE_WIDTH, tileCenterToWorld, worldToScreen } from '../../core/iso';
+import {
+  TILE_HEIGHT,
+  TILE_WIDTH,
+  tileCenterToWorld,
+  worldToScreen,
+  type TileCoord,
+} from '../../core/iso';
 import {
   mapScreenBounds,
   type CityMap,
@@ -7,6 +13,8 @@ import {
   type ScreenRect,
 } from '../../core/map/cityMap';
 import { roadCentreLines } from '../../core/map/roadMarkings';
+import { tallSilhouette } from '../../core/map/tallShapes';
+import { occludes, stepOccluderAlpha, type Silhouette } from '../../core/occlusion';
 import { depthForWorld, GROUND_DEPTH } from './depth';
 import { fillPolygon, type Point } from './drawing';
 import { PALETTE } from './palette';
@@ -46,6 +54,13 @@ function tallTextureKey(cell: MapCell, col: number, row: number): string | undef
   return undefined;
 }
 
+/** A building or tree: its image, and the outline used to tell when it hides the car. */
+export interface TallObject {
+  tile: TileCoord;
+  image: Phaser.GameObjects.Image;
+  silhouette: Silhouette;
+}
+
 /**
  * Draws a CityMap: flat ground baked into one RenderTexture, plus one depth-sorted
  * Image per building or tree. Objects are placed at screen = worldToScreen(world);
@@ -57,19 +72,26 @@ export class CityMapView {
   /** Everything drawn, including tree tops above the back edge and the earth skirt. */
   readonly cameraBounds: ScreenRect;
   readonly ground: Phaser.GameObjects.RenderTexture;
-  readonly tallObjects: Phaser.GameObjects.Image[];
+  readonly tallObjects: readonly TallObject[];
 
   constructor(scene: Phaser.Scene, map: CityMap) {
     createTileTextures(scene);
     this.screenBounds = mapScreenBounds(map);
     this.ground = this.bakeGround(scene, map);
     this.tallObjects = this.addTallObjects(scene, map);
-    this.cameraBounds = drawnArea([this.ground, ...this.tallObjects]);
+    this.cameraBounds = drawnArea([this.ground, ...this.tallObjects.map(({ image }) => image)]);
   }
 
   destroy(): void {
     this.ground.destroy();
-    for (const object of this.tallObjects) object.destroy();
+    for (const { image } of this.tallObjects) image.destroy();
+  }
+
+  /** Fades whatever hides `target`, and restores what no longer does. Call once per frame. */
+  revealBehindTallObjects(target: Silhouette, dt: number): void {
+    for (const { image, silhouette } of this.tallObjects) {
+      image.setAlpha(stepOccluderAlpha(image.alpha, occludes(silhouette, target), dt));
+    }
   }
 
   private bakeGround(scene: Phaser.Scene, map: CityMap): Phaser.GameObjects.RenderTexture {
@@ -91,17 +113,19 @@ export class CityMapView {
     return ground;
   }
 
-  private addTallObjects(scene: Phaser.Scene, map: CityMap): Phaser.GameObjects.Image[] {
-    const objects: Phaser.GameObjects.Image[] = [];
+  private addTallObjects(scene: Phaser.Scene, map: CityMap): TallObject[] {
+    const objects: TallObject[] = [];
     for (const { col, row, cell } of map.tilesBackToFront()) {
       const key = tallTextureKey(cell, col, row);
-      if (!key) continue;
       const world = tileCenterToWorld({ col, row });
+      const outline = tallSilhouette(cell, world);
+      if (!key || !outline) continue;
       const screen = worldToScreen(world);
       const image = scene.add.image(screen.x, screen.y, key);
       image.setOrigin(0.5, 1 - TALL_GROUND_CENTRE_FROM_BOTTOM / image.height);
-      image.setDepth(depthForWorld(world));
-      objects.push(image);
+      const depth = depthForWorld(world);
+      image.setDepth(depth);
+      objects.push({ tile: { col, row }, image, silhouette: { depth, outline } });
     }
     return objects;
   }
