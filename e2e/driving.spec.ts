@@ -52,6 +52,22 @@ async function countDistinctColours(page: Page, png: Buffer): Promise<number> {
   }, png.toString('base64'));
 }
 
+/** Waits until the car stops making progress, e.g. while pressed against a wall. */
+async function waitUntilBlocked(page: Page): Promise<void> {
+  let previous = { x: Infinity, y: Infinity };
+  await expect
+    .poll(
+      async () => {
+        const { position } = await readCar(page);
+        const progress = Math.hypot(position.x - previous.x, position.y - previous.y);
+        previous = position;
+        return progress;
+      },
+      { timeout: 60_000, intervals: [1000] },
+    )
+    .toBeLessThan(5);
+}
+
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
   await page.waitForFunction(() => window.__DG__ !== undefined);
@@ -98,15 +114,24 @@ test('left and right arrows steer while driving', async ({ page }) => {
 });
 
 test('the car stops at the edge of the map without overlapping it', async ({ page }) => {
+  // The drive to the edge takes ~7 s of game time, longer on a slow CI browser
+  // whose frames are clamped (see CAR_TUNING.maxFrameDt).
+  test.setTimeout(90_000);
+  const start = await readCar(page);
+  await holdUntil(page, ['ArrowUp'], (car) => car.speed > 200);
   await page.keyboard.down('ArrowUp');
-  await expect
-    .poll(async () => (await readCar(page)).speed, { timeout: 15_000 })
-    .toBeGreaterThan(200);
-  const car = await waitUntilStopped(page);
+  await waitUntilBlocked(page);
   await page.keyboard.up('ArrowUp');
+
+  const car = await waitUntilStopped(page);
   const overlapping = await page.evaluate(
     (points) => points.filter((point) => window.__DG__!.map.isSolidAt(point)),
     footprint(car),
   );
   expect(overlapping).toEqual([]);
+  const distanceDriven = Math.hypot(
+    car.position.x - start.position.x,
+    car.position.y - start.position.y,
+  );
+  expect(distanceDriven).toBeGreaterThan(1500);
 });
