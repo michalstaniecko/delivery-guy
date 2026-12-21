@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { TileCoord } from '../src/core/iso';
 import { OCCLUSION_TUNING } from '../src/core/occlusion';
+import { startGame } from './support/game';
 
 const HEADING_ALONG_COLS = -Math.PI / 4;
 const BEHIND_TOWER = { col: 4, row: 4 };
@@ -23,8 +24,7 @@ async function expectAlpha(page: Page, tile: TileCoord, alpha: number): Promise<
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/?map=level1');
-  await page.waitForFunction(() => window.__DG__ !== undefined);
+  await startGame(page, '/?map=level1');
 });
 
 test('a building fades while it hides the car and turns solid again afterwards', async ({

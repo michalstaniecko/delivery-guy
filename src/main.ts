@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DrivingScene } from './game/scenes/DrivingScene';
+import { HudScene } from './game/scenes/HudScene';
 
 new Phaser.Game({
   type: Phaser.AUTO,
@@ -10,5 +11,5 @@ new Phaser.Game({
     width: window.innerWidth,
     height: window.innerHeight,
   },
-  scene: [DrivingScene],
+  scene: [DrivingScene, HudScene],
 });

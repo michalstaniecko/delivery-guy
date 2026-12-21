@@ -7,6 +7,7 @@ import { DELIVERY_COLOURS } from './deliveryStyle';
 
 const PARCEL_SIZE = 22;
 const PARCEL_GAP = 6;
+const OBJECTIVE_BACKGROUND = 'rgba(29, 42, 31, 0.85)';
 const LAST_SECONDS = 30;
 const LAST_SECONDS_COLOUR = '#ff8f7a';
 
@@ -26,7 +27,7 @@ export class ShiftHud {
         .setDepth(HUD_DEPTH);
     this.clock = text(40, 1, 0);
     this.deliveries = text(18, 1, 0);
-    this.objective = text(20, 0.5, 1);
+    this.objective = text(20, 0.5, 1).setBackgroundColor(OBJECTIVE_BACKGROUND).setPadding(16, 8);
     this.parcels = scene.add.graphics().setScrollFactor(0).setDepth(HUD_DEPTH);
   }
 
@@ -43,7 +44,7 @@ export class ShiftHud {
     this.drawParcels(shift.parcelsOnBoard, right, HUD_MARGIN + 74);
     this.objective
       .setPosition(width / 2, height - HUD_MARGIN)
-      .setVisible(shift.phase === 'driving')
+      .setVisible(shift.phase !== 'finished')
       .setText(objectiveText(shift, places));
   }
 
@@ -62,7 +63,8 @@ export class ShiftHud {
   }
 }
 
-function objectiveText({ service, parcelsOnBoard }: ShiftState, { depot }: Places): string {
+function objectiveText({ phase, service, parcelsOnBoard }: ShiftState, { depot }: Places): string {
+  if (phase === 'ready') return 'Naciśnij ↑, żeby ruszyć. Zegar ruszy razem z autem';
   if (service) return service.placeId === depot.id ? 'Ładowanie paczek…' : 'Oddajesz paczkę…';
   return parcelsOnBoard === 0
     ? 'Auto puste. Wróć do magazynu po paczki'

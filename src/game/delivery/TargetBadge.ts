@@ -1,0 +1,103 @@
+import type Phaser from 'phaser';
+import { pointAroundBox, type Size, type Waypoint } from '../../core/delivery/waypoints';
+import { HUD_DEPTH, HUD_TEXT_STYLE } from '../hud/hudStyle';
+import { DELIVERY_COLOURS } from './deliveryStyle';
+
+const HEIGHT = 34;
+const PADDING = 12;
+const TEXT_GAP = 8;
+const CORNER_RADIUS = 9;
+const ARROW_GAP = 14;
+const ARROW = { length: 20, width: 24 } as const;
+const NEAREST_SCALE = 1.12;
+/** How quickly a badge slides to a new spot after making room for another, per second. */
+const SLIDE_RATE = 14;
+const TEXT_COLOURS = {
+  name: HUD_TEXT_STYLE.color,
+  distance: '#f4d27a',
+  onLight: '#1d2a1f',
+} as const;
+
+/** The name of a target and its distance in a frame, with an arrow circling it. */
+export class TargetBadge {
+  private readonly container: Phaser.GameObjects.Container;
+  private readonly frame: Phaser.GameObjects.Graphics;
+  private readonly arrow: Phaser.GameObjects.Triangle;
+  private readonly name: Phaser.GameObjects.Text;
+  private readonly distance: Phaser.GameObjects.Text;
+  private metres: number | undefined;
+  private isNearest = false;
+  private width = 0;
+  private shownShiftY = 0;
+
+  constructor(
+    scene: Phaser.Scene,
+    name: string,
+    private readonly colour: number,
+  ) {
+    const text = (content: string, color: string) =>
+      scene.add
+        .text(0, 0, content, { ...HUD_TEXT_STYLE, strokeThickness: 0, color, fontSize: '16px' })
+        .setOrigin(0, 0.5);
+    this.frame = scene.add.graphics();
+    this.arrow = scene.add
+      .triangle(0, 0, 0, 0, 0, ARROW.width, ARROW.length, ARROW.width / 2, colour)
+      .setStrokeStyle(3, DELIVERY_COLOURS.light);
+    this.name = text(name, TEXT_COLOURS.name).setFontStyle('bold');
+    this.distance = text('', TEXT_COLOURS.distance);
+    this.container = scene.add
+      .container(0, 0, [this.arrow, this.frame, this.name, this.distance])
+      .setDepth(HUD_DEPTH)
+      .setVisible(false);
+    this.redraw();
+  }
+
+  get size(): Size {
+    return { width: this.width, height: HEIGHT };
+  }
+
+  setMetres(metres: number | undefined): void {
+    if (metres === this.metres) return;
+    this.metres = metres;
+    this.distance.setText(metres === undefined ? '' : `${metres} m`);
+    this.redraw();
+  }
+
+  show(waypoint: Waypoint | undefined, dt: number): void {
+    const wasVisible = this.container.visible;
+    this.container.setVisible(waypoint !== undefined);
+    if (!waypoint) return;
+    if (waypoint.isNearest !== this.isNearest) {
+      this.isNearest = waypoint.isNearest;
+      this.container.setScale(this.isNearest ? NEAREST_SCALE : 1);
+      this.container.setDepth(HUD_DEPTH + Number(this.isNearest));
+      this.redraw();
+    }
+    this.moveTo(waypoint, wasVisible ? 1 - Math.exp(-SLIDE_RATE * dt) : 1);
+    const arrow = pointAroundBox(this.size, waypoint.angle, ARROW_GAP);
+    this.arrow.setPosition(arrow.x, arrow.y).setRotation(waypoint.angle);
+  }
+
+  /** Follows the target at once, but slides when only the neighbouring badges moved. */
+  private moveTo({ x, y, shiftY }: Waypoint, fraction: number): void {
+    this.shownShiftY += (shiftY - this.shownShiftY) * fraction;
+    this.container.setPosition(x, y - shiftY + this.shownShiftY);
+  }
+
+  private redraw(): void {
+    const hasDistance = this.metres !== undefined;
+    const textWidth = this.name.width + (hasDistance ? TEXT_GAP + this.distance.width : 0);
+    this.width = textWidth + 2 * PADDING;
+    const left = -this.width / 2;
+    this.name.setX(left + PADDING);
+    this.distance.setX(left + PADDING + this.name.width + TEXT_GAP);
+    this.name.setColor(this.isNearest ? TEXT_COLOURS.onLight : TEXT_COLOURS.name);
+    this.distance.setColor(this.isNearest ? TEXT_COLOURS.onLight : TEXT_COLOURS.distance);
+    this.frame
+      .clear()
+      .fillStyle(this.isNearest ? DELIVERY_COLOURS.light : DELIVERY_COLOURS.panel, 0.95)
+      .fillRoundedRect(left, -HEIGHT / 2, this.width, HEIGHT, CORNER_RADIUS)
+      .lineStyle(this.isNearest ? 3 : 2, this.colour, 1)
+      .strokeRoundedRect(left, -HEIGHT / 2, this.width, HEIGHT, CORNER_RADIUS);
+  }
+}

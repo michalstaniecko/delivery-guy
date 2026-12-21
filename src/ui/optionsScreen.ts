@@ -1,0 +1,81 @@
+import {
+  CAMERA_DISTANCES,
+  POINTER_MODES,
+  type CameraDistance,
+  type PointerMode,
+  type Settings,
+} from '../core/settings/settings';
+import { button, el } from './dom';
+
+const POINTER_LABELS: Record<PointerMode, string> = {
+  all: 'Wszystkie',
+  nearest: 'Najbliższy',
+  off: 'Wyłączone',
+};
+const CAMERA_LABELS: Record<CameraDistance, string> = {
+  near: 'Blisko',
+  normal: 'Normalnie',
+  far: 'Daleko',
+};
+
+export function optionsScreen(
+  settings: Settings,
+  change: (changed: Partial<Settings>) => void,
+  goBack: () => void,
+): HTMLElement[] {
+  return [
+    el('h2', {}, 'Opcje'),
+    choice('Strzałki do adresów', POINTER_MODES, POINTER_LABELS, settings.pointers, (pointers) =>
+      change({ pointers }),
+    ),
+    choice('Widok z kamery', CAMERA_DISTANCES, CAMERA_LABELS, settings.camera, (camera) =>
+      change({ camera }),
+    ),
+    toggle('Odległość przy strzałkach', settings.showDistances, (showDistances) =>
+      change({ showDistances }),
+    ),
+    toggle('Podpowiedź sterowania', settings.showControls, (showControls) =>
+      change({ showControls }),
+    ),
+    // An embedded game may not be allowed to go full screen.
+    ...(document.fullscreenEnabled ? [fullscreenToggle()] : []),
+    el('div', { class: 'actions' }, button('Wróć', goBack, 'primary')),
+  ];
+}
+
+function choice<Option extends string>(
+  title: string,
+  options: readonly Option[],
+  labels: Record<Option, string>,
+  selected: Option,
+  onSelect: (option: Option) => void,
+): HTMLElement {
+  const radios = options.map((option) => {
+    const radio = el('input', { type: 'radio', name: title, value: option });
+    radio.checked = option === selected;
+    radio.addEventListener('change', () => onSelect(option));
+    return el('label', {}, radio, el('span', {}, labels[option]));
+  });
+  return el(
+    'fieldset',
+    { class: 'option' },
+    el('legend', {}, title),
+    el('div', { class: 'segments' }, ...radios),
+  );
+}
+
+function toggle(title: string, isOn: boolean, onToggle: (isOn: boolean) => void): HTMLElement {
+  const checkbox = el('input', { type: 'checkbox', role: 'switch' });
+  checkbox.checked = isOn;
+  checkbox.addEventListener('change', () => onToggle(checkbox.checked));
+  return el('label', { class: 'option option--toggle' }, title, checkbox);
+}
+
+function fullscreenToggle(): HTMLElement {
+  return toggle('Pełny ekran', document.fullscreenElement !== null, (isOn) => {
+    const switched = isOn
+      ? document.documentElement.requestFullscreen()
+      : document.exitFullscreen();
+    switched.catch((error: unknown) => console.warn('Full screen was refused', error));
+  });
+}

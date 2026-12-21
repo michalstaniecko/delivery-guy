@@ -11,7 +11,7 @@ export type MarkerStatus = 'depot' | 'address' | 'served' | 'idle';
 const FILL_ALPHA = { depot: 0.55, address: 0.55, served: 0.35, idle: 0.25 } as const;
 const LABEL_GAP = 6;
 
-/** The painted stopping area of a place, with its name above. */
+/** The painted stopping area of a place. Targets are named by their `TargetBadge` instead. */
 export class PlaceMarker {
   private readonly area: Phaser.GameObjects.Graphics;
   private readonly label: Phaser.GameObjects.Text;
@@ -41,7 +41,9 @@ export class PlaceMarker {
       .fillPoints(this.corners, true)
       .lineStyle(5, status === 'idle' ? colour : DELIVERY_COLOURS.light, 0.9)
       .strokePoints(this.corners, true);
-    this.label.setText(status === 'served' ? `${this.place.name}: gotowe` : this.place.name);
+    this.label
+      .setText(status === 'served' ? `${this.place.name}: gotowe` : this.place.name)
+      .setVisible(status === 'served' || status === 'idle');
   }
 }
 
