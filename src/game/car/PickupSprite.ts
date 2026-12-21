@@ -4,11 +4,12 @@ import { headingToFrame, worldToScreen } from '../../core/iso';
 import { depthForWorld } from '../world/depth';
 
 export const PICKUP_TEXTURE_KEY = 'pickup';
-export const PICKUP_SHEET_URL = 'assets/vehicles/pickup.png';
+export const PICKUP_SHEET_URL = 'assets/vehicles/pickup.webp';
 
 /** Layout of the Blender render, see `public/assets/vehicles/pickup.meta.json`. */
 const SHEET_FRAME_SIZE = 256;
-const DIRECTION_COUNT = 16;
+/** One step is 2.8°, about what the car turns in a single 60 fps frame at full lock. */
+const DIRECTION_COUNT = 128;
 const GROUND_PIVOT = { x: 0.5, y: 158 / SHEET_FRAME_SIZE };
 /** Scales the render so the pickup matches `CAR_TUNING.carLength` in world pixels. */
 const DISPLAY_SCALE = 0.4;
@@ -20,7 +21,7 @@ export function preloadPickup(scene: Phaser.Scene): void {
   });
 }
 
-/** The 16-direction pickup, kept in sync with a simulated `CarState`. */
+/** The pre-rendered pickup, kept in sync with a simulated `CarState`. */
 export class PickupSprite extends Phaser.GameObjects.Sprite {
   constructor(scene: Phaser.Scene, car: CarState) {
     super(scene, 0, 0, PICKUP_TEXTURE_KEY, 0);

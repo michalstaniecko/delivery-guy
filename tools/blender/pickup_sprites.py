@@ -1,12 +1,12 @@
 """Model pickupa + render sprite'ow w N kierunkach.
-Uzycie:  python pickup_sprites.py [--dirs 16] [--size 512] [--samples 48] [--only 0,2,5] [--out frames]
-Wymaga:  pip install bpy   (albo: blender -b -P pickup_sprites.py -- --dirs 16 --gpu)
+Uzycie:  python pickup_sprites.py [--dirs 128] [--size 512] [--samples 48] [--gpu] [--only 0,2,5] [--out frames]
+Wymaga:  pip install bpy   (albo: blender -b -P pickup_sprites.py -- --dirs 128 --gpu)
 Kierunek 00 = przod w prawo ekranu, kolejne przeciwnie do ruchu wskazowek zegara."""
 import bpy, bmesh, math, sys, os, argparse
 from mathutils import Vector
 av = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else sys.argv[1:]
 p = argparse.ArgumentParser()
-p.add_argument('--dirs', type=int, default=16); p.add_argument('--size', type=int, default=512)
+p.add_argument('--dirs', type=int, default=128); p.add_argument('--size', type=int, default=512)
 p.add_argument('--samples', type=int, default=48); p.add_argument('--only', default='')
 p.add_argument('--out', default='frames'); p.add_argument('--elev', type=float, default=30)
 p.add_argument('--ortho', type=float, default=6.0)
@@ -169,9 +169,9 @@ if a.gpu:
         S.cycles.device='GPU'; print('RENDER NA GPU:',t,[d.name for d in found])
     else: print('BRAK GPU - renderuje na CPU')
 S.cycles.samples=a.samples; S.cycles.max_bounces=4
-try: S.cycles.use_denoising=True; S.cycles.denoiser='OPENIMAGEDENOISE'
+try: S.cycles.use_denoising=True; S.cycles.denoiser='OPENIMAGEDENOISE'; S.cycles.denoising_use_gpu=a.gpu
 except Exception as x: print('bez odszumiania',x)
-S.render.film_transparent=True; S.render.resolution_x=S.render.resolution_y=a.size; S.render.use_persistent_data=False
+S.render.film_transparent=True; S.render.resolution_x=S.render.resolution_y=a.size; S.render.use_persistent_data=True
 S.render.image_settings.file_format='PNG'; S.render.image_settings.color_mode='RGBA'; S.view_settings.view_transform='Standard'
 os.makedirs(a.out,exist_ok=True); out=os.path.abspath(a.out)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.dirname(out),'pickup.blend'))
@@ -181,4 +181,4 @@ for i in ([int(x) for x in a.only.split(',')] if a.only else range(a.dirs)):
     for kind in ('auto','cien'):
         ground.hide_render = kind=='auto'
         for o in parts: o.visible_camera = kind=='auto'
-        S.render.filepath=f'{out}/{kind}_{i:02d}.png'; bpy.ops.render.render(write_still=True)
+        S.render.filepath=f'{out}/{kind}_{i:03d}.png'; bpy.ops.render.render(write_still=True)
