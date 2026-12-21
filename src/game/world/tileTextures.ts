@@ -1,5 +1,11 @@
 import type Phaser from 'phaser';
 import { TILE_HEIGHT, TILE_WIDTH } from '../../core/iso';
+import {
+  BUILDING_SHAPE,
+  buildingWallHeight,
+  canopyLayerCorners,
+  TREE_CANOPY_LAYERS,
+} from '../../core/map/tallShapes';
 import { diamond, fillPolygon, type Point } from './drawing';
 import { BUILDING_WALLS, PALETTE, shade } from './palette';
 
@@ -7,9 +13,6 @@ import { BUILDING_WALLS, PALETTE, shade } from './palette';
 const GROUND_OVERLAP = 2;
 const PADDING = 2;
 const MAX_FLOORS = 4;
-const FLOOR_HEIGHT = 26;
-const GROUND_FLOOR_EXTRA = 10;
-const BUILDING_HALF_WIDTH = 54;
 const ROOF_RIM = 4;
 const TREE_TEXTURE_HEIGHT = 160;
 
@@ -139,9 +142,8 @@ function tallGroundCentre(textureHeight: number): Point {
 }
 
 function bakeBuilding(scene: Phaser.Scene, floors: number, wall: number, variant: number) {
-  const halfWidth = BUILDING_HALF_WIDTH;
-  const halfHeight = BUILDING_HALF_WIDTH / 2;
-  const wallHeight = GROUND_FLOOR_EXTRA + floors * FLOOR_HEIGHT;
+  const { halfWidth, halfHeight, floorHeight, groundFloorExtra } = BUILDING_SHAPE;
+  const wallHeight = buildingWallHeight(floors);
   const textureHeight = TALL_GROUND_CENTRE_FROM_BOTTOM + halfHeight + wallHeight + PADDING;
   const { x: cx, y: cy } = tallGroundCentre(textureHeight);
   // Faces as functions of t (0..1 along the face, left to right) and z (height above ground).
@@ -170,7 +172,7 @@ function bakeBuilding(scene: Phaser.Scene, floors: number, wall: number, variant
       fillPolygon(g, color, [at(0, 0), at(1, 0), at(1, wallHeight), at(0, wallHeight)]);
       fillPolygon(g, shade(color, 0.85), [at(0, 0), at(1, 0), at(1, 4), at(0, 4)]);
       for (let floor = 0; floor < floors; floor++) {
-        const bottom = GROUND_FLOOR_EXTRA + floor * FLOOR_HEIGHT + 5;
+        const bottom = groundFloorExtra + floor * floorHeight + 5;
         const top = bottom + 13;
         for (const middle of [0.22, 0.5, 0.78]) {
           const glass = random() < 0.18 ? PALETTE.windowLit : PALETTE.window;
@@ -209,14 +211,8 @@ function drawCanopyLayer(
   layer: number,
 ) {
   const [light, mid, dark] = PALETTE.treeLeaves;
-  const corner = (index: number) => {
-    const angle = (Math.PI / 3) * index + Math.PI / 6;
-    return {
-      x: centre.x + Math.cos(angle) * radius,
-      y: centre.y + Math.sin(angle) * radius * 0.78,
-    };
-  };
-  const hexagon = [0, 1, 2, 3, 4, 5].map(corner);
+  const hexagon = canopyLayerCorners(centre, radius);
+  const corner = (index: number) => hexagon[index]!;
   fillPolygon(g, shade(mid, 1 + layer * 0.04), hexagon);
   fillPolygon(g, shade(dark, 1 + layer * 0.04), [centre, corner(5), corner(0), corner(1)]);
   fillPolygon(g, shade(light, 1 + layer * 0.05), [centre, corner(3), corner(4), corner(5)]);
@@ -232,12 +228,7 @@ function bakeTree(scene: Phaser.Scene) {
     g.fillRect(cx - 5, cy - 34, 10, 36);
     g.fillStyle(shade(PALETTE.trunk, 0.75), 1);
     g.fillRect(cx, cy - 34, 5, 36);
-    const layers = [
-      { lift: 50, radius: 38 },
-      { lift: 76, radius: 30 },
-      { lift: 98, radius: 21 },
-    ];
-    layers.forEach(({ lift, radius }, layer) =>
+    TREE_CANOPY_LAYERS.forEach(({ lift, radius }, layer) =>
       drawCanopyLayer(g, { x: cx, y: cy - lift }, radius, layer),
     );
   });
