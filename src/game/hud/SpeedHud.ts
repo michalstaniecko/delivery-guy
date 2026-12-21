@@ -1,14 +1,6 @@
 import type Phaser from 'phaser';
 import { speedToKmh } from '../../core/car/carPhysics';
-
-const HUD_DEPTH = 10_000_000;
-const MARGIN = 16;
-const TEXT_STYLE = {
-  fontFamily: 'system-ui, sans-serif',
-  color: '#f1e4c8',
-  stroke: '#1d2a1f',
-  strokeThickness: 4,
-} as const;
+import { HUD_DEPTH, HUD_MARGIN, HUD_TEXT_STYLE } from './hudStyle';
 
 /** Screen-fixed speedometer and controls hint. */
 export class SpeedHud {
@@ -16,12 +8,12 @@ export class SpeedHud {
 
   constructor(scene: Phaser.Scene) {
     this.speedText = scene.add
-      .text(MARGIN, MARGIN, '', { ...TEXT_STYLE, fontSize: '28px' })
+      .text(HUD_MARGIN, HUD_MARGIN, '', { ...HUD_TEXT_STYLE, fontSize: '28px' })
       .setScrollFactor(0)
       .setDepth(HUD_DEPTH);
     scene.add
-      .text(MARGIN, MARGIN + 38, '↑ gaz   ↓ hamulec / wsteczny   ← → skręt', {
-        ...TEXT_STYLE,
+      .text(HUD_MARGIN, HUD_MARGIN + 38, '↑ gaz   ↓ hamulec / wsteczny   ← → skręt', {
+        ...HUD_TEXT_STYLE,
         fontSize: '16px',
       })
       .setScrollFactor(0)

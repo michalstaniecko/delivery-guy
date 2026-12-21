@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { speedToKmh } from '../car/carPhysics';
 import { tileCenterToWorld, TILE_WIDTH } from '../iso';
 import type { MapLegend } from '../world/elements';
 import { CityMap, mapScreenBounds, parseCityMap } from './cityMap';
@@ -121,5 +122,16 @@ describe('roadCentreLines', () => {
   it('ignores single and three-tile-wide roads', () => {
     expect(roadCentreLines(parseCityMap(['#.#'], legend))).toHaveLength(0);
     expect(roadCentreLines(parseCityMap(['###', '###', '###'], legend))).toHaveLength(0);
+  });
+});
+
+describe('speedLimitAt', () => {
+  it('converts the limit of the ground under a point to world pixels per second', () => {
+    const slow = { '.': { ground: { ...grass, speedLimitKmh: 40 } }, '#': { ground: road } };
+    const map = parseCityMap(['.#'], slow);
+    const limitAt = (col: number) => map.speedLimitAt(tileCenterToWorld({ col, row: 0 }));
+    expect(speedToKmh(limitAt(0)!)).toBeCloseTo(40);
+    expect(limitAt(1)).toBeUndefined();
+    expect(limitAt(5)).toBeUndefined();
   });
 });

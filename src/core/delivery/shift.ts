@@ -1,0 +1,105 @@
+import type { CarState } from '../car/types';
+import { isInPlace, type Place, type Places } from './places';
+
+export const SHIFT_RULES = {
+  durationSeconds: 180,
+  parcelCapacity: 3,
+  /** How long the car must stand on a place, in total, to load or hand over parcels. */
+  serviceSeconds: 1,
+  /** World pixels per second; anything slower counts as standing still. */
+  standstillSpeed: 40,
+} as const;
+
+/** `ready` waits for the first press of the throttle, so reading the rules costs no time. */
+export type ShiftPhase = 'ready' | 'driving' | 'finished';
+
+/** One delivery shift: every address waits for one parcel, and any parcel fits any address. */
+export interface ShiftState {
+  phase: ShiftPhase;
+  secondsLeft: number;
+  parcelsOnBoard: number;
+  deliveredIds: readonly string[];
+  /** Loading or unloading in progress. */
+  service?: { placeId: string; seconds: number } | undefined;
+}
+
+export function createShift({ deliveries }: Places): ShiftState {
+  return {
+    phase: 'ready',
+    secondsLeft: SHIFT_RULES.durationSeconds,
+    parcelsOnBoard: Math.min(SHIFT_RULES.parcelCapacity, deliveries.length),
+    deliveredIds: [],
+  };
+}
+
+export function startShift(shift: ShiftState): ShiftState {
+  return shift.phase === 'ready' ? { ...shift, phase: 'driving' } : shift;
+}
+
+export function stepShift(
+  shift: ShiftState,
+  car: Pick<CarState, 'position' | 'speed'>,
+  places: Places,
+  dt: number,
+): ShiftState {
+  if (shift.phase !== 'driving') return shift;
+  const secondsLeft = Math.max(0, shift.secondsLeft - dt);
+  const served = serve({ ...shift, secondsLeft }, car, places, dt);
+  const isOver = secondsLeft === 0 || served.deliveredIds.length === places.deliveries.length;
+  return isOver ? { ...served, phase: 'finished', service: undefined } : served;
+}
+
+/** Places worth driving to now: open addresses, or the depot once the car is empty. */
+export function currentTargets(shift: ShiftState, places: Places): readonly Place[] {
+  if (shift.parcelsOnBoard === 0) return parcelsInDepot(shift, places) > 0 ? [places.depot] : [];
+  return places.deliveries.filter(({ id }) => !shift.deliveredIds.includes(id));
+}
+
+export function parcelsInDepot(shift: ShiftState, { deliveries }: Places): number {
+  return deliveries.length - shift.deliveredIds.length - shift.parcelsOnBoard;
+}
+
+function serve(
+  shift: ShiftState,
+  car: Pick<CarState, 'position' | 'speed'>,
+  places: Places,
+  dt: number,
+): ShiftState {
+  const place = servablePlaces(shift, places).find((candidate) =>
+    isInPlace(car.position, candidate),
+  );
+  if (!place) return { ...shift, service: undefined };
+
+  const started = shift.service?.placeId === place.id ? shift.service : undefined;
+  // Braking a little too long rolls the car back, so moving only pauses the service.
+  const isStanding = Math.abs(car.speed) < SHIFT_RULES.standstillSpeed;
+  if (!isStanding) return { ...shift, service: started };
+
+  const seconds = (started?.seconds ?? 0) + dt;
+  if (seconds < SHIFT_RULES.serviceSeconds) {
+    return { ...shift, service: { placeId: place.id, seconds } };
+  }
+  return place === places.depot ? loadParcels(shift, places) : deliverParcel(shift, place);
+}
+
+function servablePlaces(shift: ShiftState, places: Places): readonly Place[] {
+  const canLoad =
+    shift.parcelsOnBoard < SHIFT_RULES.parcelCapacity && parcelsInDepot(shift, places) > 0;
+  const addresses = shift.parcelsOnBoard > 0 ? currentTargets(shift, places) : [];
+  return canLoad ? [places.depot, ...addresses] : addresses;
+}
+
+function loadParcels(shift: ShiftState, places: Places): ShiftState {
+  const freeSpace = SHIFT_RULES.parcelCapacity - shift.parcelsOnBoard;
+  const loaded = Math.min(freeSpace, parcelsInDepot(shift, places));
+  return { ...shift, parcelsOnBoard: shift.parcelsOnBoard + loaded, service: undefined };
+}
+
+function deliverParcel(shift: ShiftState, { id }: Place): ShiftState {
+  return {
+    ...shift,
+    parcelsOnBoard: shift.parcelsOnBoard - 1,
+    deliveredIds: [...shift.deliveredIds, id],
+    service: undefined,
+  };
+}

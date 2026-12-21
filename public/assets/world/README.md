@@ -10,7 +10,7 @@ Wszystko, z czego zbudowana jest plansza, leży w tym folderze. Dodanie elementu
 
 ## Nowa mapa
 
-Utwórz `maps/nazwa.json` i otwórz grę z `?map=nazwa` w adresie. Bez parametru ładuje się `level1`.
+Utwórz `maps/nazwa.json` i otwórz grę z `?map=nazwa` w adresie. Bez parametru ładuje się `zielona-dolina`.
 
 ```json
 {
@@ -21,6 +21,7 @@ Utwórz `maps/nazwa.json` i otwórz grę z `?map=nazwa` w adresie. Bez parametru
 
 - `layout`: jeden napis to jeden wiersz, jeden znak to jeden kafelek. Wszystkie wiersze muszą mieć tę samą długość, rozmiar mapy jest dowolny.
 - `spawn.direction`: kierunek jazdy na starcie, `+col` (w prawo w dół ekranu), `-col`, `+row` (w lewo w dół) lub `-row`.
+- `places` (opcjonalnie): magazyn (`depot`) i adresy (`deliveries`), każdy z polami `id`, `name`, `col`, `row`, `cols`, `rows`. To prostokąty kafelków, na których auto się zatrzymuje. Na mapie bez `places` można tylko jeździć. Przykład: `maps/zielona-dolina.json`.
 - Droga o szerokości dwóch kafelków dostaje linię środkową automatycznie.
 - `npm test` sprawdza każdą mapę z tego folderu: czy drogi się łączą, nie dochodzą do krawędzi, a auto startuje na drodze i ma miejsce.
 
@@ -45,6 +46,7 @@ Pola wpisu:
 
 - `images`: warianty wyglądu. Gra wybiera jeden dla każdego kafelka, zawsze ten sam.
 - `solid`: czy auto się od niego odbija.
+- `speedLimitKmh` (tylko podłoże, opcjonalnie): najwyższa prędkość auta na tym podłożu.
 - `anchor` (tylko obiekty): piksel obrazka, licząc od lewego górnego rogu, który stoi na środku kafelka.
 - `outline` (tylko obiekty): punkty obrysu względem `anchor`. Na ich podstawie obiekt robi się przezroczysty, gdy zasłania auto.
 

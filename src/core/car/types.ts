@@ -17,7 +17,9 @@ export interface CarInput {
   steerRight: boolean;
 }
 
-/** Anything the car can bump into. */
+/** The ground the car drives on and anything it can bump into. */
 export interface CollisionWorld {
   isSolidAt(point: Vec2): boolean;
+  /** Fastest the ground lets a car go, in world pixels per second; undefined means no limit. */
+  speedLimitAt?(point: Vec2): number | undefined;
 }

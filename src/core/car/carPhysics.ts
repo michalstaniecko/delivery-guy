@@ -9,6 +9,8 @@ export const CAR_TUNING = {
   reverseAcceleration: 160,
   brakeDeceleration: 600,
   rollingDrag: 120,
+  /** How quickly slow ground, such as grass, brings a faster car down to its speed limit. */
+  slowGroundDeceleration: 600,
   /** Heading change per second with full lock at or above `fullSteeringSpeed`. */
   steeringRate: 2.6,
   /** Below this speed steering is proportionally weaker, so a parked car cannot spin. */
@@ -90,8 +92,13 @@ export function speedToKmh(speed: number): number {
   return (speed / CAR_TUNING.pixelsPerMetre) * 3.6;
 }
 
+export function kmhToSpeed(kmh: number): number {
+  return (kmh / 3.6) * CAR_TUNING.pixelsPerMetre;
+}
+
 function substep(car: CarState, input: CarInput, dt: number, world: CollisionWorld): CarState {
-  const speed = nextSpeed(car.speed, input, dt);
+  const speedLimit = world.speedLimitAt?.(car.position) ?? Infinity;
+  const speed = slowToLimit(car.speed, nextSpeed(car.speed, input, dt), speedLimit, dt);
   const heading = normalizeHeading(car.heading + headingChange(speed, input, dt));
   const direction = headingToVector(heading);
   const displacement = { x: direction.x * speed * dt, y: direction.y * speed * dt };
@@ -115,6 +122,13 @@ function nextSpeed(speed: number, input: CarInput, dt: number): number {
   }
   if (bothPedals) return approach(speed, 0, CAR_TUNING.brakeDeceleration * dt);
   return approach(speed, 0, CAR_TUNING.rollingDrag * dt);
+}
+
+/** Keeps `wanted` within the limit, easing a car that arrives faster down to it. */
+function slowToLimit(current: number, wanted: number, limit: number, dt: number): number {
+  if (Math.abs(wanted) <= limit) return wanted;
+  const slowed = Math.abs(current) - CAR_TUNING.slowGroundDeceleration * dt;
+  return Math.sign(wanted) * Math.min(Math.abs(wanted), Math.max(limit, slowed));
 }
 
 /**
