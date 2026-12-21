@@ -1,0 +1,40 @@
+# Delivery Guy
+
+Izometryczna gra 2D w przeglądarce: Phaser 4, TypeScript, Vite.
+
+## Flow pracy
+
+1. **Implementacja** – kod samodokumentujący się: opisowe nazwy, małe funkcje, typy zamiast komentarzy. Komentarz tylko gdy wyjaśnia _dlaczego_.
+2. **Testy** – logika w `src/core` ma testy Vitest obok kodu (`*.test.ts`); zachowanie w grze ma testy Playwright w `e2e/`.
+3. **Weryfikacja** – `npm run verify` musi być zielone; zmiany wizualne sprawdź zrzutem ekranu z Playwright.
+4. **PR** – wszystko trafia do `main` wyłącznie przez PR (szablon w `.github/pull_request_template.md`), z etykietą ryzyka i `Closes #N`.
+5. **Code review** – przegląd diffu (np. `/code-review`) przed merge; uwagi poprawiamy w tym samym PR.
+6. **Merge (opcjonalnie)** – `risk:low` Claude merguje sam po zielonym CI i review. `risk:high` czeka na review człowieka.
+
+**Faza inicjacji:** dopóki ten punkt jest w pliku, Claude merguje wszystkie PR od razu, bez względu na ryzyko.
+
+### Ryzyko PR
+
+- `risk:high`: CI/build/zależności, zmiana zasad w tym pliku, usuwanie lub przepisywanie istniejących funkcji, zapis stanu gracza, duże refaktory (>400 linii lub wiele modułów), cokolwiek czego testy nie pokrywają.
+- `risk:low`: nowe, odizolowane funkcje z testami, poprawki błędów z testem, treść (mapy, assety, teksty), dokumentacja.
+- W razie wątpliwości: `risk:high`.
+
+## Komendy
+
+```bash
+npm run dev        # serwer deweloperski
+npm test           # testy jednostkowe (Vitest)
+npm run test:e2e   # testy w przeglądarce (Playwright, buduje i serwuje grę)
+npm run verify     # format + lint + typecheck + unit + build + e2e (to samo co CI)
+```
+
+## Architektura
+
+- `src/core/` – czysta logika gry bez importów z Phasera (fizyka, projekcja izometryczna, mapa). Deterministyczna, testowana jednostkowo.
+- `src/game/` – warstwa Phasera: sceny, renderowanie, wejście. Cienka, deleguje do `src/core`.
+- `window.__DG__` – hak testowy (stan auta, mapa) używany przez Playwright; nie używać w kodzie gry.
+- Assety w `public/assets/`; źródła Blendera sprite'ów w `tools/blender/`.
+
+## Phaser 4
+
+Przed pisaniem kodu Phasera przeczytaj `node_modules/phaser/skills/phaser4-core/SKILL.md` i skill dla danego tematu (wersja zgodna z zainstalowanym Phaserem). Nie używaj API z Phasera 3.
