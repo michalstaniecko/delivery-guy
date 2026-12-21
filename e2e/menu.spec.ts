@@ -105,3 +105,13 @@ test('the game works where the browser blocks storage', async ({ page }) => {
   await page.getByText('Daleko').click();
   await expect.poll(() => page.evaluate(() => window.__DG__!.getZoom())).toBe(CAMERA_ZOOM.far);
 });
+
+test('the full screen option follows what the browser really does', async ({ page }) => {
+  await openStartScreen(page);
+  await button(page, 'Opcje').click();
+  const option = page.getByLabel('Pełny ekran');
+  await option.check();
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement !== null)).toBe(true);
+  await page.evaluate(() => document.exitFullscreen());
+  await expect(option).not.toBeChecked();
+});

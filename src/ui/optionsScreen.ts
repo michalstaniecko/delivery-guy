@@ -72,10 +72,17 @@ function toggle(title: string, isOn: boolean, onToggle: (isOn: boolean) => void)
 }
 
 function fullscreenToggle(): HTMLElement {
-  return toggle('Pełny ekran', document.fullscreenElement !== null, (isOn) => {
+  const isFullscreen = () => document.fullscreenElement !== null;
+  const option = toggle('Pełny ekran', isFullscreen(), (isOn) => {
     const switched = isOn
       ? document.documentElement.requestFullscreen()
       : document.exitFullscreen();
-    switched.catch((error: unknown) => console.warn('Full screen was refused', error));
+    switched.catch(showActualState);
   });
+  // The browser can refuse full screen, and the player can leave it with Escape.
+  const showActualState = () => {
+    option.querySelector('input')!.checked = isFullscreen();
+  };
+  document.onfullscreenchange = showActualState;
+  return option;
 }
