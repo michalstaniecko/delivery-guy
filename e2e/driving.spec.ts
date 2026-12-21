@@ -51,7 +51,7 @@ async function waitUntilBlocked(page: Page): Promise<void> {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?map=level1');
   await page.waitForFunction(() => window.__DG__ !== undefined);
 });
 

@@ -264,3 +264,25 @@ describe('speedToKmh', () => {
     expect(speedToKmh(CAR_TUNING.maxForwardSpeed)).toBeCloseTo(80.5, 0);
   });
 });
+
+describe('slow ground', () => {
+  const LIMIT = 190;
+  const grass: CollisionWorld = { isSolidAt: () => false, speedLimitAt: () => LIMIT };
+  const start = createCar({ x: 0, y: 0 }, 0);
+
+  it('caps acceleration at the limit', () => {
+    expect(drive(start, gas, 5, grass).speed).toBeCloseTo(LIMIT);
+  });
+
+  it('eases a faster car down to the limit instead of stopping it at once', () => {
+    const fast = { ...start, speed: CAR_TUNING.maxForwardSpeed };
+    const afterOneFrame = stepCar(fast, gas, FRAME, grass).speed;
+    expect(afterOneFrame).toBeGreaterThan(LIMIT);
+    expect(afterOneFrame).toBeLessThan(fast.speed);
+    expect(drive(fast, gas, 1, grass).speed).toBeCloseTo(LIMIT);
+  });
+
+  it('leaves braking and reversing below the limit unchanged', () => {
+    expect(drive(start, brake, 3, grass).speed).toBeCloseTo(-CAR_TUNING.maxReverseSpeed);
+  });
+});

@@ -14,6 +14,8 @@ interface GroundEntry {
   /** File names inside the group's folder; each tile gets one of them. */
   images: readonly string[];
   solid: boolean;
+  /** Fastest a car can go on this ground; left out when nothing slows it. */
+  speedLimitKmh?: number;
 }
 
 interface ObjectEntry extends GroundEntry {
@@ -30,6 +32,7 @@ export interface GroundElement {
   /** Paths relative to `public/assets/world`, which are also the texture keys. */
   images: readonly string[];
   solid: boolean;
+  speedLimitKmh?: number;
 }
 
 /** Something that rises above a tile, e.g. a tree or a building. */
@@ -81,7 +84,8 @@ export function pickImage({ images }: GroundElement, seedA: number, seedB: numbe
 function toGroundElement(id: string, group: string, entry: GroundEntry): GroundElement {
   if (entry.images.length === 0) throw new Error(`World element '${id}' has no images`);
   const images = entry.images.map((file) => `${group}/${file}`);
-  return { id, group, images, solid: entry.solid };
+  const { solid, speedLimitKmh } = entry;
+  return { id, group, images, solid, ...(speedLimitKmh !== undefined && { speedLimitKmh }) };
 }
 
 function toCell(

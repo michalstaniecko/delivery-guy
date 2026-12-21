@@ -1,7 +1,11 @@
 {
   "ground": {
     "grass": {
-      "grass": { "images": ["grass-1.svg", "grass-2.svg", "grass-3.svg"], "solid": false }
+      "grass": {
+        "images": ["grass-1.svg", "grass-2.svg", "grass-3.svg"],
+        "solid": false,
+        "speedLimitKmh": 40
+      }
     },
     "roads": { "road": { "images": ["road.svg"], "solid": false } },
     "sidewalks": { "sidewalk": { "images": ["sidewalk.svg"], "solid": false } },

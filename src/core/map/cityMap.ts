@@ -1,3 +1,4 @@
+import { kmhToSpeed } from '../car/carPhysics';
 import type { CollisionWorld } from '../car/types';
 import { TILE_HEIGHT, TILE_WIDTH, worldToTile, type TileCoord, type Vec2 } from '../iso';
 import type { ScreenRect } from '../screenRect';
@@ -42,6 +43,12 @@ export class CityMap implements CollisionWorld {
   isSolidAt(point: Vec2): boolean {
     const { col, row } = worldToTile(point);
     return this.isSolidTile(col, row);
+  }
+
+  speedLimitAt(point: Vec2): number | undefined {
+    const { col, row } = worldToTile(point);
+    const limit = this.cellAt(col, row)?.ground.speedLimitKmh;
+    return limit === undefined ? undefined : kmhToSpeed(limit);
   }
 
   /** Every tile in drawing order: back (top of the screen) to front. */

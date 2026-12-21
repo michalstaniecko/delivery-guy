@@ -18,7 +18,7 @@ test('a map file may have any name', async ({ page }) => {
 test('an empty map name opens the default map', async ({ page }) => {
   await page.goto('/?map=');
   await page.waitForFunction(() => window.__DG__ !== undefined);
-  expect(await page.evaluate(() => window.__DG__!.map.cols)).toBe(30);
+  expect(await page.evaluate(() => window.__DG__!.map.cols)).toBe(44);
 });
 
 test('a map that does not exist is reported on screen', async ({ page }, testInfo) => {

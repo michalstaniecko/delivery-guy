@@ -23,7 +23,7 @@ async function expectAlpha(page: Page, tile: TileCoord, alpha: number): Promise<
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?map=level1');
   await page.waitForFunction(() => window.__DG__ !== undefined);
 });
 

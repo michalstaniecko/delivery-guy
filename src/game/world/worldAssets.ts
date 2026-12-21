@@ -4,7 +4,7 @@ import { parseWorldElements, type WorldElementsFile } from '../../core/world/ele
 
 const WORLD_URL = 'assets/world';
 const ELEMENTS_KEY = 'world-elements';
-const DEFAULT_MAP = 'level1';
+const DEFAULT_MAP = 'zielona-dolina';
 
 const mapKey = (name: string) => `map-${name}`;
 

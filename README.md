@@ -7,7 +7,9 @@ npm install
 npm run dev      # http://localhost:5173
 ```
 
-Sterowanie: **↑** gaz, **↓** hamulec / wsteczny, **← →** skręt.
+Rozwieź 6 paczek w 3 minuty: zatrzymaj się na polu adresu, żeby oddać paczkę, a po trzech wróć do magazynu.
+
+Sterowanie: **↑** gaz, **↓** hamulec / wsteczny, **← →** skręt, **R** od nowa.
 
 Budowanie map i dodawanie elementów świata: [public/assets/world/README.md](public/assets/world/README.md).
 

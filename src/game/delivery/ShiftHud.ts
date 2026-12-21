@@ -1,0 +1,70 @@
+import type Phaser from 'phaser';
+import { formatClock } from '../../core/delivery/clock';
+import type { Places } from '../../core/delivery/places';
+import { SHIFT_RULES, type ShiftState } from '../../core/delivery/shift';
+import { HUD_DEPTH, HUD_MARGIN, HUD_TEXT_STYLE } from '../hud/hudStyle';
+import { DELIVERY_COLOURS } from './deliveryStyle';
+
+const PARCEL_SIZE = 22;
+const PARCEL_GAP = 6;
+const LAST_SECONDS = 30;
+const LAST_SECONDS_COLOUR = '#ff8f7a';
+
+/** Clock, parcels on board and deliveries in the upper right corner, and what to do next. */
+export class ShiftHud {
+  private readonly clock: Phaser.GameObjects.Text;
+  private readonly deliveries: Phaser.GameObjects.Text;
+  private readonly objective: Phaser.GameObjects.Text;
+  private readonly parcels: Phaser.GameObjects.Graphics;
+
+  constructor(private readonly scene: Phaser.Scene) {
+    const text = (size: number, originX: number, originY: number) =>
+      scene.add
+        .text(0, 0, '', { ...HUD_TEXT_STYLE, fontSize: `${size}px` })
+        .setOrigin(originX, originY)
+        .setScrollFactor(0)
+        .setDepth(HUD_DEPTH);
+    this.clock = text(40, 1, 0);
+    this.deliveries = text(18, 1, 0);
+    this.objective = text(20, 0.5, 1);
+    this.parcels = scene.add.graphics().setScrollFactor(0).setDepth(HUD_DEPTH);
+  }
+
+  show(shift: ShiftState, places: Places): void {
+    const { width, height } = this.scene.scale;
+    const right = width - HUD_MARGIN;
+    this.clock
+      .setPosition(right, HUD_MARGIN - 6)
+      .setText(formatClock(Math.ceil(shift.secondsLeft)))
+      .setColor(shift.secondsLeft <= LAST_SECONDS ? LAST_SECONDS_COLOUR : HUD_TEXT_STYLE.color);
+    this.deliveries
+      .setPosition(right, HUD_MARGIN + 44)
+      .setText(`Dostawy: ${shift.deliveredIds.length} z ${places.deliveries.length}`);
+    this.drawParcels(shift.parcelsOnBoard, right, HUD_MARGIN + 74);
+    this.objective
+      .setPosition(width / 2, height - HUD_MARGIN)
+      .setVisible(shift.phase === 'driving')
+      .setText(objectiveText(shift, places));
+  }
+
+  private drawParcels(onBoard: number, right: number, y: number): void {
+    this.parcels.clear();
+    for (let slot = 0; slot < SHIFT_RULES.parcelCapacity; slot++) {
+      const slotsFromRight = SHIFT_RULES.parcelCapacity - slot;
+      const x = right - slotsFromRight * (PARCEL_SIZE + PARCEL_GAP) + PARCEL_GAP;
+      const isLoaded = slot < onBoard;
+      this.parcels
+        .fillStyle(isLoaded ? DELIVERY_COLOURS.parcel : DELIVERY_COLOURS.panel, isLoaded ? 1 : 0.5)
+        .fillRect(x, y, PARCEL_SIZE, PARCEL_SIZE)
+        .lineStyle(2, DELIVERY_COLOURS.light, 0.9)
+        .strokeRect(x, y, PARCEL_SIZE, PARCEL_SIZE);
+    }
+  }
+}
+
+function objectiveText({ service, parcelsOnBoard }: ShiftState, { depot }: Places): string {
+  if (service) return service.placeId === depot.id ? 'Ładowanie paczek…' : 'Oddajesz paczkę…';
+  return parcelsOnBoard === 0
+    ? 'Auto puste. Wróć do magazynu po paczki'
+    : 'Zatrzymaj się na różowym polu, żeby oddać paczkę';
+}
