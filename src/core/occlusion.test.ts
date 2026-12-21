@@ -1,22 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { createCar } from './car/carPhysics';
-import { tileCenterToWorld, worldToScreen, type TileCoord } from './iso';
-import type { MapCell } from './map/cityMap';
-import { tallSilhouette } from './map/tallShapes';
-import { carSilhouette, OCCLUSION_TUNING, occludes, stepOccluderAlpha } from './occlusion';
+import { tileCenterToWorld, type TileCoord } from './iso';
+import { parseWorldElements, type ObjectElement } from './world/elements';
+import { readElementsFile } from './world/worldFiles';
+import {
+  carSilhouette,
+  objectSilhouette,
+  OCCLUSION_TUNING,
+  occludes,
+  stepOccluderAlpha,
+} from './occlusion';
 
 const CAR_TILE = { col: 10, row: 10 };
 const car = carSilhouette(createCar(tileCenterToWorld(CAR_TILE), 0));
 
-function hidesCar(cell: MapCell, tile: TileCoord): boolean {
-  const world = tileCenterToWorld(tile);
-  const outline = tallSilhouette(cell, world)!;
-  return occludes({ depth: worldToScreen(world).y, outline }, car);
+function hidesCar(element: ObjectElement, tile: TileCoord): boolean {
+  return occludes(objectSilhouette(element, tileCenterToWorld(tile)), car);
 }
 
-const tower: MapCell = { kind: 'building', floors: 4 };
-const bungalow: MapCell = { kind: 'building', floors: 1 };
-const tree: MapCell = { kind: 'tree' };
+const { legend } = parseWorldElements(readElementsFile());
+const tower = legend['4']!.object!;
+const bungalow = legend['1']!.object!;
+const tree = legend.T!.object!;
 
 describe('occludes', () => {
   it('reports buildings and trees standing right in front of the car', () => {
@@ -39,12 +44,6 @@ describe('occludes', () => {
 
   it('ignores objects in front that stand off to the side', () => {
     expect(hidesCar(tower, { col: 13, row: 10 })).toBe(false);
-  });
-});
-
-describe('tallSilhouette', () => {
-  it('has no outline for flat tiles', () => {
-    expect(tallSilhouette({ kind: 'road' }, { x: 0, y: 0 })).toBeUndefined();
   });
 });
 

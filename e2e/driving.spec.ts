@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { footprint } from '../src/core/car/carPhysics';
 import type { CarState } from '../src/core/car/types';
+import { countDistinctColours } from './support/canvas';
 
 async function readCar(page: Page): Promise<CarState> {
   return page.evaluate(() => window.__DG__!.getCar());
@@ -31,25 +32,6 @@ async function waitUntilStopped(page: Page): Promise<CarState> {
     .poll(async () => Math.abs((await readCar(page)).speed), { timeout: 10_000 })
     .toBeLessThan(1);
   return readCar(page);
-}
-
-/** Rough "is anything drawn" check: a blank or single-colour canvas has very few colours. */
-async function countDistinctColours(page: Page, png: Buffer): Promise<number> {
-  return page.evaluate(async (base64) => {
-    const image = new Image();
-    image.src = `data:image/png;base64,${base64}`;
-    await image.decode();
-    const probe = document.createElement('canvas');
-    probe.width = probe.height = 64;
-    const context = probe.getContext('2d')!;
-    context.drawImage(image, 0, 0, 64, 64);
-    const pixels = context.getImageData(0, 0, 64, 64).data;
-    const colours = new Set<number>();
-    for (let i = 0; i < pixels.length; i += 4) {
-      colours.add((pixels[i]! << 16) | (pixels[i + 1]! << 8) | pixels[i + 2]!);
-    }
-    return colours.size;
-  }, png.toString('base64'));
 }
 
 /** Waits until the car stops making progress, e.g. while pressed against a wall. */

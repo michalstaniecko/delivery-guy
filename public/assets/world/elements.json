@@ -1,0 +1,120 @@
+{
+  "ground": {
+    "grass": {
+      "grass": { "images": ["grass-1.svg", "grass-2.svg", "grass-3.svg"], "solid": false }
+    },
+    "roads": { "road": { "images": ["road.svg"], "solid": false } },
+    "sidewalks": { "sidewalk": { "images": ["sidewalk.svg"], "solid": false } },
+    "water": { "water": { "images": ["water.svg"], "solid": true } }
+  },
+  "objects": {
+    "trees": {
+      "tree": {
+        "images": ["tree.svg"],
+        "solid": true,
+        "anchor": [66, 126],
+        "outline": [
+          [-32.91, -64.82],
+          [-25.98, -87.7],
+          [-18.19, -106.19],
+          [0, -114.38],
+          [18.19, -106.19],
+          [25.98, -87.7],
+          [32.91, -64.82],
+          [32.91, -35.18],
+          [0, -20.36],
+          [-32.91, -35.18]
+        ]
+      }
+    },
+    "buildings": {
+      "building-1": {
+        "images": [
+          "building-1-cream.svg",
+          "building-1-terracotta.svg",
+          "building-1-mint.svg",
+          "building-1-blue.svg",
+          "building-1-mustard.svg"
+        ],
+        "solid": true,
+        "anchor": [66, 65],
+        "outline": [
+          [-54, -36],
+          [0, -63],
+          [54, -36],
+          [54, 0],
+          [0, 27],
+          [-54, 0]
+        ]
+      },
+      "building-2": {
+        "images": [
+          "building-2-cream.svg",
+          "building-2-terracotta.svg",
+          "building-2-mint.svg",
+          "building-2-blue.svg",
+          "building-2-mustard.svg"
+        ],
+        "solid": true,
+        "anchor": [66, 91],
+        "outline": [
+          [-54, -62],
+          [0, -89],
+          [54, -62],
+          [54, 0],
+          [0, 27],
+          [-54, 0]
+        ]
+      },
+      "building-3": {
+        "images": [
+          "building-3-cream.svg",
+          "building-3-terracotta.svg",
+          "building-3-mint.svg",
+          "building-3-blue.svg",
+          "building-3-mustard.svg"
+        ],
+        "solid": true,
+        "anchor": [66, 117],
+        "outline": [
+          [-54, -88],
+          [0, -115],
+          [54, -88],
+          [54, 0],
+          [0, 27],
+          [-54, 0]
+        ]
+      },
+      "building-4": {
+        "images": [
+          "building-4-cream.svg",
+          "building-4-terracotta.svg",
+          "building-4-mint.svg",
+          "building-4-blue.svg",
+          "building-4-mustard.svg"
+        ],
+        "solid": true,
+        "anchor": [66, 143],
+        "outline": [
+          [-54, -114],
+          [0, -141],
+          [54, -114],
+          [54, 0],
+          [0, 27],
+          [-54, 0]
+        ]
+      }
+    }
+  },
+  "symbols": {
+    "1": { "ground": "sidewalk", "object": "building-1" },
+    "2": { "ground": "sidewalk", "object": "building-2" },
+    "3": { "ground": "sidewalk", "object": "building-3" },
+    "4": { "ground": "sidewalk", "object": "building-4" },
+    ".": { "ground": "grass" },
+    "#": { "ground": "road" },
+    ":": { "ground": "sidewalk" },
+    "~": { "ground": "water" },
+    "T": { "ground": "grass", "object": "tree" }
+  }
+}

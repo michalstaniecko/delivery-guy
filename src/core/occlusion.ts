@@ -1,8 +1,8 @@
 import { footprint } from './car/carPhysics';
 import type { CarState } from './car/types';
-import { worldToScreen } from './iso';
-import { extrudedSilhouette } from './map/tallShapes';
-import { polygonsOverlap, type ConvexPolygon } from './polygon';
+import { worldToScreen, type Vec2 } from './iso';
+import { convexHull, polygonsOverlap, type ConvexPolygon } from './polygon';
+import type { ObjectElement } from './world/elements';
 
 export const OCCLUSION_TUNING = {
   /** Height of the pickup's body on screen. */
@@ -20,10 +20,25 @@ export interface Silhouette {
   outline: ConvexPolygon;
 }
 
+/** Screen outline of a solid that stands on `groundOutline` and rises `height` pixels. */
+function extrudedSilhouette(groundOutline: readonly Vec2[], height: number): ConvexPolygon {
+  const top = groundOutline.map(({ x, y }) => ({ x, y: y - height }));
+  return convexHull([...groundOutline, ...top]);
+}
+
 export function carSilhouette(car: CarState): Silhouette {
   return {
     depth: worldToScreen(car.position).y,
     outline: extrudedSilhouette(footprint(car).map(worldToScreen), OCCLUSION_TUNING.carHeight),
+  };
+}
+
+/** Silhouette of a world element whose anchor stands at `world`. */
+export function objectSilhouette({ outline }: ObjectElement, world: Vec2): Silhouette {
+  const base = worldToScreen(world);
+  return {
+    depth: base.y,
+    outline: outline.map(({ x, y }) => ({ x: base.x + x, y: base.y + y })),
   };
 }
 

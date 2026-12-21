@@ -19,7 +19,7 @@ function tilePointToWorld(col: number, row: number): Vec2 {
  * them, across the road, are not road — so intersections stay unmarked.
  */
 export function roadCentreLines(map: CityMap): Segment[] {
-  const isRoad = (col: number, row: number) => map.tileAt(col, row) === 'road';
+  const isRoad = (col: number, row: number) => map.isRoad(col, row);
   const lines: Segment[] = [];
   for (let row = 0; row < map.rows; row++) {
     for (let col = 0; col < map.cols; col++) {

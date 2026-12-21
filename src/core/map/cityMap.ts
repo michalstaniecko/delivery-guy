@@ -1,20 +1,10 @@
 import type { CollisionWorld } from '../car/types';
 import { TILE_HEIGHT, TILE_WIDTH, worldToTile, type TileCoord, type Vec2 } from '../iso';
+import type { ScreenRect } from '../screenRect';
+import type { MapCell, MapLegend } from '../world/elements';
 
-export type TileKind = 'grass' | 'road' | 'sidewalk' | 'building' | 'tree' | 'water';
-
-/** One tile of the map. Buildings also say how many floors tall they are. */
-export type MapCell =
-  { kind: 'building'; floors: number } | { kind: Exclude<TileKind, 'building'> };
-
-/** Maps each character of an ASCII layout to the cell it stands for. */
-export type MapLegend = Readonly<Record<string, MapCell>>;
-
-const SOLID_KINDS: ReadonlySet<TileKind> = new Set(['building', 'tree', 'water']);
-
-export function isSolidKind(kind: TileKind): boolean {
-  return SOLID_KINDS.has(kind);
-}
+/** Element group whose tiles count as road, e.g. for the centre lines. */
+const ROAD_GROUP = 'roads';
 
 /**
  * A rectangular grid of tiles indexed by (col, row), see `core/iso` for how
@@ -40,19 +30,13 @@ export class CityMap implements CollisionWorld {
     return this.cells[row]?.[col];
   }
 
-  tileAt(col: number, row: number): TileKind | undefined {
-    return this.cellAt(col, row)?.kind;
-  }
-
-  /** Number of floors of the building on the tile, or 0 when there is none. */
-  floorsAt(col: number, row: number): number {
-    const cell = this.cellAt(col, row);
-    return cell?.kind === 'building' ? cell.floors : 0;
+  isRoad(col: number, row: number): boolean {
+    return this.cellAt(col, row)?.ground.group === ROAD_GROUP;
   }
 
   isSolidTile(col: number, row: number): boolean {
-    const kind = this.tileAt(col, row);
-    return kind === undefined || isSolidKind(kind);
+    const cell = this.cellAt(col, row);
+    return cell === undefined || cell.ground.solid || cell.object?.solid === true;
   }
 
   isSolidAt(point: Vec2): boolean {
@@ -82,13 +66,6 @@ export function parseCityMap(rows: readonly string[], legend: MapLegend): CityMa
     }),
   );
   return new CityMap(cells);
-}
-
-export interface ScreenRect {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
 }
 
 /** Screen-space rectangle that encloses every tile's ground diamond. */

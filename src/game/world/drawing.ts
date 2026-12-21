@@ -17,12 +17,3 @@ export function fillPolygon(
   g.closePath();
   g.fillPath();
 }
-
-export function diamond(centre: Point, halfWidth: number, halfHeight: number): Point[] {
-  return [
-    { x: centre.x, y: centre.y - halfHeight },
-    { x: centre.x + halfWidth, y: centre.y },
-    { x: centre.x, y: centre.y + halfHeight },
-    { x: centre.x - halfWidth, y: centre.y },
-  ];
-}
