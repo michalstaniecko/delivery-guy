@@ -1,6 +1,6 @@
 """Model pickupa + render sprite'ow w N kierunkach.
 Uzycie:  python pickup_sprites.py [--dirs 16] [--size 512] [--samples 48] [--only 0,2,5] [--out frames]
-Wymaga:  pip install bpy   (albo: blender -b -P pickup_sprites.py -- --dirs 16)
+Wymaga:  pip install bpy   (albo: blender -b -P pickup_sprites.py -- --dirs 16 --gpu)
 Kierunek 00 = przod w prawo ekranu, kolejne przeciwnie do ruchu wskazowek zegara."""
 import bpy, bmesh, math, sys, os, argparse
 from mathutils import Vector
@@ -10,6 +10,7 @@ p.add_argument('--dirs', type=int, default=16); p.add_argument('--size', type=in
 p.add_argument('--samples', type=int, default=48); p.add_argument('--only', default='')
 p.add_argument('--out', default='frames'); p.add_argument('--elev', type=float, default=30)
 p.add_argument('--ortho', type=float, default=6.0)
+p.add_argument('--gpu', action='store_true', help='render na GPU (Metal/OptiX/CUDA/HIP/oneAPI)')
 a = p.parse_args(av)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -154,7 +155,20 @@ ground=box('PODLOZE',(-8,8),(-8,8),(-.02,0),DARK,0); ground.parent=None; ground.
 
 if not hasattr(bpy.types,'CYCLES'):
     import addon_utils; addon_utils.enable('cycles')
-S.render.engine='CYCLES'; S.cycles.device='CPU'; S.cycles.samples=a.samples; S.cycles.max_bounces=4
+S.render.engine='CYCLES'; S.cycles.device='CPU'; 
+if a.gpu:
+    pr=bpy.context.preferences.addons['cycles'].preferences; found=[]
+    for t in ('METAL','OPTIX','CUDA','HIP','ONEAPI'):
+        try: pr.compute_device_type=t
+        except TypeError: continue
+        pr.refresh_devices()
+        found=[d for d in pr.devices if d.type==t]
+        if found: break
+    if found:
+        for d in pr.devices: d.use = d.type==t
+        S.cycles.device='GPU'; print('RENDER NA GPU:',t,[d.name for d in found])
+    else: print('BRAK GPU - renderuje na CPU')
+S.cycles.samples=a.samples; S.cycles.max_bounces=4
 try: S.cycles.use_denoising=True; S.cycles.denoiser='OPENIMAGEDENOISE'
 except Exception as x: print('bez odszumiania',x)
 S.render.film_transparent=True; S.render.resolution_x=S.render.resolution_y=a.size; S.render.use_persistent_data=False
