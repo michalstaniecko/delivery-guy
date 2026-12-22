@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createCar } from './car/carPhysics';
+import { PICKUP } from './car/carSpec';
 import { tileCenterToWorld, type TileCoord } from './iso';
 import { parseWorldElements, type ObjectElement } from './world/elements';
 import { readElementsFile } from './world/worldFiles';
@@ -12,7 +13,7 @@ import {
 } from './occlusion';
 
 const CAR_TILE = { col: 10, row: 10 };
-const car = carSilhouette(createCar(tileCenterToWorld(CAR_TILE), 0));
+const car = carSilhouette(createCar(tileCenterToWorld(CAR_TILE), 0), PICKUP);
 
 function hidesCar(element: ObjectElement, tile: TileCoord): boolean {
   return occludes(objectSilhouette(element, tileCenterToWorld(tile)), car);

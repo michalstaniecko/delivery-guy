@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
-import { CAR_TUNING, createCar, stepCar } from '../../core/car/carPhysics';
+import { createCar, stepCar } from '../../core/car/carPhysics';
+import { PICKUP } from '../../core/car/carSpec';
+import { SIMULATION } from '../../core/car/simulation';
 import type { CarInput, CarState } from '../../core/car/types';
 import { isNewBest } from '../../core/delivery/bestResult';
 import { scoreShift } from '../../core/delivery/score';
@@ -30,6 +32,7 @@ const HANDS_OFF: CarInput = {
 export class DrivingScene extends Phaser.Scene {
   private readonly mapName = requestedMapName();
   private level!: Level;
+  private readonly carSpec = PICKUP;
   private car!: CarState;
   /** Undefined on a map without places, where there is nothing to deliver. */
   private shift: ShiftState | undefined;
@@ -156,18 +159,18 @@ export class DrivingScene extends Phaser.Scene {
 
   update(_time: number, deltaMs: number): void {
     // Slow frames are cut short for the car, so the shift clock must run at the same pace.
-    const dt = Math.min(deltaMs / 1000, CAR_TUNING.maxFrameDt);
+    const dt = Math.min(deltaMs / 1000, SIMULATION.maxFrameDt);
     if (!this.menu.freezesGame) this.drive(dt);
     if (this.shift) this.deliveryView?.update(this.shift, this.car, this.settings, dt);
     this.frameCar();
     this.pickup.show(this.car);
-    this.view.update(this.cameras.main.worldView, carSilhouette(this.car), dt);
+    this.view.update(this.cameras.main.worldView, carSilhouette(this.car, this.carSpec), dt);
     this.hud.showSpeed(this.car.speed);
   }
 
   private drive(dt: number): void {
     const input = this.shift?.phase === 'finished' ? HANDS_OFF : this.readInput();
-    this.car = stepCar(this.car, input, dt, this.level.map);
+    this.car = stepCar(this.car, this.carSpec, input, dt, this.level.map);
     this.updateShift(input, dt);
   }
 
