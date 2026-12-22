@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createCar } from './car/carPhysics';
 import { PICKUP } from './car/carSpec';
-import { tileCenterToWorld, type TileCoord } from './iso';
+import { TILE_HEIGHT, tileCenterToWorld, type TileCoord } from './iso';
 import { parseWorldElements, type ObjectElement } from './world/elements';
 import { readElementsFile } from './world/worldFiles';
 import {
@@ -70,6 +70,26 @@ describe('depthBeside', () => {
   it('puts a trunk in front of the flank it stands at, all along the car', () => {
     expect(isDrawnOverCar(0.35, 0.25)).toBe(true);
     expect(isDrawnOverCar(-0.35, 0.25)).toBe(true);
+  });
+
+  it('never moves a wide object past its neighbours on the next diagonal', () => {
+    const kiosk: ObjectElement = {
+      ...tree,
+      footprint: [
+        { x: -60, y: 0 },
+        { x: 0, y: -60 },
+        { x: 60, y: 0 },
+        { x: 0, y: 60 },
+      ],
+    };
+    for (let cols = -1.5; cols <= 1.5; cols += 0.1) {
+      for (let rows = -1.5; rows <= 1.5; rows += 0.1) {
+        const tile = { col: CAR_TILE.col + cols, row: CAR_TILE.row + rows };
+        const object = objectSilhouette(kiosk, tileCenterToWorld(tile));
+        const shift = Math.abs(depthBeside(object, pointingDownRight) - object.depth);
+        expect(shift).toBeLessThan(TILE_HEIGHT / 2);
+      }
+    }
   });
 
   it('leaves the depth alone when the middles already give the right order', () => {

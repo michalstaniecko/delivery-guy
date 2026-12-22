@@ -1,7 +1,7 @@
 import { carCorners } from './car/carBody';
 import type { CarSpec } from './car/carSpec';
 import type { CarState } from './car/types';
-import { worldToScreen, type Vec2 } from './iso';
+import { TILE_HEIGHT, worldToScreen, type Vec2 } from './iso';
 import {
   convexHull,
   movePolygon,
@@ -18,6 +18,9 @@ export const OCCLUSION_TUNING = {
   /** Seconds to go from opaque to fully faded; short enough to keep up with a car at top speed. */
   fadeDuration: 0.2,
 } as const;
+
+/** Depth between neighbouring diagonals of tiles; a larger shift would pass other objects. */
+const NEXT_DIAGONAL = TILE_HEIGHT / 2;
 
 /** Something drawn at a depth, with its outline on screen. */
 export interface Silhouette {
@@ -63,7 +66,8 @@ export function depthBeside(object: Silhouette, target: Silhouette): number {
   const { normal } = separationOf(object.footprint, target.footprint);
   const isInFront = normal.y < 0;
   if (isInFront === object.depth > target.depth) return object.depth;
-  return target.depth + (isInFront ? 1 : -1);
+  const depth = target.depth + (isInFront ? 1 : -1);
+  return Math.abs(depth - object.depth) < NEXT_DIAGONAL ? depth : object.depth;
 }
 
 function isLevelWith(a: ConvexPolygon, b: ConvexPolygon): boolean {
