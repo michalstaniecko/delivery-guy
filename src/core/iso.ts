@@ -12,6 +12,8 @@
 export const TILE_WIDTH = 128;
 export const TILE_HEIGHT = TILE_WIDTH / 2;
 const HALF_TILE_WIDTH = TILE_WIDTH / 2;
+/** Length of a tile's edge in world space, where the edges run diagonally. */
+export const TILE_SIDE = TILE_WIDTH * Math.SQRT1_2;
 
 export interface Vec2 {
   x: number;

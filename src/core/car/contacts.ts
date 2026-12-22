@@ -1,4 +1,5 @@
-import { headingToVector, TILE_WIDTH, worldToTile, worldToTileFloat, type Vec2 } from '../iso';
+import { headingToVector, TILE_SIDE, worldToTile, worldToTileFloat, type Vec2 } from '../iso';
+import { depthBehind, intersectPolygons, separationOf, type ConvexPolygon } from '../polygon';
 import { add, carCorners, dot, scale, subtract, turnLeft, type CarPose } from './carBody';
 import type { CarSpec } from './carSpec';
 import type { CollisionWorld } from './types';
@@ -12,8 +13,9 @@ export interface Contact {
   depth: number;
 }
 
+/** Points this close to a face lie on it rather than press into it. */
+const TOUCHING = 1e-6;
 /** Tile edges run diagonally in world space, see `core/iso`. */
-const TILE_SIDE = TILE_WIDTH * Math.SQRT1_2;
 const COL_AXIS: Vec2 = { x: Math.SQRT1_2, y: Math.SQRT1_2 };
 const ROW_AXIS: Vec2 = { x: -Math.SQRT1_2, y: Math.SQRT1_2 };
 const TILE_FACES = [
@@ -23,7 +25,10 @@ const TILE_FACES = [
   { dCol: 0, dRow: -1, normal: scale(ROW_AXIS, -1) },
 ];
 
-/** Everywhere the car overlaps solid tiles: its corners in them, and their corners in it. */
+/**
+ * Everywhere the car overlaps something solid. For whole tiles these are its corners in them
+ * and their corners in it, which lets a row of tiles act as one wall.
+ */
 export function findContacts(car: CarPose, spec: CarSpec, world: CollisionWorld): Contact[] {
   const carCornerContacts = carCorners(car, spec).flatMap((corner) =>
     contactsInsideTile(corner, car.position, world),
@@ -32,7 +37,18 @@ export function findContacts(car: CarPose, spec: CarSpec, world: CollisionWorld)
   const tileCornerContacts = solidCornersNear(car.position, reach, world)
     .map((corner) => contactInsideCar(corner, car, spec))
     .filter((contact) => contact !== undefined);
-  return [...carCornerContacts, ...tileCornerContacts];
+  const obstacleContacts = (world.obstaclesNear?.(car.position, reach) ?? []).flatMap((obstacle) =>
+    contactsWithObstacle(obstacle, carCorners(car, spec)),
+  );
+  return [...carCornerContacts, ...tileCornerContacts, ...obstacleContacts];
+}
+
+function contactsWithObstacle(obstacle: ConvexPolygon, carOutline: ConvexPolygon): Contact[] {
+  const { normal, depth, face } = separationOf(obstacle, carOutline);
+  if (depth <= 0) return [];
+  return intersectPolygons(obstacle, carOutline)
+    .filter((point) => depthBehind(face, point) > TOUCHING)
+    .map((point) => ({ point, normal, depth }));
 }
 
 /**

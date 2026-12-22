@@ -2,7 +2,13 @@ import { carCorners } from './car/carBody';
 import type { CarSpec } from './car/carSpec';
 import type { CarState } from './car/types';
 import { worldToScreen, type Vec2 } from './iso';
-import { convexHull, polygonsOverlap, type ConvexPolygon } from './polygon';
+import {
+  convexHull,
+  movePolygon,
+  polygonsOverlap,
+  separationOf,
+  type ConvexPolygon,
+} from './polygon';
 import type { ObjectElement } from './world/elements';
 
 export const OCCLUSION_TUNING = {
@@ -19,6 +25,8 @@ export const OCCLUSION_TUNING = {
 export interface Silhouette {
   depth: number;
   outline: ConvexPolygon;
+  /** Area covered on the ground in world space, when things may come closer than a tile to it. */
+  footprint?: ConvexPolygon;
 }
 
 /** Screen outline of a solid that stands on `groundOutline` and rises `height` pixels. */
@@ -28,22 +36,44 @@ function extrudedSilhouette(groundOutline: readonly Vec2[], height: number): Con
 }
 
 export function carSilhouette(car: CarState, spec: CarSpec): Silhouette {
+  const footprint = carCorners(car, spec);
   return {
     depth: worldToScreen(car.position).y,
-    outline: extrudedSilhouette(
-      carCorners(car, spec).map(worldToScreen),
-      OCCLUSION_TUNING.carHeight,
-    ),
+    outline: extrudedSilhouette(footprint.map(worldToScreen), OCCLUSION_TUNING.carHeight),
+    footprint,
   };
 }
 
 /** Silhouette of a world element whose anchor stands at `world`. */
-export function objectSilhouette({ outline }: ObjectElement, world: Vec2): Silhouette {
+export function objectSilhouette({ outline, footprint }: ObjectElement, world: Vec2): Silhouette {
   const base = worldToScreen(world);
   return {
     depth: base.y,
-    outline: outline.map(({ x, y }) => ({ x: base.x + x, y: base.y + y })),
+    outline: movePolygon(outline, base),
+    ...(footprint && { footprint: movePolygon(footprint, world) }),
   };
+}
+
+/**
+ * Depth at which to draw `object` so that it is on the right side of `target`. Comparing the
+ * middles fails for a long car beside a tree trunk: the trunk can be level with the front of the
+ * car, thus further down the screen than its middle, and still stand behind its flank.
+ */
+export function depthBeside(object: Silhouette, target: Silhouette): number {
+  if (!object.footprint || !target.footprint) return object.depth;
+  if (!isLevelWith(object.footprint, target.footprint)) return object.depth;
+  const { normal } = separationOf(object.footprint, target.footprint);
+  const isInFront = normal.y < 0;
+  if (isInFront === object.depth > target.depth) return object.depth;
+  return target.depth + (isInFront ? 1 : -1);
+}
+
+function isLevelWith(a: ConvexPolygon, b: ConvexPolygon): boolean {
+  const heights = (polygon: ConvexPolygon) => polygon.map(({ y }) => y);
+  return (
+    Math.max(...heights(a)) > Math.min(...heights(b)) &&
+    Math.min(...heights(a)) < Math.max(...heights(b))
+  );
 }
 
 /** Whether `object` is drawn over `target` and covers a noticeable part of it. */

@@ -6,6 +6,7 @@ import { parseWorldElements, type ObjectElement } from './world/elements';
 import { readElementsFile } from './world/worldFiles';
 import {
   carSilhouette,
+  depthBeside,
   objectSilhouette,
   OCCLUSION_TUNING,
   occludes,
@@ -45,6 +46,37 @@ describe('occludes', () => {
 
   it('ignores objects in front that stand off to the side', () => {
     expect(hidesCar(tower, { col: 13, row: 10 })).toBe(false);
+  });
+});
+
+describe('depthBeside', () => {
+  const ALONG_COLS = -Math.PI / 4;
+  const pointingDownRight = carSilhouette(
+    createCar(tileCenterToWorld(CAR_TILE), ALONG_COLS),
+    PICKUP,
+  );
+  /** Whether a tree so far from the middle of the car, in tiles, is drawn over it. */
+  const isDrawnOverCar = (cols: number, rows: number, element = tree) => {
+    const tile = { col: CAR_TILE.col + cols, row: CAR_TILE.row + rows };
+    const object = objectSilhouette(element, tileCenterToWorld(tile));
+    return depthBeside(object, pointingDownRight) > pointingDownRight.depth;
+  };
+
+  it('puts a trunk behind the flank it stands at, all along the car', () => {
+    expect(isDrawnOverCar(0.35, -0.25)).toBe(false);
+    expect(isDrawnOverCar(-0.35, -0.25)).toBe(false);
+  });
+
+  it('puts a trunk in front of the flank it stands at, all along the car', () => {
+    expect(isDrawnOverCar(0.35, 0.25)).toBe(true);
+    expect(isDrawnOverCar(-0.35, 0.25)).toBe(true);
+  });
+
+  it('leaves the depth alone when the middles already give the right order', () => {
+    const inFront = objectSilhouette(tree, tileCenterToWorld({ col: 11, row: 11 }));
+    expect(depthBeside(inFront, pointingDownRight)).toBe(inFront.depth);
+    const building = objectSilhouette(bungalow, tileCenterToWorld({ col: 11, row: 10 }));
+    expect(depthBeside(building, pointingDownRight)).toBe(building.depth);
   });
 });
 

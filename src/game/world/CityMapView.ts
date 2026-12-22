@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { tileCenterToWorld, worldToScreen, type TileCoord } from '../../core/iso';
 import type { CityMap } from '../../core/map/cityMap';
 import {
+  depthBeside,
   objectSilhouette,
   occludes,
   stepOccluderAlpha,
@@ -52,8 +53,15 @@ export class CityMapView {
     for (const { image, imageArea, silhouette } of this.tallObjects) {
       const visible = rectsOverlap(imageArea, shownArea);
       image.setVisible(visible);
+      if (!visible) {
+        image.setAlpha(1);
+        continue;
+      }
+      const depth = depthBeside(silhouette, target);
+      // Setting a depth makes Phaser sort the whole scene again, even when nothing changed.
+      if (image.depth !== depth) image.setDepth(depth);
       image.setAlpha(
-        visible ? stepOccluderAlpha(image.alpha, occludes(silhouette, target), dt) : 1,
+        stepOccluderAlpha(image.alpha, occludes({ ...silhouette, depth }, target), dt),
       );
     }
   }

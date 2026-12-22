@@ -1,6 +1,16 @@
 import { kmhToSpeed } from '../car/carPhysics';
 import type { CollisionWorld } from '../car/types';
-import { TILE_HEIGHT, TILE_WIDTH, worldToTile, type TileCoord, type Vec2 } from '../iso';
+import {
+  TILE_HEIGHT,
+  TILE_SIDE,
+  TILE_WIDTH,
+  tileCenterToWorld,
+  worldToTile,
+  worldToTileFloat,
+  type TileCoord,
+  type Vec2,
+} from '../iso';
+import { movePolygon, polygonContains, type ConvexPolygon } from '../polygon';
 import type { ScreenRect } from '../screenRect';
 import type { MapCell, MapLegend } from '../world/elements';
 
@@ -37,12 +47,38 @@ export class CityMap implements CollisionWorld {
 
   isSolidTile(col: number, row: number): boolean {
     const cell = this.cellAt(col, row);
-    return cell === undefined || cell.ground.solid || cell.object?.solid === true;
+    if (cell === undefined || cell.ground.solid) return true;
+    return cell.object?.solid === true && cell.object.footprint === undefined;
+  }
+
+  /** Whether nothing on the tile can stop a car, not even an object that fills only part of it. */
+  isClearTile(col: number, row: number): boolean {
+    return !this.isSolidTile(col, row) && !this.cellAt(col, row)?.object?.solid;
   }
 
   isSolidAt(point: Vec2): boolean {
     const { col, row } = worldToTile(point);
-    return this.isSolidTile(col, row);
+    if (this.isSolidTile(col, row)) return true;
+    const footprint = this.footprintOn(col, row);
+    return footprint !== undefined && polygonContains(footprint, point);
+  }
+
+  obstaclesNear(point: Vec2, distance: number): ConvexPolygon[] {
+    const { col, row } = worldToTileFloat(point);
+    const reach = distance / TILE_SIDE;
+    const footprints: ConvexPolygon[] = [];
+    for (let c = Math.round(col - reach); c <= Math.round(col + reach); c++) {
+      for (let r = Math.round(row - reach); r <= Math.round(row + reach); r++) {
+        const footprint = this.footprintOn(c, r);
+        if (footprint) footprints.push(footprint);
+      }
+    }
+    return footprints;
+  }
+
+  private footprintOn(col: number, row: number): ConvexPolygon | undefined {
+    const footprint = this.cellAt(col, row)?.object?.footprint;
+    return footprint && movePolygon(footprint, tileCenterToWorld({ col, row }));
   }
 
   speedLimitAt(point: Vec2): number | undefined {

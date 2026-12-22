@@ -49,5 +49,6 @@ Pola wpisu:
 - `speedLimitKmh` (tylko podłoże, opcjonalnie): najwyższa prędkość auta na tym podłożu.
 - `anchor` (tylko obiekty): piksel obrazka, licząc od lewego górnego rogu, który stoi na środku kafelka.
 - `outline` (tylko obiekty): punkty obrysu względem `anchor`. Na ich podstawie obiekt robi się przezroczysty, gdy zasłania auto.
+- `footprint` (tylko obiekty z `solid: true`, opcjonalnie): punkty obszaru, który obiekt zajmuje na ziemi, w pikselach obrazka względem `anchor`. Auto odbija się tylko od niego, więc pod szerszą górą, np. koroną drzewa, da się przejechać. Podaj co najmniej 3 punkty (gra bierze ich wypukły obrys) i nie wychodź poza kafelek. Pień o szerokości 10 px to `[[-5, 0], [0, -2.5], [5, 0], [0, 2.5]]`. Bez `footprint` obiekt zajmuje cały kafelek. Tak zostaw budynki i murki, które stoją obok siebie, bo pełne kafelki łączą się w gładką ścianę.
 
 Kafelek to romb 128×64 px. Obrazek podłoża ma 132×68 px, żeby sąsiednie kafelki zachodziły na siebie bez szpar. Obiekt zajmuje jeden kafelek. Grupa `roads` oznacza drogi, więc nowe nawierzchnie dróg dodawaj do niej.
