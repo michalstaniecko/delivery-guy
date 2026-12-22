@@ -18,3 +18,37 @@ export async function countDistinctColours(page: Page, png: Buffer): Promise<num
     return colours.size;
   }, png.toString('base64'));
 }
+
+/**
+ * Largest share of a single pixel column or row that is darker than both its neighbours.
+ * Isometric scenery has no long upright or level lines, so a high share means a seam.
+ */
+export async function findStraightSeam(page: Page, png: Buffer): Promise<number> {
+  return page.evaluate(async (base64) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${base64}`;
+    await image.decode();
+    const { width, height } = image;
+    const probe = document.createElement('canvas');
+    probe.width = width;
+    probe.height = height;
+    const context = probe.getContext('2d')!;
+    context.drawImage(image, 0, 0);
+    const { data } = context.getImageData(0, 0, width, height);
+    const brightness = (x: number, y: number) => {
+      const i = (y * width + x) * 4;
+      return (data[i]! + data[i + 1]! + data[i + 2]!) / 3;
+    };
+    const minContrast = 8;
+    const darkInColumn = new Array<number>(width).fill(0);
+    const darkInRow = new Array<number>(height).fill(0);
+    for (let y = 1; y < height - 1; y++) {
+      for (let x = 1; x < width - 1; x++) {
+        const limit = brightness(x, y) + minContrast;
+        if (brightness(x - 1, y) > limit && brightness(x + 1, y) > limit) darkInColumn[x]!++;
+        if (brightness(x, y - 1) > limit && brightness(x, y + 1) > limit) darkInRow[y]!++;
+      }
+    }
+    return Math.max(Math.max(...darkInColumn) / height, Math.max(...darkInRow) / width);
+  }, png.toString('base64'));
+}
