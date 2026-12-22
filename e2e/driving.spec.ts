@@ -12,11 +12,6 @@ async function readCar(page: Page): Promise<CarState> {
   return page.evaluate(() => window.__DG__!.getCar());
 }
 
-/** Signed smallest angle from `from` to `to`; positive is counter-clockwise (left). */
-function headingDelta(to: number, from: number): number {
-  return Math.atan2(Math.sin(to - from), Math.cos(to - from));
-}
-
 /**
  * Holds keys until the car reaches a condition. Polling instead of fixed waits keeps
  * the tests stable when a slow (software-rendered) browser runs at a low frame rate.
@@ -90,14 +85,24 @@ test('down arrow brakes, then reverses', async ({ page }) => {
   expect(braking.speed).toBeLessThan(-20);
 });
 
-test('left and right arrows steer while driving', async ({ page }) => {
-  const start = await readCar(page);
-  await holdUntil(page, ['ArrowUp'], (car) => car.speed > 80);
-  const turnedLeft = (car: CarState) => headingDelta(car.heading, start.heading) > 0.3;
-  const afterLeft = await holdUntil(page, ['ArrowUp', 'ArrowLeft'], turnedLeft);
-  const turnedRight = (car: CarState) => headingDelta(car.heading, afterLeft.heading) < -0.3;
-  await holdUntil(page, ['ArrowUp', 'ArrowRight'], turnedRight);
-});
+for (const { arrow, side } of [
+  { arrow: 'ArrowLeft', side: 1 },
+  { arrow: 'ArrowRight', side: -1 },
+]) {
+  test(`${arrow} steers while driving`, async ({ page }) => {
+    const { heading } = await readCar(page);
+    await page.keyboard.down('ArrowUp');
+    await page.keyboard.down(arrow);
+    // Already moving on an open road, as a slow browser reacts only after the car hits a wall.
+    await page.evaluate((to) => window.__DG__!.placeCar({ col: 6, row: 15 }, to, 150), heading);
+    const turned = await page.waitForFunction((from) => {
+      const turn = window.__DG__!.getCar().heading - from;
+      const signedTurn = Math.atan2(Math.sin(turn), Math.cos(turn));
+      return Math.abs(signedTurn) > 0.3 ? { signedTurn } : undefined;
+    }, heading);
+    expect(Math.sign((await turned.jsonValue())!.signedTurn)).toBe(side);
+  });
+}
 
 test('the car stops at the edge of the map without overlapping it', async ({ page }) => {
   // The drive to the edge takes ~7 s of game time, longer on a slow CI browser
