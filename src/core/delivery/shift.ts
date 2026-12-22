@@ -1,3 +1,4 @@
+import { groundSpeed } from '../car/carPhysics';
 import type { CarState } from '../car/types';
 import { isInPlace, type Place, type Places } from './places';
 
@@ -23,6 +24,8 @@ export interface ShiftState {
   service?: { placeId: string; seconds: number } | undefined;
 }
 
+type ServedCar = Pick<CarState, 'position' | 'speed' | 'sideSpeed'>;
+
 export function createShift({ deliveries }: Places): ShiftState {
   return {
     phase: 'ready',
@@ -38,7 +41,7 @@ export function startShift(shift: ShiftState): ShiftState {
 
 export function stepShift(
   shift: ShiftState,
-  car: Pick<CarState, 'position' | 'speed'>,
+  car: ServedCar,
   places: Places,
   dt: number,
 ): ShiftState {
@@ -59,12 +62,7 @@ export function parcelsInDepot(shift: ShiftState, { deliveries }: Places): numbe
   return deliveries.length - shift.deliveredIds.length - shift.parcelsOnBoard;
 }
 
-function serve(
-  shift: ShiftState,
-  car: Pick<CarState, 'position' | 'speed'>,
-  places: Places,
-  dt: number,
-): ShiftState {
+function serve(shift: ShiftState, car: ServedCar, places: Places, dt: number): ShiftState {
   const place = servablePlaces(shift, places).find((candidate) =>
     isInPlace(car.position, candidate),
   );
@@ -72,7 +70,7 @@ function serve(
 
   const started = shift.service?.placeId === place.id ? shift.service : undefined;
   // Braking a little too long rolls the car back, so moving only pauses the service.
-  const isStanding = Math.abs(car.speed) < SHIFT_RULES.standstillSpeed;
+  const isStanding = groundSpeed(car) < SHIFT_RULES.standstillSpeed;
   if (!isStanding) return { ...shift, service: started };
 
   const seconds = (started?.seconds ?? 0) + dt;

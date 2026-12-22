@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAR_TUNING } from '../car/carPhysics';
+import { SIMULATION } from '../car/simulation';
 import { layoutWaypoints, pointAroundBox, shownMetres, type WaypointTarget } from './waypoints';
 
 const VIEW = { x: 100, y: 100, width: 800, height: 400 };
@@ -79,6 +79,6 @@ describe('pointAroundBox', () => {
 
 describe('shownMetres', () => {
   it('rounds to five metres', () => {
-    expect(shownMetres(83 * CAR_TUNING.pixelsPerMetre)).toBe(85);
+    expect(shownMetres(83 * SIMULATION.pixelsPerMetre)).toBe(85);
   });
 });

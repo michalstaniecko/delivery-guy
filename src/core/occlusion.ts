@@ -1,4 +1,5 @@
-import { footprint } from './car/carPhysics';
+import { carCorners } from './car/carBody';
+import type { CarSpec } from './car/carSpec';
 import type { CarState } from './car/types';
 import { worldToScreen, type Vec2 } from './iso';
 import { convexHull, polygonsOverlap, type ConvexPolygon } from './polygon';
@@ -26,10 +27,13 @@ function extrudedSilhouette(groundOutline: readonly Vec2[], height: number): Con
   return convexHull([...groundOutline, ...top]);
 }
 
-export function carSilhouette(car: CarState): Silhouette {
+export function carSilhouette(car: CarState, spec: CarSpec): Silhouette {
   return {
     depth: worldToScreen(car.position).y,
-    outline: extrudedSilhouette(footprint(car).map(worldToScreen), OCCLUSION_TUNING.carHeight),
+    outline: extrudedSilhouette(
+      carCorners(car, spec).map(worldToScreen),
+      OCCLUSION_TUNING.carHeight,
+    ),
   };
 }
 

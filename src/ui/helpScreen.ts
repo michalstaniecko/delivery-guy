@@ -99,6 +99,7 @@ function tips(): HTMLElement {
     {},
     el('li', {}, 'Chodnik i trawa też są przejezdne, ale trawa mocno zwalnia auto.'),
     el('li', {}, 'Zaplanuj dwa kursy tak, żeby każdy obejmował adresy po jednej stronie miasta.'),
+    el('li', {}, 'Zwolnij przed zakrętem. Przy dużej prędkości auto wpada w poślizg.'),
     el('li', {}, 'Zacznij hamować przed polem. Przejazd bez zatrzymania się nie liczy.'),
   );
 }

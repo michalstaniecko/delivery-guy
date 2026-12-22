@@ -1,4 +1,4 @@
-import { CAR_TUNING } from '../car/carPhysics';
+import { SIMULATION } from '../car/simulation';
 import type { Vec2 } from '../iso';
 import type { ScreenRect } from '../screenRect';
 import type { PointerMode } from '../settings/settings';
@@ -79,7 +79,7 @@ export function pointAroundBox({ width, height }: Size, angle: number, gap: numb
 
 /** Distance for the player, in metres, coarse enough not to flicker while driving. */
 export function shownMetres(distance: number): number {
-  const metres = distance / CAR_TUNING.pixelsPerMetre;
+  const metres = distance / SIMULATION.pixelsPerMetre;
   return Math.round(metres / SHOWN_METRES_STEP) * SHOWN_METRES_STEP;
 }
 

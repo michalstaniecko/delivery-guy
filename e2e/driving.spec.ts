@@ -1,8 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-import { footprint } from '../src/core/car/carPhysics';
+import { carCorners } from '../src/core/car/carBody';
+import { PICKUP } from '../src/core/car/carSpec';
 import type { CarState } from '../src/core/car/types';
 import { countDistinctColours } from './support/canvas';
 import { startGame } from './support/game';
+
+const HEADING_ALONG_COLS = -Math.PI / 4;
+const HEADING_ALONG_ROWS = (-3 * Math.PI) / 4;
 
 async function readCar(page: Page): Promise<CarState> {
   return page.evaluate(() => window.__DG__!.getCar());
@@ -97,7 +101,7 @@ test('left and right arrows steer while driving', async ({ page }) => {
 
 test('the car stops at the edge of the map without overlapping it', async ({ page }) => {
   // The drive to the edge takes ~7 s of game time, longer on a slow CI browser
-  // whose frames are clamped (see CAR_TUNING.maxFrameDt).
+  // whose frames are clamped (see SIMULATION.maxFrameDt).
   test.setTimeout(90_000);
   const start = await readCar(page);
   await holdUntil(page, ['ArrowUp'], (car) => car.speed > 200);
@@ -108,7 +112,7 @@ test('the car stops at the edge of the map without overlapping it', async ({ pag
   const car = await waitUntilStopped(page);
   const overlapping = await page.evaluate(
     (points) => points.filter((point) => window.__DG__!.map.isSolidAt(point)),
-    footprint(car),
+    carCorners(car, PICKUP),
   );
   expect(overlapping).toEqual([]);
   const distanceDriven = Math.hypot(
@@ -116,4 +120,37 @@ test('the car stops at the edge of the map without overlapping it', async ({ pag
     car.position.y - start.position.y,
   );
   expect(distanceDriven).toBeGreaterThan(1500);
+});
+
+test('a sharp turn at top speed makes the car slide', async ({ page }, testInfo) => {
+  test.setTimeout(60_000);
+  await startGame(page);
+  await page.keyboard.down('ArrowUp');
+  await page.keyboard.down('ArrowRight');
+  await page.evaluate(
+    ([heading, speed]) => window.__DG__!.placeCar({ col: 5, row: 15 }, heading, speed),
+    [HEADING_ALONG_COLS, PICKUP.maxForwardSpeed] as const,
+  );
+  const slide = await page.waitForFunction(() => {
+    const car = window.__DG__!.getCar();
+    return car.sideSpeed > 50 ? car : undefined;
+  });
+  const car = await slide.jsonValue();
+  await testInfo.attach('slide', { body: await page.screenshot(), contentType: 'image/png' });
+  expect(car!.spin).toBeLessThan(0);
+});
+
+test('hitting a building head-on throws the car back', async ({ page }) => {
+  test.setTimeout(60_000);
+  await startGame(page);
+  await page.evaluate(
+    ([heading, speed]) => window.__DG__!.placeCar({ col: 8, row: 3 }, heading, speed),
+    [HEADING_ALONG_ROWS, PICKUP.maxForwardSpeed] as const,
+  );
+  await page.waitForFunction(() => window.__DG__!.getCar().speed < -10);
+  const overlapping = await page.evaluate(
+    (points) => points.filter((point) => window.__DG__!.map.isSolidAt(point)),
+    carCorners(await readCar(page), PICKUP),
+  );
+  expect(overlapping).toEqual([]);
 });

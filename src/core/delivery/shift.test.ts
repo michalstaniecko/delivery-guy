@@ -18,7 +18,11 @@ const deliveries = ['A', 'B', 'C', 'D', 'E', 'F'].map((id, i) => place(id, 10 * 
 const places: Places = { depot, deliveries };
 const OPEN_ROAD = tileCenterToWorld({ col: 5, row: 0 });
 
-const parkedAt = ({ col, row }: Place) => ({ position: tileCenterToWorld({ col, row }), speed: 0 });
+const parkedAt = ({ col, row }: Place) => ({
+  position: tileCenterToWorld({ col, row }),
+  speed: 0,
+  sideSpeed: 0,
+});
 
 function wait(
   shift: ShiftState,
@@ -58,8 +62,9 @@ describe('delivery shift', () => {
   it('does not deliver while driving through, and forgets an interrupted stop', () => {
     const address = parkedAt(deliveries[0]!);
     expect(wait(started(), { ...address, speed: 200 }, 3).deliveredIds).toEqual([]);
+    expect(wait(started(), { ...address, sideSpeed: 200 }, 3).deliveredIds).toEqual([]);
     const interrupted = wait(started(), address, SHIFT_RULES.serviceSeconds * 0.8);
-    const left = wait(interrupted, { position: OPEN_ROAD, speed: 0 }, FRAME);
+    const left = wait(interrupted, { position: OPEN_ROAD, speed: 0, sideSpeed: 0 }, FRAME);
     const back = wait(left, address, SHIFT_RULES.serviceSeconds * 0.8);
     expect(back.deliveredIds).toEqual([]);
   });
@@ -106,7 +111,11 @@ describe('delivery shift', () => {
   });
 
   it('finishes when time runs out, keeping what was delivered', () => {
-    const late = wait(visit(started(), deliveries[0]!), { position: OPEN_ROAD, speed: 0 }, 181);
+    const late = wait(
+      visit(started(), deliveries[0]!),
+      { position: OPEN_ROAD, speed: 0, sideSpeed: 0 },
+      181,
+    );
     expect(late.phase).toBe('finished');
     expect(late.secondsLeft).toBe(0);
     expect(late.deliveredIds).toEqual(['A']);

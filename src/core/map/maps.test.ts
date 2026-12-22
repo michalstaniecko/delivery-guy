@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAR_TUNING } from '../car/carPhysics';
+import { PICKUP } from '../car/carSpec';
 import { headingToVector, tileCenterToWorld, worldToTile, type TileCoord } from '../iso';
 import type { CityMap } from './cityMap';
 import { parseLevel } from './level';
@@ -46,8 +46,8 @@ describe.each(mapFiles())('%s', (file) => {
     const centre = tileCenterToWorld(spawn.tile);
     const forward = headingToVector(spawn.heading);
     const side = { x: forward.y, y: -forward.x };
-    const halfLength = CAR_TUNING.carLength / 2 + 8;
-    const halfWidth = CAR_TUNING.carWidth / 2 + 8;
+    const halfLength = PICKUP.length / 2 + 8;
+    const halfWidth = PICKUP.width / 2 + 8;
     for (const along of [-halfLength, 0, halfLength]) {
       for (const across of [-halfWidth, 0, halfWidth]) {
         const point = {
