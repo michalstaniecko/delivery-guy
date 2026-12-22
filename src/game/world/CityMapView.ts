@@ -10,6 +10,7 @@ import {
 import { growRect, rectsOverlap, type ScreenRect } from '../../core/screenRect';
 import { pickImage, type ObjectElement } from '../../core/world/elements';
 import { GroundView } from './GroundView';
+import { WORLD_TEXTURE_KEY } from './worldAssets';
 
 /** Objects are shown slightly before the camera reaches them, as it moves after the update. */
 const OBJECT_VIEW_MARGIN = 128;
@@ -72,7 +73,8 @@ function addTallObject(scene: Phaser.Scene, element: ObjectElement, tile: TileCo
   const screen = worldToScreen(world);
   const silhouette = objectSilhouette(element, world);
   const { anchor } = element;
-  const image = scene.add.image(screen.x, screen.y, pickImage(element, tile.row, tile.col));
+  const frame = pickImage(element, tile.row, tile.col);
+  const image = scene.add.image(screen.x, screen.y, WORLD_TEXTURE_KEY, frame);
   image.setOrigin(anchor.x / image.width, anchor.y / image.height).setDepth(silhouette.depth);
   const imageArea = {
     x: screen.x - anchor.x,
