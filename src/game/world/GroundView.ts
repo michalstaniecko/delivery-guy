@@ -10,6 +10,8 @@ import { drawGroundOverlay, MAP_SKIRT_HEIGHT } from './groundOverlay';
 const CHUNK_SIZE = 1024;
 /** Ground images are this much larger than a tile on each side so neighbours overlap without seams. */
 const GROUND_IMAGE_OVERLAP = 2;
+/** Wide enough to cover a whole screen pixel when the camera is zoomed out. */
+const CHUNK_OVERLAP = 2;
 const BAKE_MARGIN = 256;
 /** Larger than BAKE_MARGIN, so driving back and forth does not bake the same chunk again. */
 const RELEASE_MARGIN = 1024;
@@ -33,7 +35,13 @@ export class GroundView {
   ) {
     const tiles = mapScreenBounds(map);
     this.bounds = { ...tiles, height: tiles.height + MAP_SKIRT_HEIGHT };
-    this.chunks = splitIntoChunks(map, this.bounds, CHUNK_SIZE, GROUND_IMAGE_OVERLAP);
+    this.chunks = splitIntoChunks(
+      map,
+      this.bounds,
+      CHUNK_SIZE,
+      GROUND_IMAGE_OVERLAP,
+      CHUNK_OVERLAP,
+    );
     this.overlay = scene.make.graphics({}, false);
     drawGroundOverlay(this.overlay, map);
   }

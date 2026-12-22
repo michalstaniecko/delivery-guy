@@ -1,5 +1,5 @@
 import { TILE_HEIGHT, TILE_WIDTH, tileCenterToWorld, worldToScreen, type TileCoord } from '../iso';
-import type { ScreenRect } from '../screenRect';
+import { growRect, type ScreenRect } from '../screenRect';
 import type { MapCell } from '../world/elements';
 import type { CityMap } from './cityMap';
 
@@ -10,15 +10,17 @@ export interface MapChunk {
 }
 
 /**
- * Cuts `bounds` into chunks at most `chunkSize` wide and tall. A tile that crosses a
- * border belongs to every chunk it touches; `tileOverlap` is how far tile images
- * reach beyond their diamond.
+ * Cuts `bounds` into chunks every `chunkSize`, each grown by `chunkOverlap` on all sides
+ * so that no background shows between them at any zoom. A tile that crosses a border
+ * belongs to every chunk it touches; `tileOverlap` is how far tile images reach beyond
+ * their diamond.
  */
 export function splitIntoChunks(
   map: CityMap,
   bounds: ScreenRect,
   chunkSize: number,
   tileOverlap: number,
+  chunkOverlap: number,
 ): MapChunk[] {
   const columns = Math.ceil(bounds.width / chunkSize);
   const rows = Math.ceil(bounds.height / chunkSize);
@@ -26,18 +28,21 @@ export function splitIntoChunks(
     const left = (index % columns) * chunkSize;
     const top = Math.floor(index / columns) * chunkSize;
     return {
-      area: {
-        x: bounds.x + left,
-        y: bounds.y + top,
-        width: Math.min(chunkSize, bounds.width - left),
-        height: Math.min(chunkSize, bounds.height - top),
-      },
+      area: growRect(
+        {
+          x: bounds.x + left,
+          y: bounds.y + top,
+          width: Math.min(chunkSize, bounds.width - left),
+          height: Math.min(chunkSize, bounds.height - top),
+        },
+        chunkOverlap,
+      ),
       tiles: [],
     };
   });
 
-  const halfWidth = TILE_WIDTH / 2 + tileOverlap;
-  const halfHeight = TILE_HEIGHT / 2 + tileOverlap;
+  const halfWidth = TILE_WIDTH / 2 + tileOverlap + chunkOverlap;
+  const halfHeight = TILE_HEIGHT / 2 + tileOverlap + chunkOverlap;
   const chunkIndex = (offset: number, count: number) =>
     Math.min(Math.max(Math.floor(offset / chunkSize), 0), count - 1);
   for (const tile of map.tilesBackToFront()) {

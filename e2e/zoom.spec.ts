@@ -1,0 +1,28 @@
+import { expect, test } from '@playwright/test';
+import { findStraightSeam } from './support/canvas';
+import { openStartScreen } from './support/game';
+
+/** Seams show only where a border falls between screen pixels, so several views are checked. */
+const VIEWS = [
+  { col: 16.13, row: 17.37 },
+  { col: 18.26, row: 18.74 },
+  { col: 20.39, row: 20.11 },
+  { col: 24.65, row: 22.85 },
+];
+
+for (const distance of ['Blisko', 'Daleko']) {
+  test(`the ground has no seams in the camera view "${distance}"`, async ({ page }) => {
+    await openStartScreen(page);
+    await page.getByRole('button', { name: 'Opcje' }).click();
+    await page.getByText('Wyłączone').click();
+    await page.getByText(distance).click();
+    await page.getByRole('button', { name: 'Wróć' }).click();
+    await page.getByRole('button', { name: 'Zacznij zmianę' }).click();
+    for (const tile of VIEWS) {
+      await page.evaluate((to) => window.__DG__!.placeCar(to, 0.3), tile);
+      await page.waitForTimeout(1200);
+      const view = await page.locator('#game canvas').screenshot();
+      expect(await findStraightSeam(page, view)).toBeLessThan(0.15);
+    }
+  });
+}
