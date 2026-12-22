@@ -9,6 +9,8 @@ export interface CarSpec {
   acceleration: number;
   reverseAcceleration: number;
   brakeDeceleration: number;
+  /** Weaker than the brakes, as it holds only the rear wheels. */
+  handbrakeDeceleration: number;
   rollingDrag: number;
   /** Multiplies the speed limit of slow ground, such as grass; above 1 the car copes with it better. */
   slowGroundSpeedFactor: number;
@@ -28,6 +30,8 @@ export interface CarSpec {
   rearGrip: number;
   /** Share of the rear grip left for cornering while braking. */
   rearGripWhileBraking: number;
+  /** Share of the rear grip left while the handbrake locks the rear wheels. */
+  rearGripWithHandbrake: number;
   /** How strongly the front wheels follow a sliding tail, as a driver would to catch it. */
   countersteer: number;
   /** Fraction of the impact speed that throws the car back off a wall. */
@@ -45,6 +49,7 @@ export const PICKUP: CarSpec = {
   acceleration: 360,
   reverseAcceleration: 280,
   brakeDeceleration: 850,
+  handbrakeDeceleration: 220,
   rollingDrag: 150,
   slowGroundSpeedFactor: 2.4,
   slowGroundDeceleration: 800,
@@ -55,6 +60,7 @@ export const PICKUP: CarSpec = {
   frontGrip: 520,
   rearGrip: 450,
   rearGripWhileBraking: 0.6,
+  rearGripWithHandbrake: 0.3,
   countersteer: 0.9,
   collisionBounce: 0.25,
   wallFriction: 0.25,
@@ -75,6 +81,7 @@ export const SPORT: CarSpec = {
   axleOffset: 22,
   frontGrip: 580,
   rearGrip: 515,
+  rearGripWithHandbrake: 0.4,
   countersteer: 1,
 };
 
@@ -93,4 +100,5 @@ export const VAN: CarSpec = {
   axleOffset: 27,
   frontGrip: 450,
   rearGrip: 425,
+  rearGripWithHandbrake: 0.2,
 };

@@ -66,6 +66,7 @@ function controls(): HTMLElement {
     ...pair([key('↑')], 'gaz'),
     ...pair([key('↓')], 'hamulec, a po zatrzymaniu wsteczny'),
     ...pair([key('←'), key('→')], 'skręt'),
+    ...pair([key('Spacja')], 'hamulec ręczny'),
     ...pair([key('Esc')], 'pauza i menu'),
     ...pair([key('R')], 'zmiana od nowa'),
   );
@@ -112,6 +113,7 @@ function tips(): HTMLElement {
     el('li', {}, 'Chodnik i trawa też są przejezdne. Na trawie nie zwalnia tylko auto terenowe.'),
     el('li', {}, 'Zaplanuj kursy tak, żeby każdy obejmował adresy po jednej stronie miasta.'),
     el('li', {}, 'Zwolnij przed zakrętem. Przy dużej prędkości auto wpada w poślizg.'),
+    el('li', {}, 'W ciasnym zakręcie skręć i pociągnij ręczny, a auto zarzuci tyłem.'),
     el('li', {}, 'Zacznij hamować przed polem. Przejazd bez zatrzymania się nie liczy.'),
   );
 }

@@ -145,6 +145,30 @@ test('a sharp turn at top speed makes the car slide', async ({ page }, testInfo)
   expect(car!.spin).toBeLessThan(0);
 });
 
+test('space pulls the handbrake, which throws the tail out in a bend', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(60_000);
+  await startGame(page);
+  for (const key of ['ArrowUp', 'ArrowRight', 'Space']) await page.keyboard.down(key);
+  await page.evaluate(
+    ([heading, speed]) => window.__DG__!.placeCar({ col: 5, row: 15 }, heading, speed),
+    [HEADING_ALONG_COLS, PICKUP.maxForwardSpeed * 0.75] as const,
+  );
+  // Without the handbrake this bend, taken at this speed, stays under 20 degrees.
+  await page.waitForFunction(() => {
+    const { speed, sideSpeed } = window.__DG__!.getCar();
+    return Math.atan2(sideSpeed, speed) > Math.PI / 6;
+  });
+  await testInfo.attach('handbrake', { body: await page.screenshot(), contentType: 'image/png' });
+
+  await page.keyboard.up('ArrowRight');
+  // Throttle alone cannot move the car again until the handbrake is released.
+  await expect.poll(async () => Math.abs((await readCar(page)).speed)).toBeLessThan(1);
+  await page.keyboard.up('Space');
+  await expect.poll(async () => (await readCar(page)).speed).toBeGreaterThan(50);
+});
+
 test('hitting a building head-on throws the car back', async ({ page }) => {
   test.setTimeout(60_000);
   await startGame(page);

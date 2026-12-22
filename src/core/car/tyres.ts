@@ -30,11 +30,16 @@ export function applyTyreGrip(car: CarBody, spec: CarSpec, input: CarInput, dt: 
   const rearSideSpeed = dot(velocityAt(car, rearAxle), left);
 
   const steeredSideSpeed = speed * Math.tan(wheelAngle(spec, speed, rearSideSpeed, input));
-  const isBraking = input.brakeOrReverse && speed > 0;
-  const rearGrip = spec.rearGrip * (isBraking ? spec.rearGripWhileBraking : 1);
+  const rearGrip = spec.rearGrip * rearGripShare(spec, speed, input);
 
   const steered = pushAxle(car, frontAxle, left, steeredSideSpeed, spec.frontGrip * dt);
   return pushAxle(steered, rearAxle, left, 0, rearGrip * dt);
+}
+
+function rearGripShare(spec: CarSpec, speed: number, input: CarInput): number {
+  if (input.handbrake) return spec.rearGripWithHandbrake;
+  const isBraking = input.brakeOrReverse && speed > 0;
+  return isBraking ? spec.rearGripWhileBraking : 1;
 }
 
 function wheelAngle(spec: CarSpec, speed: number, rearSideSpeed: number, input: CarInput): number {

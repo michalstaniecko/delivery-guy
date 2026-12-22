@@ -24,6 +24,7 @@ const CAR: CarSpec = {
   acceleration: 220,
   reverseAcceleration: 160,
   brakeDeceleration: 600,
+  handbrakeDeceleration: 200,
   rollingDrag: 120,
   slowGroundSpeedFactor: 1,
   slowGroundDeceleration: 600,
@@ -34,6 +35,7 @@ const CAR: CarSpec = {
   frontGrip: 330,
   rearGrip: 270,
   rearGripWhileBraking: 0.6,
+  rearGripWithHandbrake: 0.3,
   countersteer: 0.9,
   collisionBounce: 0.25,
   wallFriction: 0.25,
@@ -52,6 +54,7 @@ const singleTileObstacle: CollisionWorld = {
 const noInput: CarInput = {
   accelerate: false,
   brakeOrReverse: false,
+  handbrake: false,
   steerLeft: false,
   steerRight: false,
 };
@@ -246,6 +249,48 @@ describe('sliding', () => {
   });
 });
 
+describe('handbrake', () => {
+  const CRUISING_SPEED = CAR.maxForwardSpeed * 0.75;
+  const turnLeft = { accelerate: true, steerLeft: true };
+
+  it('swings the tail out in a bend that the car otherwise takes with grip', () => {
+    const gripping = drive(moving(CRUISING_SPEED), turnLeft, 0.5);
+    const sliding = drive(moving(CRUISING_SPEED), { ...turnLeft, handbrake: true }, 0.5);
+    expect(slideAngle(gripping)).toBeGreaterThan(-10);
+    expect(slideAngle(sliding)).toBeLessThan(-25);
+    expect(sliding.spin).toBeGreaterThan(gripping.spin);
+  });
+
+  it('slides the same way to both sides', () => {
+    const left = drive(moving(CRUISING_SPEED), { steerLeft: true, handbrake: true }, 0.4);
+    const right = drive(moving(CRUISING_SPEED), { steerRight: true, handbrake: true }, 0.4);
+    expect(right.spin).toBeCloseTo(-left.spin);
+    expect(right.sideSpeed).toBeCloseTo(-left.sideSpeed);
+  });
+
+  it('keeps the car straight when the wheel is straight', () => {
+    const car = drive(moving(CRUISING_SPEED), { handbrake: true }, 0.5);
+    expect(car.heading).toBe(0);
+    expect(car.sideSpeed).toBeCloseTo(0);
+  });
+
+  it('slows the car less than the brakes, but more than letting it roll', () => {
+    const speedAfter = (input: Partial<CarInput>) =>
+      drive(moving(CRUISING_SPEED), input, 0.3).speed;
+    expect(speedAfter({ handbrake: true })).toBeLessThan(speedAfter({}));
+    expect(speedAfter({ handbrake: true })).toBeGreaterThan(speedAfter(brake));
+    expect(speedAfter({ ...brake, handbrake: true })).toBeCloseTo(speedAfter(brake));
+  });
+
+  it.each([gas, brake])('holds the car still against the pedals', (pedal) => {
+    expect(drive(moving(0), { ...pedal, handbrake: true }, 1).speed).toBe(0);
+  });
+
+  it('stops a reversing car', () => {
+    expect(drive(moving(-100), { ...brake, handbrake: true }, 1).speed).toBe(0);
+  });
+});
+
 describe('collisions', () => {
   const start = (heading: number, speed = 0): CarState => ({
     ...createCar(tileCenterToWorld({ col: 0, row: 0 }), heading),
@@ -384,6 +429,7 @@ describe('collisions', () => {
       const input: CarInput = {
         accelerate: random() < 0.75,
         brakeOrReverse: random() < 0.25,
+        handbrake: random() < 0.25,
         steerLeft: random() < 0.4,
         steerRight: random() < 0.4,
       };
@@ -445,6 +491,20 @@ describe.each(Object.values(VEHICLES))('the $id', ({ spec }) => {
     const car = steer(0.8, gas, steer(1, { accelerate: true, steerLeft: true }));
     expect(Math.abs(slideAngle(car))).toBeLessThan(3);
     expect(car.speed).toBeGreaterThan(0);
+  });
+
+  it('drifts through a bend on a pull of the handbrake and drives out of it', () => {
+    const cruising = { ...flatOut, speed: spec.maxForwardSpeed * 0.75 };
+    const turn = { accelerate: true, steerLeft: true };
+    const gripping = steer(0.4, turn, cruising);
+    const drifting = steer(0.4, { ...turn, handbrake: true }, cruising);
+    expect(slideAngle(gripping)).toBeGreaterThan(-10);
+    expect(slideAngle(drifting)).toBeLessThan(-20);
+
+    const recovered = steer(0.7, gas, drifting);
+    expect(Math.abs(slideAngle(recovered))).toBeLessThan(5);
+    expect(turnedBy(cruising, recovered)).toBeGreaterThan(Math.PI / 6);
+    expect(turnedBy(cruising, recovered)).toBeLessThan(Math.PI / 2);
   });
 
   it('regains control even when thrown fully sideways', () => {

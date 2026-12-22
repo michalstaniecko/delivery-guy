@@ -12,7 +12,13 @@ import { parseCityMap, type CityMap } from './cityMap';
 const { legend } = parseWorldElements(readElementsFile());
 const FRAME = 1 / 60;
 const ALONG_COLS = -Math.PI / 4;
-const gas = { accelerate: true, brakeOrReverse: false, steerLeft: false, steerRight: false };
+const gas = {
+  accelerate: true,
+  brakeOrReverse: false,
+  handbrake: false,
+  steerLeft: false,
+  steerRight: false,
+};
 const REACH = PICKUP.length;
 /** Overlaps this shallow (px) come from rounding. */
 const ROUNDING = 1e-5;
@@ -91,6 +97,7 @@ describe('driving past objects', () => {
       const input: CarInput = {
         accelerate: random() < 0.75,
         brakeOrReverse: random() < 0.25,
+        handbrake: random() < 0.25,
         steerLeft: random() < 0.4,
         steerRight: random() < 0.4,
       };
