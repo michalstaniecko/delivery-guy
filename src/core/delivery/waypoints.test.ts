@@ -12,6 +12,7 @@ function target(id: string, x: number, y: number, distance = 1000): WaypointTarg
     badgeAnchor: { x, y: y - LIFT },
     badgeSize: { width: 120, height: 30 },
     distance,
+    isPermanent: false,
   };
 }
 
@@ -46,6 +47,17 @@ describe('layoutWaypoints', () => {
     ];
     const ids = layoutWaypoints(targets, VIEW, mode).map(({ id }) => id);
     expect(ids.sort()).toEqual(expected);
+  });
+
+  it.each(['all', 'nearest', 'off'] as const)('mode %s keeps a permanent target', (mode) => {
+    const depot = { ...target('depot', -5000, 300, 100), isPermanent: true };
+    const waypoints = layoutWaypoints([depot, target('A', 5000, 300, 900)], VIEW, mode);
+    expect(waypoints.find(({ id }) => id === 'depot')).toMatchObject({ isNearest: false });
+  });
+
+  it('marks a permanent target as the nearest when there is no other', () => {
+    const depot = { ...target('depot', -5000, 300), isPermanent: true };
+    expect(layoutWaypoints([depot], VIEW, 'all')).toMatchObject([{ isNearest: true }]);
   });
 
   it.each([

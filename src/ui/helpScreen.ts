@@ -46,7 +46,11 @@ function shiftSteps({ goals }: Delivery, vehicle: VehicleId): HTMLElement {
     el('li', {}, `Ruszasz z magazynu. Na wybrane auto wchodzi najwyżej ${capacity}.`),
     el('li', {}, 'Jedź pod dowolny adres. Każda paczka pasuje do każdego adresu.'),
     el('li', {}, 'Zatrzymaj się na różowym polu i poczekaj, aż pasek nad autem się zapełni.'),
-    el('li', {}, 'Gdy auto jest puste, wróć na niebieskie pole magazynu po kolejne paczki.'),
+    el(
+      'li',
+      {},
+      'Po kolejne paczki wróć na niebieskie pole magazynu. Nie musisz czekać, aż auto będzie puste.',
+    ),
     el(
       'li',
       {},
@@ -72,13 +76,16 @@ function legend(): HTMLElement {
     'dl',
     { class: 'pairs' },
     ...pair([swatch('address')], 'adres, który czeka na paczkę'),
-    ...pair([swatch('depot')], 'magazyn, gdy trzeba wrócić po paczki'),
+    ...pair([swatch('depot')], 'magazyn, w którym dobierasz paczki'),
     ...pair([swatch('served')], 'adres już obsłużony'),
     ...pair(
       [el('span', { class: 'badge' }, 'Szkoła ', el('b', {}, '85 m'))],
       'kierunek i odległość w linii prostej',
     ),
-    ...pair([el('span', { class: 'badge badge--nearest' }, 'Szkoła')], 'najbliższy cel'),
+    ...pair(
+      [el('span', { class: 'badge badge--nearest' }, 'Szkoła')],
+      'najbliższy adres, a przy pustym aucie magazyn',
+    ),
   );
 }
 

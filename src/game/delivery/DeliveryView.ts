@@ -33,7 +33,7 @@ export class DeliveryView {
   }
 
   update(shift: ShiftState, car: CarState, settings: Settings, dt: number): void {
-    const targets = shift.phase === 'finished' ? [] : currentTargets(shift, this.places);
+    const targets = currentTargets(shift, this.places);
     for (const marker of this.markers) marker.show(this.statusOf(marker.place.id, shift, targets));
     this.pointers.show(targets, car, settings, dt);
     this.serviceBar.show(shift.service, car);
