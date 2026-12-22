@@ -1,12 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { headingToVector, tileCenterToWorld, worldToTile, worldToTileFloat } from '../iso';
+import {
+  headingToVector,
+  TILE_WIDTH,
+  tileCenterToWorld,
+  worldToTile,
+  worldToTileFloat,
+} from '../iso';
 import { carCorners } from './carBody';
 import { createCar, groundSpeed, speedToKmh, stepCar } from './carPhysics';
-import { PICKUP } from './carSpec';
+import { PICKUP, type CarSpec } from './carSpec';
 import { SIMULATION } from './simulation';
 import type { CarInput, CarState, CollisionWorld } from './types';
+import { VEHICLES } from './vehicles';
 
 const FRAME = 1 / 60;
+/** Fixed here, so that tuning the cars of the game does not move the goalposts. */
+const CAR: CarSpec = {
+  ...PICKUP,
+  maxForwardSpeed: 380,
+  acceleration: 220,
+  slowGroundSpeedFactor: 1,
+  rearGrip: 270,
+};
 const openWorld: CollisionWorld = { isSolidTile: () => false };
 /** Every tile past col 2 is solid, so the wall's face lies at `WALL_COL`. */
 const wall: CollisionWorld = { isSolidTile: (col) => col > 2 };
@@ -33,10 +48,11 @@ function drive(
   seconds: number,
   world: CollisionWorld = openWorld,
   onFrame?: (car: CarState) => void,
+  spec = CAR,
 ): CarState {
   let state = car;
   for (let t = 0; t < seconds; t += FRAME) {
-    state = stepCar(state, PICKUP, { ...noInput, ...input }, FRAME, world);
+    state = stepCar(state, spec, { ...noInput, ...input }, FRAME, world);
     onFrame?.(state);
   }
   return state;
@@ -61,8 +77,8 @@ function slideAngle({ speed, sideSpeed }: CarState): number {
 function penetrationDepth(car: CarState, world: CollisionWorld): number {
   const forward = headingToVector(car.heading);
   const left = { x: forward.y, y: -forward.x };
-  const halfLength = PICKUP.length / 2;
-  const halfWidth = PICKUP.width / 2;
+  const halfLength = CAR.length / 2;
+  const halfWidth = CAR.width / 2;
   let deepest = 0;
   for (let along = -halfLength; along <= halfLength; along++) {
     for (let across = -halfWidth; across <= halfWidth; across++) {
@@ -89,13 +105,13 @@ describe('throttle and brakes', () => {
 
   it('never exceeds the maximum forward speed', () => {
     const car = drive(createCar({ x: 0, y: 0 }, 0), gas, 10);
-    expect(car.speed).toBeCloseTo(PICKUP.maxForwardSpeed);
+    expect(car.speed).toBeCloseTo(CAR.maxForwardSpeed);
   });
 
   it('brakes to a stop first, then reverses', () => {
     let car = drive(moving(300), brake, 0.3);
     expect(car.speed).toBeGreaterThan(0);
-    expect(car.speed).toBeLessThan(300 - PICKUP.acceleration * 0.3);
+    expect(car.speed).toBeLessThan(300 - CAR.acceleration * 0.3);
 
     car = drive(car, brake, 1.5);
     expect(car.speed).toBeLessThan(0);
@@ -103,12 +119,12 @@ describe('throttle and brakes', () => {
 
   it('caps reverse speed', () => {
     const car = drive(createCar({ x: 0, y: 0 }, 0), brake, 10);
-    expect(car.speed).toBeCloseTo(-PICKUP.maxReverseSpeed);
+    expect(car.speed).toBeCloseTo(-CAR.maxReverseSpeed);
     expect(car.position.x).toBeLessThan(0);
   });
 
   it('throttle while reversing brakes before driving forward', () => {
-    let car = drive(moving(-PICKUP.maxReverseSpeed), gas, 0.1);
+    let car = drive(moving(-CAR.maxReverseSpeed), gas, 0.1);
     expect(car.speed).toBeLessThan(0);
     car = drive(car, gas, 1);
     expect(car.speed).toBeGreaterThan(0);
@@ -122,8 +138,8 @@ describe('throttle and brakes', () => {
   });
 
   it('clamps huge time steps', () => {
-    const car = stepCar(createCar({ x: 0, y: 0 }, 0), PICKUP, gas, 10, openWorld);
-    expect(car.speed).toBeCloseTo(PICKUP.acceleration * SIMULATION.maxFrameDt);
+    const car = stepCar(createCar({ x: 0, y: 0 }, 0), CAR, gas, 10, openWorld);
+    expect(car.speed).toBeCloseTo(CAR.acceleration * SIMULATION.maxFrameDt);
   });
 });
 
@@ -158,7 +174,7 @@ describe('steering', () => {
 });
 
 describe('sliding', () => {
-  const TOP_SPEED = PICKUP.maxForwardSpeed;
+  const TOP_SPEED = CAR.maxForwardSpeed;
   const turnLeft = { accelerate: true, steerLeft: true };
 
   it('grips in a bend taken slowly', () => {
@@ -203,7 +219,7 @@ describe('sliding', () => {
   it('regains control even when thrown fully sideways', () => {
     const sideways = { ...moving(0), sideSpeed: 300, spin: 3 };
     const car = drive(sideways, turnLeft, 1.5);
-    expect(Math.abs(car.spin)).toBeLessThan(PICKUP.steeringRate * 1.6);
+    expect(Math.abs(car.spin)).toBeLessThan(CAR.steeringRate * 1.6);
     expect(Math.abs(slideAngle(car))).toBeLessThan(45);
   });
 
@@ -220,13 +236,13 @@ describe('collisions', () => {
     speed,
   });
   const noseGap = (car: CarState) =>
-    WALL_COL - Math.max(...carCorners(car, PICKUP).map((corner) => worldToTileFloat(corner).col));
+    WALL_COL - Math.max(...carCorners(car, CAR).map((corner) => worldToTileFloat(corner).col));
 
   /** Drives until the first touch and returns the car right after it. */
   function hitWall(heading: number, speed: number): CarState {
     let car = start(heading, speed);
     for (let i = 0; i < 300; i++) {
-      const next = stepCar(car, PICKUP, gas, FRAME, wall);
+      const next = stepCar(car, CAR, gas, FRAME, wall);
       if (Math.abs(next.spin) > 0.01 || next.speed < car.speed - 5) return next;
       car = next;
     }
@@ -249,7 +265,7 @@ describe('collisions', () => {
     const fast = hitWall(INTO_WALL, 350);
     expect(fast.speed).toBeLessThan(slow.speed);
     expect(slow.speed).toBeLessThan(0);
-    expect(fast.speed).toBeGreaterThan(-PICKUP.maxForwardSpeed * 0.3);
+    expect(fast.speed).toBeGreaterThan(-CAR.maxForwardSpeed * 0.3);
     expect(Math.abs(fast.spin)).toBeLessThan(0.01);
   });
 
@@ -284,7 +300,7 @@ describe('collisions', () => {
     { lane: 8, heading: 0.1, blocked: true },
     { lane: -12, heading: -0.2, blocked: true },
     // Clips the tile's bottom corner with its side, then slides past it.
-    { lane: 64 + PICKUP.width / 2 - 4, heading: 0, blocked: false },
+    { lane: 64 + CAR.width / 2 - 4, heading: 0, blocked: false },
   ])(
     'keeps a solid tile corner out of the car body ($lane px, $heading rad)',
     ({ lane, heading, blocked }) => {
@@ -371,7 +387,7 @@ describe('collisions', () => {
 describe('speedToKmh', () => {
   it('converts world pixels per second to km/h', () => {
     expect(speedToKmh(SIMULATION.pixelsPerMetre)).toBeCloseTo(3.6);
-    expect(speedToKmh(PICKUP.maxForwardSpeed)).toBeCloseTo(80.5, 0);
+    expect(speedToKmh(CAR.maxForwardSpeed)).toBeCloseTo(80.5, 0);
   });
 });
 
@@ -385,21 +401,49 @@ describe('slow ground', () => {
   });
 
   it('eases a faster car down to the limit instead of stopping it at once', () => {
-    const fast = { ...start, speed: PICKUP.maxForwardSpeed };
-    const afterOneFrame = stepCar(fast, PICKUP, gas, FRAME, grass).speed;
+    const fast = { ...start, speed: CAR.maxForwardSpeed };
+    const afterOneFrame = stepCar(fast, CAR, gas, FRAME, grass).speed;
     expect(afterOneFrame).toBeGreaterThan(LIMIT);
     expect(afterOneFrame).toBeLessThan(fast.speed);
     expect(drive(fast, gas, 1, grass).speed).toBeCloseTo(LIMIT);
   });
 
   it('slows a car made for it less', () => {
-    const offRoader = { ...PICKUP, slowGroundSpeedFactor: 1.5 };
+    const offRoader = { ...CAR, slowGroundSpeedFactor: 1.5 };
     let car = start;
     for (let i = 0; i < 300; i++) car = stepCar(car, offRoader, gas, FRAME, grass);
     expect(car.speed).toBeCloseTo(LIMIT * 1.5);
   });
 
   it('leaves braking and reversing below the limit unchanged', () => {
-    expect(drive(start, brake, 3, grass).speed).toBeCloseTo(-PICKUP.maxReverseSpeed);
+    expect(drive(start, brake, 3, grass).speed).toBeCloseTo(-CAR.maxReverseSpeed);
+  });
+});
+
+describe.each(Object.values(VEHICLES))('the $id', ({ spec }) => {
+  const flatOut = { ...moving(0), speed: spec.maxForwardSpeed };
+  const steer = (seconds: number, input: Partial<CarInput>, from = flatOut) =>
+    drive(from, input, seconds, openWorld, undefined, spec);
+
+  it('can be caught after a full second of full lock at top speed', () => {
+    const car = steer(0.8, gas, steer(1, { accelerate: true, steerLeft: true }));
+    expect(Math.abs(slideAngle(car))).toBeLessThan(3);
+    expect(car.speed).toBeGreaterThan(0);
+  });
+
+  it('turns around within a two-tile road when driven slowly', () => {
+    const slow = { ...flatOut, speed: 80 };
+    let widest = 0;
+    drive(
+      slow,
+      { steerLeft: true },
+      2.2,
+      openWorld,
+      (s) => {
+        widest = Math.max(widest, Math.abs(s.position.y));
+      },
+      spec,
+    );
+    expect(widest).toBeLessThan(2 * TILE_WIDTH * Math.SQRT1_2);
   });
 });

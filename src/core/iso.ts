@@ -57,7 +57,7 @@ export function worldToTile(world: Vec2): TileCoord {
  * Heading is the travel direction in world space, in radians, measured from +x
  * toward −y (counter-clockwise as seen on screen). Frame 0 faces screen right and
  * each next frame turns a further 360°/frameCount counter-clockwise, matching the
- * Blender render in `tools/blender/pickup_sprites.py`.
+ * Blender render in `tools/blender/scena.py`.
  */
 export function headingToFrame(heading: number, frameCount: number): number {
   const step = (Math.PI * 2) / frameCount;

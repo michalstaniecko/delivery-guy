@@ -1,3 +1,4 @@
+import type { VehicleId } from '../core/car/vehicles';
 import type { BestResult } from '../core/delivery/bestResult';
 import {
   CLOSED_MENU,
@@ -8,25 +9,29 @@ import {
   type MenuScreen,
   type MenuStack,
 } from '../core/menu/menuStack';
+import type { Delivery } from '../core/map/level';
+import type { MapEntry } from '../core/map/mapCatalogue';
 import type { Settings } from '../core/settings/settings';
 import { button, el } from './dom';
 import { helpScreen } from './helpScreen';
-import {
-  pauseScreen,
-  resultScreen,
-  startScreen,
-  type FinishedShift,
-  type MenuActions,
-} from './homeScreens';
+import { pauseScreen, resultScreen, type FinishedShift, type MenuActions } from './homeScreens';
 import './menu.css';
 import { optionsScreen } from './optionsScreen';
+import { startScreen } from './startScreen';
 
 export interface GameMenuOptions {
   /** Undefined on a map without places. */
-  parcelCount: number | undefined;
+  delivery: Delivery | undefined;
+  maps: readonly MapEntry[];
+  mapId: string;
+  vehicle: VehicleId;
   settings: Settings;
   best: BestResult | undefined;
   onSettingsChange(settings: Settings): void;
+  /** Opens another map, with a menu of its own. */
+  onMapChange(id: string): void;
+  /** Returns the record with the chosen car. */
+  onVehicleChange(id: VehicleId): BestResult | undefined;
   /** Puts the car and the shift back to the start. */
   onRestart(): void;
   /** Called whenever the menu opens or closes. */
@@ -37,6 +42,8 @@ export interface GameMenuOptions {
 export class GameMenu {
   private stack: MenuStack = CLOSED_MENU;
   private settings: Settings;
+  private vehicle: VehicleId;
+  private readonly listeners = new AbortController();
   private best: BestResult | undefined;
   private finished: FinishedShift | undefined;
   private readonly panel = el('div', {
@@ -56,11 +63,20 @@ export class GameMenu {
 
   constructor(private readonly options: GameMenuOptions) {
     this.settings = options.settings;
+    this.vehicle = options.vehicle;
     this.best = options.best;
     this.pauseButton.classList.add('pause-button');
     document.body.append(this.pauseButton, this.overlay);
-    window.addEventListener('keydown', (event) => this.handleKey(event));
+    window.addEventListener('keydown', (event) => this.handleKey(event), {
+      signal: this.listeners.signal,
+    });
     this.show(['start']);
+  }
+
+  destroy(): void {
+    this.listeners.abort();
+    this.pauseButton.remove();
+    this.overlay.remove();
   }
 
   get isOpen(): boolean {
@@ -114,16 +130,36 @@ export class GameMenu {
     const goBack = () => this.show(stepBack(this.stack));
     switch (screen) {
       case 'start':
-        return startScreen(this.actions, this.options.parcelCount, this.best);
+        return this.renderStart();
       case 'pause':
         return pauseScreen(this.actions);
       case 'result':
         return this.finished ? resultScreen(this.actions, this.finished, this.best) : [];
       case 'help':
-        return helpScreen(goBack);
+        return helpScreen(this.options.delivery, this.vehicle, goBack);
       case 'options':
         return optionsScreen(this.settings, (changed) => this.changeSettings(changed), goBack);
     }
+  }
+
+  private renderStart(): HTMLElement[] {
+    const { delivery, maps, mapId, onMapChange } = this.options;
+    return startScreen(this.actions, {
+      delivery,
+      maps,
+      mapId,
+      vehicle: this.vehicle,
+      best: this.best,
+      chooseMap: onMapChange,
+      chooseVehicle: (id) => this.changeVehicle(id),
+    });
+  }
+
+  private changeVehicle(id: VehicleId): void {
+    this.vehicle = id;
+    this.best = this.options.onVehicleChange(id);
+    this.panel.replaceChildren(...this.renderStart());
+    this.panel.querySelector<HTMLElement>(`input[value='${id}']`)?.focus();
   }
 
   private changeSettings(changed: Partial<Settings>): void {

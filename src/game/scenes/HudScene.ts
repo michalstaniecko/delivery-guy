@@ -7,4 +7,9 @@ export class HudScene extends Phaser.Scene {
   constructor() {
     super({ key: HudScene.KEY, active: true });
   }
+
+  /** Makes room for the HUD of another map. */
+  clear(): void {
+    for (const child of [...this.children.list]) child.destroy();
+  }
 }

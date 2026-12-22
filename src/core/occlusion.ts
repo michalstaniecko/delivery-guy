@@ -12,8 +12,6 @@ import {
 import type { ObjectElement } from './world/elements';
 
 export const OCCLUSION_TUNING = {
-  /** Height of the pickup's body on screen. */
-  carHeight: 28,
   /** Shallower overlaps leave the car readable, so nothing fades for them. */
   minOverlapDepth: 5,
   fadedAlpha: 0.3,
@@ -39,7 +37,7 @@ export function carSilhouette(car: CarState, spec: CarSpec): Silhouette {
   const footprint = carCorners(car, spec);
   return {
     depth: worldToScreen(car.position).y,
-    outline: extrudedSilhouette(footprint.map(worldToScreen), OCCLUSION_TUNING.carHeight),
+    outline: extrudedSilhouette(footprint.map(worldToScreen), spec.bodyHeight),
     footprint,
   };
 }

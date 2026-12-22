@@ -1,10 +1,16 @@
 import { formatClock } from '../core/delivery/clock';
-import { SCORE_RULES } from '../core/delivery/score';
-import { SHIFT_RULES } from '../core/delivery/shift';
+import { VEHICLES, type VehicleId } from '../core/car/vehicles';
+import { parcelsForFirstStar, SCORE_RULES } from '../core/delivery/score';
+import type { Delivery } from '../core/map/level';
 import { button, el, stars } from './dom';
 import { parcels } from './plural';
 
-export function helpScreen(goBack: () => void): HTMLElement[] {
+/** Leaves the delivery rules out on a map without places, where `delivery` is undefined. */
+export function helpScreen(
+  delivery: Delivery | undefined,
+  vehicle: VehicleId,
+  goBack: () => void,
+): HTMLElement[] {
   return [
     el('h2', {}, 'Jak grać'),
     el(
@@ -13,14 +19,14 @@ export function helpScreen(goBack: () => void): HTMLElement[] {
       el(
         'div',
         { class: 'help__column' },
-        section('Twoja zmiana', shiftSteps()),
+        ...(delivery ? [section('Twoja zmiana', shiftSteps(delivery, vehicle))] : []),
         section('Strzałki i pola', legend()),
       ),
       el(
         'div',
         { class: 'help__column' },
         section('Sterowanie', controls()),
-        section('Punkty i gwiazdki', scoring()),
+        ...(delivery ? [section('Punkty i gwiazdki', scoring(delivery))] : []),
         section('Rady na trasę', tips()),
       ),
     ),
@@ -32,19 +38,19 @@ function section(title: string, content: HTMLElement): HTMLElement {
   return el('section', {}, el('h3', {}, title), content);
 }
 
-function shiftSteps(): HTMLElement {
-  const capacity = parcels(SHIFT_RULES.parcelCapacity);
+function shiftSteps({ goals }: Delivery, vehicle: VehicleId): HTMLElement {
+  const capacity = parcels(VEHICLES[vehicle].parcelCapacity);
   return el(
     'ol',
     {},
-    el('li', {}, `Ruszasz z magazynu. Na auto wchodzi najwyżej ${capacity}.`),
+    el('li', {}, `Ruszasz z magazynu. Na wybrane auto wchodzi najwyżej ${capacity}.`),
     el('li', {}, 'Jedź pod dowolny adres. Każda paczka pasuje do każdego adresu.'),
     el('li', {}, 'Zatrzymaj się na różowym polu i poczekaj, aż pasek nad autem się zapełni.'),
     el('li', {}, 'Gdy auto jest puste, wróć na niebieskie pole magazynu po kolejne paczki.'),
     el(
       'li',
       {},
-      `Zmiana trwa ${formatClock(SHIFT_RULES.durationSeconds)}. Zegar rusza dopiero razem z autem.`,
+      `Zmiana trwa ${formatClock(goals.durationSeconds)}. Zegar rusza dopiero razem z autem.`,
     ),
   );
 }
@@ -76,9 +82,8 @@ function legend(): HTMLElement {
   );
 }
 
-function scoring(): HTMLElement {
-  const { pointsPerParcel, pointsPerSecondLeft, parcelsForFirstStar, threeStarSeconds } =
-    SCORE_RULES;
+function scoring({ places, goals }: Delivery): HTMLElement {
+  const { pointsPerParcel, pointsPerSecondLeft } = SCORE_RULES;
   return el(
     'dl',
     { class: 'pairs' },
@@ -87,9 +92,9 @@ function scoring(): HTMLElement {
       [String(pointsPerSecondLeft)],
       'punktów za każdą sekundę zapasu, jeśli dowieziesz komplet',
     ),
-    ...pair([stars(1)], parcels(parcelsForFirstStar)),
+    ...pair([stars(1)], parcels(parcelsForFirstStar(places.deliveries.length))),
     ...pair([stars(2)], 'wszystkie paczki'),
-    ...pair([stars(3)], `wszystkie paczki w ${formatClock(threeStarSeconds)}`),
+    ...pair([stars(3)], `wszystkie paczki w ${formatClock(goals.threeStarSeconds)}`),
   );
 }
 
@@ -97,8 +102,8 @@ function tips(): HTMLElement {
   return el(
     'ul',
     {},
-    el('li', {}, 'Chodnik i trawa też są przejezdne, ale trawa mocno zwalnia auto.'),
-    el('li', {}, 'Zaplanuj dwa kursy tak, żeby każdy obejmował adresy po jednej stronie miasta.'),
+    el('li', {}, 'Chodnik i trawa też są przejezdne. Na trawie nie zwalnia tylko auto terenowe.'),
+    el('li', {}, 'Zaplanuj kursy tak, żeby każdy obejmował adresy po jednej stronie miasta.'),
     el('li', {}, 'Zwolnij przed zakrętem. Przy dużej prędkości auto wpada w poślizg.'),
     el('li', {}, 'Zacznij hamować przed polem. Przejazd bez zatrzymania się nie liczy.'),
   );

@@ -7,7 +7,15 @@ npm install
 npm run dev      # http://localhost:5173
 ```
 
-Rozwieź 6 paczek w 3 minuty: zatrzymaj się na polu adresu, żeby oddać paczkę, a po trzech wróć do magazynu.
+Wybierz mapę i auto, a potem rozwieź wszystkie paczki przed końcem zmiany: zatrzymaj się na polu adresu, żeby oddać paczkę, a gdy auto jest puste, wróć do magazynu.
+
+| Auto      | Prędkość | Paczki | Trawa         |
+| --------- | -------- | ------ | ------------- |
+| Sportowe  | 102 km/h | 2      | mocno zwalnia |
+| Terenowe  | 74 km/h  | 3      | nie zwalnia   |
+| Dostawcze | 60 km/h  | 6      | zwalnia       |
+
+Parametry aut są w `src/core/car/carSpec.ts`, a ładowność w `src/core/car/vehicles.ts`. Auta i mapy są strojone razem: po zmianie jednego sprawdź czasy pozostałych.
 
 Sterowanie: **↑** gaz, **↓** hamulec / wsteczny, **← →** skręt, **R** od nowa, **Esc** pauza i menu. Zasady są też w grze, na ekranie „Jak grać”.
 

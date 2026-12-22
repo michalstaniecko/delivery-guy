@@ -32,4 +32,15 @@ describe('parseLevel', () => {
     expect(() => parseLevel(spawnAt(2, 2, '+col'), legend)).toThrow(/col 2, row 2/);
     expect(() => parseLevel(spawnAt(3, 0, '+col'), legend)).toThrow(/cannot spawn/);
   });
+
+  it('needs time goals on a map with places', () => {
+    const place = (id: string, col: number) => ({ id, name: id, col, row: 0, cols: 1, rows: 1 });
+    const file = {
+      ...spawnAt(1, 1, '+col'),
+      places: { depot: place('M', 0), deliveries: [place('A', 2)] },
+    };
+    const shift = { durationSeconds: 60, threeStarSeconds: 30 };
+    expect(parseLevel({ ...file, shift }, legend).delivery?.goals).toEqual(shift);
+    expect(() => parseLevel(file, legend)).toThrow(/shift/);
+  });
 });

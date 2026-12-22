@@ -4,6 +4,7 @@ Izometryczna gra 2D w przeglądarce: Phaser 4, TypeScript, Vite.
 
 ## Flow pracy
 
+0. **Odtworzenie (tylko przy zgłoszeniu błędu)** – zanim zaczniesz poprawkę, odtwórz błąd: test, który go pokazuje (unit lub e2e), albo zrzut ekranu z Playwright. Bez odtworzenia nie ruszasz kodu. Potem zwykły flow od punktu 1, a test odtwarzający zostaje jako test regresji.
 1. **Implementacja** – kod samodokumentujący się: opisowe nazwy, małe funkcje, typy zamiast komentarzy. Komentarz tylko gdy wyjaśnia _dlaczego_.
 2. **Testy** – logika w `src/core` ma testy Vitest obok kodu (`*.test.ts`); zachowanie w grze ma testy Playwright w `e2e/`.
 3. **Weryfikacja** – `npm run verify` musi być zielone; zmiany wizualne sprawdź zrzutem ekranu z Playwright.

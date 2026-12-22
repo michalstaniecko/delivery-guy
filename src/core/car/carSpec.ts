@@ -2,6 +2,8 @@
 export interface CarSpec {
   length: number;
   width: number;
+  /** Height of the body on screen, in pixels. */
+  bodyHeight: number;
   maxForwardSpeed: number;
   maxReverseSpeed: number;
   acceleration: number;
@@ -33,25 +35,62 @@ export interface CarSpec {
   wallFriction: number;
 }
 
+/** The off-roader: grass does not slow it, but it is not fast on the road. */
 export const PICKUP: CarSpec = {
   length: 72,
   width: 32,
-  maxForwardSpeed: 380,
+  bodyHeight: 28,
+  maxForwardSpeed: 350,
   maxReverseSpeed: 130,
-  acceleration: 220,
+  acceleration: 205,
   reverseAcceleration: 160,
   brakeDeceleration: 600,
   rollingDrag: 120,
-  slowGroundSpeedFactor: 1,
+  slowGroundSpeedFactor: 2,
   slowGroundDeceleration: 600,
   steeringRate: 2,
   fullLockSpeed: 90,
   rotationalInertia: 0.5,
   axleOffset: 24,
   frontGrip: 330,
-  rearGrip: 270,
+  rearGrip: 285,
   rearGripWhileBraking: 0.6,
   countersteer: 0.9,
   collisionBounce: 0.25,
   wallFriction: 0.25,
+};
+
+/** Fast, and quick to lose its tail in a bend or its speed on grass. */
+export const SPORT: CarSpec = {
+  ...PICKUP,
+  length: 66,
+  width: 30,
+  bodyHeight: 20,
+  maxForwardSpeed: 480,
+  acceleration: 310,
+  brakeDeceleration: 680,
+  slowGroundSpeedFactor: 0.75,
+  steeringRate: 2.2,
+  rotationalInertia: 0.45,
+  axleOffset: 22,
+  frontGrip: 370,
+  rearGrip: 330,
+  countersteer: 1,
+};
+
+/** Slow and heavy, but steady: its tail stays put even in a bend at top speed. */
+export const VAN: CarSpec = {
+  ...PICKUP,
+  length: 80,
+  width: 34,
+  bodyHeight: 36,
+  maxForwardSpeed: 285,
+  acceleration: 142,
+  brakeDeceleration: 520,
+  slowGroundSpeedFactor: 0.9,
+  steeringRate: 1.8,
+  rotationalInertia: 0.6,
+  axleOffset: 27,
+  frontGrip: 290,
+  rearGrip: 275,
 };

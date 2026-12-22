@@ -1,24 +1,31 @@
 import Phaser from 'phaser';
 import { createCar, stepCar } from '../../core/car/carPhysics';
-import { PICKUP } from '../../core/car/carSpec';
 import { SIMULATION } from '../../core/car/simulation';
 import type { CarInput, CarState } from '../../core/car/types';
-import { isNewBest } from '../../core/delivery/bestResult';
+import { VEHICLES, type Vehicle, type VehicleId } from '../../core/car/vehicles';
+import { isNewBest, type BestResult } from '../../core/delivery/bestResult';
 import { scoreShift } from '../../core/delivery/score';
 import { createShift, startShift, stepShift, type ShiftState } from '../../core/delivery/shift';
 import { tileCenterToWorld } from '../../core/iso';
-import type { Level } from '../../core/map/level';
+import type { Delivery, Level } from '../../core/map/level';
 import { carSilhouette } from '../../core/occlusion';
 import { CAMERA_ZOOM, type Settings } from '../../core/settings/settings';
 import { GameMenu } from '../../ui/GameMenu';
-import { PickupSprite, preloadPickup } from '../car/PickupSprite';
+import { preloadVehicle, VehicleSprite } from '../car/VehicleSprite';
 import { DeliveryView } from '../delivery/DeliveryView';
 import { showLoadError } from '../hud/loadError';
 import { SpeedHud } from '../hud/SpeedHud';
-import { loadBestResult, loadSettings, saveBestResult, saveSettings } from '../playerData';
+import {
+  loadBestResult,
+  loadSettings,
+  loadVehicleId,
+  saveBestResult,
+  saveSettings,
+  saveVehicleId,
+} from '../playerData';
 import { exposeTestHook } from '../testHook';
 import { CityMapView } from '../world/CityMapView';
-import { createLevel, preloadWorld, requestedMapName } from '../world/worldAssets';
+import { createLevel, listMaps, preloadWorld, requestedMapName } from '../world/worldAssets';
 import { HudScene } from './HudScene';
 
 const CAMERA_LERP = 0.12;
@@ -30,20 +37,21 @@ const HANDS_OFF: CarInput = {
 };
 
 export class DrivingScene extends Phaser.Scene {
-  private readonly mapName = requestedMapName();
+  private mapName = requestedMapName();
+  /** Where to go back to when a map chosen in the menu fails to load. */
+  private workingMapName: string | undefined;
   private level!: Level;
-  private readonly carSpec = PICKUP;
+  private vehicle: Vehicle = VEHICLES[loadVehicleId()];
   private car!: CarState;
   /** Undefined on a map without places, where there is nothing to deliver. */
   private shift: ShiftState | undefined;
   private deliveryView: DeliveryView | undefined;
   private view!: CityMapView;
-  private pickup!: PickupSprite;
+  private vehicleSprite!: VehicleSprite;
   private hud!: SpeedHud;
   private menu!: GameMenu;
   private settings = loadSettings();
-  /** Kept here too, as the browser may refuse to store it. */
-  private best = loadBestResult(this.mapName);
+  private best: BestResult | undefined;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
 
   constructor() {
@@ -51,39 +59,47 @@ export class DrivingScene extends Phaser.Scene {
   }
 
   preload(): void {
-    preloadPickup(this);
+    preloadVehicle(this, this.vehicle.id);
     preloadWorld(this, this.mapName);
   }
 
   create(): void {
     try {
       this.startLevel(createLevel(this, this.mapName));
+      this.workingMapName = this.mapName;
     } catch (error) {
       console.error(error);
+      if (this.workingMapName !== undefined) {
+        this.openMap(this.workingMapName);
+        return;
+      }
       showLoadError(this, this.mapName, error);
       this.scene.pause();
     }
   }
 
   private startLevel(level: Level): void {
-    const { map, places } = level;
-    const hudScene = this.scene.get(HudScene.KEY);
+    const { map, delivery } = level;
+    const hudScene = this.scene.get<HudScene>(HudScene.KEY);
+    hudScene.clear();
     this.level = level;
+    this.best = loadBestResult(this.mapName, this.vehicle.id);
     this.beginShift();
 
     this.view = new CityMapView(this, map);
-    this.pickup = new PickupSprite(this, this.car);
+    this.vehicleSprite = new VehicleSprite(this, this.vehicle.id, this.car);
     this.hud = new SpeedHud(hudScene);
     const keyboard = this.input.keyboard!;
     this.cursors = keyboard.createCursorKeys();
     keyboard.on(`${Phaser.Input.Keyboard.Events.KEY_DOWN}R`, () => this.restart());
-    if (places) this.deliveryView = new DeliveryView(this, hudScene, places);
+    this.deliveryView = delivery && new DeliveryView(this, hudScene, delivery.places);
 
     const { x, y, width, height } = this.view.cameraBounds;
     this.cameras.main
       .setBounds(x, y, width, height)
-      .startFollow(this.pickup, true, CAMERA_LERP, CAMERA_LERP);
+      .startFollow(this.vehicleSprite, true, CAMERA_LERP, CAMERA_LERP);
     this.menu = this.createMenu();
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.menu.destroy());
     this.applySettings(this.settings);
     this.frameCar();
     this.jumpToCar();
@@ -99,16 +115,21 @@ export class DrivingScene extends Phaser.Scene {
       getShift: () => this.shift,
       getWaypoints: () => this.deliveryView?.waypoints ?? [],
       getZoom: () => this.cameras.main.zoom,
-      places,
+      places: delivery?.places,
       map,
     });
   }
 
   private createMenu(): GameMenu {
     return new GameMenu({
-      parcelCount: this.level.places?.deliveries.length,
+      delivery: this.level.delivery,
+      maps: listMaps(this),
+      mapId: this.mapName,
+      vehicle: this.vehicle.id,
       settings: this.settings,
       best: this.best,
+      onMapChange: (id) => this.openMap(id),
+      onVehicleChange: (id) => this.changeVehicle(id),
       onSettingsChange: (settings) => {
         saveSettings(settings);
         this.applySettings(settings);
@@ -116,6 +137,22 @@ export class DrivingScene extends Phaser.Scene {
       onRestart: () => this.restart(),
       onToggle: (isOpen) => this.handKeyboardTo(isOpen ? 'menu' : 'car'),
     });
+  }
+
+  private openMap(id: string): void {
+    this.mapName = id;
+    this.scene.restart();
+  }
+
+  /** Returns the player's record with the new car. */
+  private changeVehicle(id: VehicleId): BestResult | undefined {
+    this.vehicle = VEHICLES[id];
+    saveVehicleId(id);
+    preloadVehicle(this, id);
+    this.load.start();
+    this.best = loadBestResult(this.mapName, id);
+    this.restart();
+    return this.best;
   }
 
   private applySettings(settings: Settings): void {
@@ -135,14 +172,15 @@ export class DrivingScene extends Phaser.Scene {
   }
 
   private beginShift(): void {
-    const { spawn, places } = this.level;
+    const { spawn, delivery } = this.level;
     this.car = createCar(tileCenterToWorld(spawn.tile), spawn.heading);
-    this.shift = places && createShift(places);
+    this.shift =
+      delivery && createShift(delivery.places, delivery.goals, this.vehicle.parcelCapacity);
   }
 
   private restart(): void {
     this.beginShift();
-    this.pickup.show(this.car);
+    this.vehicleSprite.show(this.vehicle.id, this.car);
     this.jumpToCar();
   }
 
@@ -154,7 +192,10 @@ export class DrivingScene extends Phaser.Scene {
 
   private jumpToCar(): void {
     const { followOffset } = this.cameras.main;
-    this.cameras.main.centerOn(this.pickup.x - followOffset.x, this.pickup.y - followOffset.y);
+    this.cameras.main.centerOn(
+      this.vehicleSprite.x - followOffset.x,
+      this.vehicleSprite.y - followOffset.y,
+    );
   }
 
   update(_time: number, deltaMs: number): void {
@@ -163,33 +204,33 @@ export class DrivingScene extends Phaser.Scene {
     if (!this.menu.freezesGame) this.drive(dt);
     if (this.shift) this.deliveryView?.update(this.shift, this.car, this.settings, dt);
     this.frameCar();
-    this.pickup.show(this.car);
-    this.view.update(this.cameras.main.worldView, carSilhouette(this.car, this.carSpec), dt);
+    this.vehicleSprite.show(this.vehicle.id, this.car);
+    this.view.update(this.cameras.main.worldView, carSilhouette(this.car, this.vehicle.spec), dt);
     this.hud.showSpeed(this.car.speed);
   }
 
   private drive(dt: number): void {
     const input = this.shift?.phase === 'finished' ? HANDS_OFF : this.readInput();
-    this.car = stepCar(this.car, this.carSpec, input, dt, this.level.map);
+    this.car = stepCar(this.car, this.vehicle.spec, input, dt, this.level.map);
     this.updateShift(input, dt);
   }
 
   private updateShift(input: CarInput, dt: number): void {
-    const { places } = this.level;
-    if (!this.shift || !places || this.shift.phase === 'finished') return;
+    const { delivery } = this.level;
+    if (!this.shift || !delivery || this.shift.phase === 'finished') return;
     if (input.accelerate || input.brakeOrReverse) this.shift = startShift(this.shift);
-    this.shift = stepShift(this.shift, this.car, places, dt);
-    if (this.shift.phase === 'finished') this.showResult(this.shift, places.deliveries.length);
+    this.shift = stepShift(this.shift, this.car, delivery.places, dt);
+    if (this.shift.phase === 'finished') this.showResult(this.shift, delivery);
   }
 
-  private showResult(shift: ShiftState, total: number): void {
-    const result = scoreShift(shift, total);
+  private showResult(shift: ShiftState, { places, goals }: Delivery): void {
+    const result = scoreShift(shift, places.deliveries.length, goals);
     const isRecord = isNewBest(result, this.best);
     if (isRecord) {
       this.best = result;
-      saveBestResult(this.mapName, result);
+      saveBestResult(this.mapName, this.vehicle.id, result);
     }
-    this.menu.showResult({ result, isNewBest: isRecord }, this.best);
+    this.menu.showResult({ result, isNewBest: isRecord, goals }, this.best);
   }
 
   private readInput(): CarInput {

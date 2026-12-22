@@ -56,6 +56,12 @@ describe('driving past objects', () => {
   });
 
   it('spins when a trunk clips the end of the bumper', () => {
+    console.log(
+      drivePast('T', 0.05),
+      drivePast('T', 0.1),
+      drivePast('T', -0.15),
+      drivePast('T', 0.15),
+    );
     expect(drivePast('T', 0.15).spinAfterHit).toBeGreaterThan(0.5);
   });
 

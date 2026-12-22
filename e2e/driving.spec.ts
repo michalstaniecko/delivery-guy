@@ -154,3 +154,26 @@ test('hitting a building head-on throws the car back', async ({ page }) => {
   );
   expect(overlapping).toEqual([]);
 });
+
+test('the car drives under a tree crown, right past the trunk', async ({ page }, testInfo) => {
+  test.setTimeout(60_000);
+  await startGame(page);
+  await page.keyboard.down('ArrowUp');
+  // The tree stands at col 11, row 20, so the lane leaves a few pixels between car and trunk.
+  await page.evaluate(
+    (heading) => window.__DG__!.placeCar({ col: 9.5, row: 20.35 }, heading, 150),
+    HEADING_ALONG_COLS,
+  );
+  const slowest = await page.waitForFunction(() => {
+    const { position, speed } = window.__DG__!.getCar();
+    const progress = window as { slowest?: number };
+    progress.slowest = Math.min(progress.slowest ?? speed, speed);
+    const col = (position.x + position.y) / 128;
+    return col > 12 || progress.slowest < 100 ? { speed: progress.slowest } : undefined;
+  });
+  expect((await slowest.jsonValue())!.speed).toBeGreaterThan(100);
+  await testInfo.attach('past-the-trunk', {
+    body: await page.screenshot(),
+    contentType: 'image/png',
+  });
+});

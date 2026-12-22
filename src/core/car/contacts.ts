@@ -37,18 +37,40 @@ export function findContacts(car: CarPose, spec: CarSpec, world: CollisionWorld)
   const tileCornerContacts = solidCornersNear(car.position, reach, world)
     .map((corner) => contactInsideCar(corner, car, spec))
     .filter((contact) => contact !== undefined);
-  const obstacleContacts = (world.obstaclesNear?.(car.position, reach) ?? []).flatMap((obstacle) =>
-    contactsWithObstacle(obstacle, carCorners(car, spec)),
-  );
+  const obstacleContacts = (world.obstaclesNear?.(car.position, reach) ?? [])
+    .map((obstacle) => contactWithObstacle(obstacle, car, spec))
+    .filter((contact) => contact !== undefined);
   return [...carCornerContacts, ...tileCornerContacts, ...obstacleContacts];
 }
 
-function contactsWithObstacle(obstacle: ConvexPolygon, carOutline: ConvexPolygon): Contact[] {
-  const { normal, depth, face } = separationOf(obstacle, carOutline);
-  if (depth <= 0) return [];
-  return intersectPolygons(obstacle, carOutline)
-    .filter((point) => depthBehind(face, point) > TOUCHING)
-    .map((point) => ({ point, normal, depth }));
+function contactWithObstacle(
+  obstacle: ConvexPolygon,
+  car: CarPose,
+  spec: CarSpec,
+): Contact | undefined {
+  const outline = carCorners(car, spec);
+  const { normal, depth, face } = separationOf(obstacle, outline);
+  if (depth <= 0) return undefined;
+  const pressed = intersectPolygons(obstacle, outline).filter(
+    (point) => depthBehind(face, point) > TOUCHING,
+  );
+  return pressed.length === 0
+    ? undefined
+    : { point: pressurePoint(pressed, normal, car.position), normal, depth };
+}
+
+/**
+ * Where a flat touch pushes the car as a whole: straight at its centre when the touch spans it,
+ * else at the nearer end. One point for each end would leave a spin when they lie close together.
+ */
+function pressurePoint(touch: readonly Vec2[], normal: Vec2, carCentre: Vec2): Vec2 {
+  const along = turnLeft(normal);
+  const offsets = touch.map((point) => dot(subtract(point, carCentre), along));
+  const start = Math.min(...offsets);
+  const end = Math.max(...offsets);
+  const nearest = Math.max(start, Math.min(end, 0));
+  const startPoint = touch[offsets.indexOf(start)]!;
+  return add(startPoint, scale(along, nearest - start));
 }
 
 /**
