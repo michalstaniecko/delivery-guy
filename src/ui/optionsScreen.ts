@@ -21,6 +21,7 @@ const CAMERA_LABELS: Record<CameraDistance, string> = {
 export function optionsScreen(
   settings: Settings,
   change: (changed: Partial<Settings>) => void,
+  openTuning: () => void,
   goBack: () => void,
 ): HTMLElement[] {
   return [
@@ -39,7 +40,12 @@ export function optionsScreen(
     ),
     // An embedded game may not be allowed to go full screen.
     ...(document.fullscreenEnabled ? [fullscreenToggle()] : []),
-    el('div', { class: 'actions' }, button('Wróć', goBack, 'primary')),
+    el(
+      'div',
+      { class: 'actions' },
+      button('Wróć', goBack, 'primary'),
+      button('Panel dewelopera (T)', openTuning),
+    ),
   ];
 }
 

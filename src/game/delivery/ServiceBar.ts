@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { CarState } from '../../core/car/types';
-import { SHIFT_RULES, type ShiftState } from '../../core/delivery/shift';
+import type { ShiftState } from '../../core/delivery/shift';
 import { worldToScreen } from '../../core/iso';
 import { HUD_DEPTH } from '../hud/hudStyle';
 import { DELIVERY_COLOURS } from './deliveryStyle';
@@ -21,12 +21,11 @@ export class ServiceBar {
     this.bar.clear();
     if (!service) return;
     const { x, y } = worldToScreen(car.position);
-    const progress = Math.min(service.seconds / SHIFT_RULES.serviceSeconds, 1);
     this.bar
       .setPosition(x - WIDTH / 2, y - HEIGHT_ABOVE_CAR)
       .fillStyle(DELIVERY_COLOURS.panel, 0.9)
       .fillRect(-3, -3, WIDTH + 6, HEIGHT + 6)
       .fillStyle(DELIVERY_COLOURS.star, 1)
-      .fillRect(0, 0, WIDTH * progress, HEIGHT);
+      .fillRect(0, 0, WIDTH * service.progress, HEIGHT);
   }
 }

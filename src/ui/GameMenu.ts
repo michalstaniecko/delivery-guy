@@ -34,6 +34,7 @@ export interface GameMenuOptions {
   onVehicleChange(id: VehicleId): BestResult | undefined;
   /** Puts the car and the shift back to the start. */
   onRestart(): void;
+  onOpenTuning(): void;
   /** Called whenever the menu opens or closes. */
   onToggle(isOpen: boolean): void;
 }
@@ -58,6 +59,7 @@ export class GameMenu {
     restart: () => this.restart(),
     openHelp: () => this.show(openSubScreen(this.stack, 'help')),
     openOptions: () => this.show(openSubScreen(this.stack, 'options')),
+    openTuning: () => this.options.onOpenTuning(),
     quitToStart: () => this.quitToStart(),
   };
 
@@ -138,7 +140,12 @@ export class GameMenu {
       case 'help':
         return helpScreen(this.options.delivery, this.vehicle, goBack);
       case 'options':
-        return optionsScreen(this.settings, (changed) => this.changeSettings(changed), goBack);
+        return optionsScreen(
+          this.settings,
+          (changed) => this.changeSettings(changed),
+          this.actions.openTuning,
+          goBack,
+        );
     }
   }
 
@@ -182,6 +189,9 @@ export class GameMenu {
 
   /** Lets the player walk through the menu with the same keys that drive the car. */
   private moveFocus(event: KeyboardEvent, step: 1 | -1): void {
+    const isUsingAnotherPanel =
+      document.activeElement !== document.body && !this.panel.contains(document.activeElement);
+    if (isUsingAnotherPanel) return;
     const stops = [
       ...this.panel.querySelectorAll<HTMLElement>('button, input[type=checkbox], input:checked'),
     ];

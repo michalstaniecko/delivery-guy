@@ -1,6 +1,6 @@
 {
   "spawn": { "col": 20, "row": 17, "direction": "+col" },
-  "shift": { "durationSeconds": 180, "threeStarSeconds": 70 },
+  "shift": { "durationSeconds": 180, "threeStarSeconds": 55 },
   "places": {
     "depot": { "id": "M", "name": "Magazyn", "col": 20, "row": 16, "cols": 2, "rows": 2 },
     "deliveries": [

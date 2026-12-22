@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import { createCar, stepCar } from '../../core/car/carPhysics';
 import { SIMULATION } from '../../core/car/simulation';
 import type { CarInput, CarState } from '../../core/car/types';
-import { VEHICLES, type Vehicle, type VehicleId } from '../../core/car/vehicles';
+import type { Vehicle, VehicleId } from '../../core/car/vehicles';
+import { STILL_CAMERA, stepCameraMotion } from '../../core/camera/cameraMotion';
 import { isNewBest, type BestResult } from '../../core/delivery/bestResult';
 import { scoreShift } from '../../core/delivery/score';
 import { createShift, startShift, stepShift, type ShiftState } from '../../core/delivery/shift';
@@ -10,7 +11,9 @@ import { tileCenterToWorld } from '../../core/iso';
 import type { Delivery, Level } from '../../core/map/level';
 import { carSilhouette } from '../../core/occlusion';
 import { CAMERA_ZOOM, type Settings } from '../../core/settings/settings';
+import { isTuned, tunedGame, tunedVehicle, type Tuning } from '../../core/tuning/tuning';
 import { GameMenu } from '../../ui/GameMenu';
+import { TuningPanel } from '../../ui/TuningPanel';
 import { preloadVehicle, VehicleSprite } from '../car/VehicleSprite';
 import { DeliveryView } from '../delivery/DeliveryView';
 import { showLoadError } from '../hud/loadError';
@@ -18,9 +21,11 @@ import { SpeedHud } from '../hud/SpeedHud';
 import {
   loadBestResult,
   loadSettings,
+  loadTuning,
   loadVehicleId,
   saveBestResult,
   saveSettings,
+  saveTuning,
   saveVehicleId,
 } from '../playerData';
 import { exposeTestHook } from '../testHook';
@@ -41,7 +46,9 @@ export class DrivingScene extends Phaser.Scene {
   /** Where to go back to when a map chosen in the menu fails to load. */
   private workingMapName: string | undefined;
   private level!: Level;
-  private vehicle: Vehicle = VEHICLES[loadVehicleId()];
+  private tuning = loadTuning();
+  private gameTuning = tunedGame(this.tuning);
+  private vehicle: Vehicle = tunedVehicle(loadVehicleId(), this.tuning);
   private car!: CarState;
   /** Undefined on a map without places, where there is nothing to deliver. */
   private shift: ShiftState | undefined;
@@ -49,7 +56,12 @@ export class DrivingScene extends Phaser.Scene {
   private view!: CityMapView;
   private vehicleSprite!: VehicleSprite;
   private hud!: SpeedHud;
+  private cameraMotion = STILL_CAMERA;
   private menu!: GameMenu;
+  private tuningPanel!: TuningPanel;
+  private isTuningPanelOpen = false;
+  /** Driven at least partly with changed values, so it cannot set a record. */
+  private isTestDrive = false;
   private settings = loadSettings();
   private best: BestResult | undefined;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
@@ -98,8 +110,12 @@ export class DrivingScene extends Phaser.Scene {
     this.cameras.main
       .setBounds(x, y, width, height)
       .startFollow(this.vehicleSprite, true, CAMERA_LERP, CAMERA_LERP);
+    this.tuningPanel = this.createTuningPanel();
     this.menu = this.createMenu();
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.menu.destroy());
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.menu.destroy();
+      this.tuningPanel.destroy();
+    });
     this.applySettings(this.settings);
     this.frameCar();
     this.jumpToCar();
@@ -135,8 +151,29 @@ export class DrivingScene extends Phaser.Scene {
         this.applySettings(settings);
       },
       onRestart: () => this.restart(),
+      onOpenTuning: () => this.tuningPanel.open(),
       onToggle: (isOpen) => this.handKeyboardTo(isOpen ? 'menu' : 'car'),
     });
+  }
+
+  private createTuningPanel(): TuningPanel {
+    return new TuningPanel({
+      tuning: this.tuning,
+      vehicle: this.vehicle.id,
+      isOpen: this.isTuningPanelOpen,
+      onChange: (tuning) => this.changeTuning(tuning),
+      onToggle: (isOpen) => (this.isTuningPanelOpen = isOpen),
+    });
+  }
+
+  private changeTuning(tuning: Tuning): void {
+    this.tuning = tuning;
+    this.gameTuning = tunedGame(tuning);
+    this.vehicle = tunedVehicle(this.vehicle.id, tuning);
+    saveTuning(tuning);
+    this.isTestDrive ||= isTuned(tuning);
+    // The load is fixed when a shift begins, so one that has not started yet begins anew.
+    if (this.shift?.phase === 'ready') this.beginShift();
   }
 
   private openMap(id: string): void {
@@ -146,7 +183,8 @@ export class DrivingScene extends Phaser.Scene {
 
   /** Returns the player's record with the new car. */
   private changeVehicle(id: VehicleId): BestResult | undefined {
-    this.vehicle = VEHICLES[id];
+    this.vehicle = tunedVehicle(id, this.tuning);
+    this.tuningPanel.showVehicle(id);
     saveVehicleId(id);
     preloadVehicle(this, id);
     this.load.start();
@@ -157,7 +195,7 @@ export class DrivingScene extends Phaser.Scene {
 
   private applySettings(settings: Settings): void {
     this.settings = settings;
-    this.cameras.main.setZoom(CAMERA_ZOOM[settings.camera]);
+    this.applyZoom();
     this.hud.setControlsVisible(settings.showControls);
   }
 
@@ -171,7 +209,14 @@ export class DrivingScene extends Phaser.Scene {
     this.scene.setVisible(owner === 'car', HudScene.KEY);
   }
 
+  private applyZoom(): void {
+    const { zoomFactor } = this.cameraMotion;
+    this.cameras.main.setZoom(CAMERA_ZOOM[this.settings.camera] * zoomFactor);
+  }
+
   private beginShift(): void {
+    this.isTestDrive = isTuned(this.tuning);
+    this.cameraMotion = STILL_CAMERA;
     const { spawn, delivery } = this.level;
     this.car = createCar(tileCenterToWorld(spawn.tile), spawn.heading);
     this.shift =
@@ -184,10 +229,16 @@ export class DrivingScene extends Phaser.Scene {
     this.jumpToCar();
   }
 
-  /** Keeps the car in the middle of the part of the window that the menu leaves free. */
+  /**
+   * Keeps the car in the middle of the part of the window that the menus leave free, or
+   * behind it when the car moves, to show more of what lies ahead.
+   */
   private frameCar(): void {
+    this.applyZoom();
     const { zoom } = this.cameras.main;
-    this.cameras.main.setFollowOffset(this.menu.coveredWidth / 2 / zoom, 0);
+    const { lead } = this.cameraMotion;
+    const uncoveredShift = (this.menu.coveredWidth - this.tuningPanel.coveredWidth) / 2 / zoom;
+    this.cameras.main.setFollowOffset(uncoveredShift - lead.x, -lead.y);
   }
 
   private jumpToCar(): void {
@@ -213,19 +264,33 @@ export class DrivingScene extends Phaser.Scene {
     const input = this.shift?.phase === 'finished' ? HANDS_OFF : this.readInput();
     this.car = stepCar(this.car, this.vehicle.spec, input, dt, this.level.map);
     this.updateShift(input, dt);
+    const { worldView } = this.cameras.main;
+    this.cameraMotion = stepCameraMotion(
+      this.cameraMotion,
+      this.car,
+      this.gameTuning,
+      worldView,
+      dt,
+    );
   }
 
   private updateShift(input: CarInput, dt: number): void {
     const { delivery } = this.level;
     if (!this.shift || !delivery || this.shift.phase === 'finished') return;
     if (input.accelerate || input.brakeOrReverse) this.shift = startShift(this.shift);
-    this.shift = stepShift(this.shift, this.car, delivery.places, dt);
+    this.shift = stepShift(
+      this.shift,
+      this.car,
+      delivery.places,
+      dt,
+      this.gameTuning.serviceSeconds,
+    );
     if (this.shift.phase === 'finished') this.showResult(this.shift, delivery);
   }
 
   private showResult(shift: ShiftState, { places, goals }: Delivery): void {
     const result = scoreShift(shift, places.deliveries.length, goals);
-    const isRecord = isNewBest(result, this.best);
+    const isRecord = !this.isTestDrive && isNewBest(result, this.best);
     if (isRecord) {
       this.best = result;
       saveBestResult(this.mapName, this.vehicle.id, result);

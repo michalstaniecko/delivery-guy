@@ -10,6 +10,7 @@ export interface MenuActions {
   restart(): void;
   openHelp(): void;
   openOptions(): void;
+  openTuning(): void;
   quitToStart(): void;
 }
 

@@ -4,7 +4,7 @@ import { isInPlace, type Place, type Places } from './places';
 
 export const SHIFT_RULES = {
   /** How long the car must stand on a place, in total, to load or hand over parcels. */
-  serviceSeconds: 1,
+  serviceSeconds: 0.7,
   /** World pixels per second; anything slower counts as standing still. */
   standstillSpeed: 40,
 } as const;
@@ -27,8 +27,8 @@ export interface ShiftState {
   parcelCapacity: number;
   parcelsOnBoard: number;
   deliveredIds: readonly string[];
-  /** Loading or unloading in progress. */
-  service?: { placeId: string; seconds: number } | undefined;
+  /** Loading or unloading in progress, with the share of it already done. */
+  service?: { placeId: string; progress: number } | undefined;
 }
 
 type ServedCar = Pick<CarState, 'position' | 'speed' | 'sideSpeed'>;
@@ -56,10 +56,11 @@ export function stepShift(
   car: ServedCar,
   places: Places,
   dt: number,
+  serviceSeconds: number = SHIFT_RULES.serviceSeconds,
 ): ShiftState {
   if (shift.phase !== 'driving') return shift;
   const secondsLeft = Math.max(0, shift.secondsLeft - dt);
-  const served = serve({ ...shift, secondsLeft }, car, places, dt);
+  const served = serve({ ...shift, secondsLeft }, car, places, dt / serviceSeconds);
   const isOver = secondsLeft === 0 || served.deliveredIds.length === places.deliveries.length;
   return isOver ? { ...served, phase: 'finished', service: undefined } : served;
 }
@@ -78,7 +79,12 @@ export function parcelsInDepot(shift: ShiftState, { deliveries }: Places): numbe
   return deliveries.length - shift.deliveredIds.length - shift.parcelsOnBoard;
 }
 
-function serve(shift: ShiftState, car: ServedCar, places: Places, dt: number): ShiftState {
+function serve(
+  shift: ShiftState,
+  car: ServedCar,
+  places: Places,
+  stepProgress: number,
+): ShiftState {
   const place = servablePlaces(shift, places).find((candidate) =>
     isInPlace(car.position, candidate),
   );
@@ -89,10 +95,8 @@ function serve(shift: ShiftState, car: ServedCar, places: Places, dt: number): S
   const isStanding = groundSpeed(car) < SHIFT_RULES.standstillSpeed;
   if (!isStanding) return { ...shift, service: started };
 
-  const seconds = (started?.seconds ?? 0) + dt;
-  if (seconds < SHIFT_RULES.serviceSeconds) {
-    return { ...shift, service: { placeId: place.id, seconds } };
-  }
+  const progress = (started?.progress ?? 0) + stepProgress;
+  if (progress < 1) return { ...shift, service: { placeId: place.id, progress } };
   return place === places.depot ? loadParcels(shift, places) : deliverParcel(shift, place);
 }
 

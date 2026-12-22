@@ -8,7 +8,7 @@ import {
 } from '../iso';
 import { carCorners } from './carBody';
 import { createCar, groundSpeed, speedToKmh, stepCar } from './carPhysics';
-import { PICKUP, type CarSpec } from './carSpec';
+import type { CarSpec } from './carSpec';
 import { SIMULATION } from './simulation';
 import type { CarInput, CarState, CollisionWorld } from './types';
 import { VEHICLES } from './vehicles';
@@ -16,11 +16,27 @@ import { VEHICLES } from './vehicles';
 const FRAME = 1 / 60;
 /** Fixed here, so that tuning the cars of the game does not move the goalposts. */
 const CAR: CarSpec = {
-  ...PICKUP,
+  length: 72,
+  width: 32,
+  bodyHeight: 28,
   maxForwardSpeed: 380,
+  maxReverseSpeed: 130,
   acceleration: 220,
+  reverseAcceleration: 160,
+  brakeDeceleration: 600,
+  rollingDrag: 120,
   slowGroundSpeedFactor: 1,
+  slowGroundDeceleration: 600,
+  steeringRate: 2,
+  fullLockSpeed: 90,
+  rotationalInertia: 0.5,
+  axleOffset: 24,
+  frontGrip: 330,
   rearGrip: 270,
+  rearGripWhileBraking: 0.6,
+  countersteer: 0.9,
+  collisionBounce: 0.25,
+  wallFriction: 0.25,
 };
 const openWorld: CollisionWorld = { isSolidTile: () => false };
 /** Every tile past col 2 is solid, so the wall's face lies at `WALL_COL`. */
@@ -429,6 +445,13 @@ describe.each(Object.values(VEHICLES))('the $id', ({ spec }) => {
     const car = steer(0.8, gas, steer(1, { accelerate: true, steerLeft: true }));
     expect(Math.abs(slideAngle(car))).toBeLessThan(3);
     expect(car.speed).toBeGreaterThan(0);
+  });
+
+  it('regains control even when thrown fully sideways', () => {
+    const sideways = { ...moving(0), sideSpeed: spec.maxForwardSpeed * 0.8, spin: 3 };
+    const car = steer(1.5, gas, sideways);
+    expect(Math.abs(slideAngle(car))).toBeLessThan(10);
+    expect(Math.abs(car.spin)).toBeLessThan(0.5);
   });
 
   it('turns around within a two-tile road when driven slowly', () => {
