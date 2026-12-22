@@ -29,9 +29,10 @@ export function createLevel(scene: Phaser.Scene, mapName: string): Level {
   return parseLevel(readJson<LevelFile>(scene, mapKey(mapName)), legend);
 }
 
-/** Maps the player can choose from. */
+/** Maps the player can choose from; without the list, the opened map still works. */
 export function listMaps(scene: Phaser.Scene): readonly MapEntry[] {
-  return readJson<readonly MapEntry[]>(scene, CATALOGUE_KEY);
+  const maps: readonly MapEntry[] | undefined = scene.cache.json.get(CATALOGUE_KEY);
+  return maps ?? [];
 }
 
 function preloadElementImages(scene: Phaser.Scene): void {

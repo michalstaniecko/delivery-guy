@@ -28,7 +28,7 @@ export function startScreen(actions: MenuActions, choices: StartChoices): HTMLEl
   return [
     el('h1', { class: 'logo' }, 'Delivery ', el('span', { class: 'logo__tape' }, 'Guy')),
     el('p', { class: 'pitch' }, pitch),
-    mapChoice(choices),
+    ...(choices.maps.length > 0 ? [mapChoice(choices)] : []),
     vehicleChoice(choices),
     ...(delivery ? [shipmentLabel(delivery, best)] : []),
     actionList(
@@ -66,7 +66,7 @@ function vehicleChoice({ vehicle, chooseVehicle }: StartChoices): HTMLElement {
       el(
         'span',
         { class: 'vehicle__card' },
-        el('img', { src: `assets/vehicles/${id}-card.webp`, alt: '', width: '128', height: '80' }),
+        el('img', { src: `assets/vehicles/${id}-card.webp`, alt: '', width: '128', height: '88' }),
         el('b', {}, VEHICLE_LABELS[id].name),
         el('span', {}, `${Math.round(speedToKmh(spec.maxForwardSpeed))} km/h`),
         el('span', {}, parcels(parcelCapacity)),

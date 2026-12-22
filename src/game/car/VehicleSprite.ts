@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { CarState } from '../../core/car/types';
-import { VEHICLE_IDS, type VehicleId } from '../../core/car/vehicles';
+import type { VehicleId } from '../../core/car/vehicles';
 import { headingToFrame, worldToScreen } from '../../core/iso';
 import { depthForWorld } from '../world/depth';
 
@@ -14,13 +14,12 @@ const GROUND_PIVOT = { x: 0.5, y: 158 / SHEET_FRAME_SIZE };
 /** Scales the renders so each car matches the `length` of its `CarSpec` in world pixels. */
 const DISPLAY_SCALE = 0.4;
 
-export function preloadVehicles(scene: Phaser.Scene): void {
-  for (const id of VEHICLE_IDS) {
-    scene.load.spritesheet(textureKey(id), `assets/vehicles/${id}.webp`, {
-      frameWidth: SHEET_FRAME_SIZE,
-      frameHeight: SHEET_FRAME_SIZE,
-    });
-  }
+/** Queues one car's sheet; each takes 32 MB on the GPU, so only cars in use are loaded. */
+export function preloadVehicle(scene: Phaser.Scene, id: VehicleId): void {
+  scene.load.spritesheet(textureKey(id), `assets/vehicles/${id}.webp`, {
+    frameWidth: SHEET_FRAME_SIZE,
+    frameHeight: SHEET_FRAME_SIZE,
+  });
 }
 
 /** The pre-rendered car, kept in sync with a simulated `CarState`. */
@@ -32,10 +31,13 @@ export class VehicleSprite extends Phaser.GameObjects.Sprite {
     this.show(id, car);
   }
 
+  /** Keeps the previous car's looks until the sheet of a newly chosen one arrives. */
   show(id: VehicleId, car: CarState): void {
+    const wanted = textureKey(id);
+    if (this.texture.key !== wanted && this.scene.textures.exists(wanted)) this.setTexture(wanted);
     const screen = worldToScreen(car.position);
     this.setPosition(screen.x, screen.y);
-    this.setTexture(textureKey(id), headingToFrame(car.heading, DIRECTION_COUNT));
+    this.setFrame(headingToFrame(car.heading, DIRECTION_COUNT));
     this.setDepth(depthForWorld(car.position));
   }
 }

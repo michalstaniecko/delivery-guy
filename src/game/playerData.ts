@@ -15,17 +15,25 @@ export const saveSettings = (settings: Settings): void => save(SETTINGS_KEY, set
 export const loadVehicleId = (): VehicleId => parseVehicleId(load(VEHICLE_KEY));
 export const saveVehicleId = (id: VehicleId): void => save(VEHICLE_KEY, id);
 
+/** Kept here too, as the browser may refuse to store them. */
+const recordsThisSession = new Map<string, BestResult>();
+
 export function loadBestResult(mapName: string, vehicle: VehicleId): BestResult | undefined {
-  const best = parseBestResult(load(bestResultKey(mapName, vehicle)));
+  const key = bestResultKey(mapName, vehicle);
+  const best = recordsThisSession.get(key) ?? parseBestResult(load(key));
   if (best || vehicle !== 'pickup') return best;
   return parseBestResult(load(pickupOnlyResultKey(mapName)));
 }
 
-export const saveBestResult = (
+export function saveBestResult(
   mapName: string,
   vehicle: VehicleId,
   { points, stars }: BestResult,
-): void => save(bestResultKey(mapName, vehicle), { points, stars });
+): void {
+  const key = bestResultKey(mapName, vehicle);
+  recordsThisSession.set(key, { points, stars });
+  save(key, { points, stars });
+}
 
 /** Storage throws where the browser blocks it, e.g. in a sandboxed frame; the game plays on. */
 function load(key: string): unknown {

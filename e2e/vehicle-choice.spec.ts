@@ -38,6 +38,17 @@ test('the arrow keys choose a car without leaving the list', async ({ page }) =>
   await expect.poll(async () => (await readShift(page)).parcelCapacity).toBe(6);
 });
 
+test('a map that fails to load leaves the player on the current one', async ({ page }) => {
+  await page.route('**/maps/zakole.json', (route) => route.abort());
+  await openStartScreen(page);
+  await page.getByText('Zakole').click();
+  // Phaser tries a failed download several times before it gives up.
+  await expect(choice(page, /Zielona Dolina/)).toBeChecked({ timeout: 20_000 });
+  await page.getByRole('button', { name: 'Zacznij zmianę' }).click();
+  await accelerateBeyond(page, 50);
+  expect(await mapCols(page)).toBe(44);
+});
+
 test('another map opens from the menu with one menu, one HUD and the same car', async ({
   page,
 }, testInfo) => {

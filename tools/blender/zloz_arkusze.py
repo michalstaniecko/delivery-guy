@@ -24,9 +24,15 @@ def frame(i):
     o = np.zeros((*al.shape, 4), 'uint8'); o[..., 3] = (al * 255).round()
     out = Image.fromarray(o); out.alpha_composite(car); return out
 
+def bez_uciecia(im, margines=12):   # dlugi cien wychodzi poza kadr, wiec gasnie przed krawedzia; auto tam nie siega
+    px = np.arange(a.size); do_krawedzi = np.minimum(px, a.size - 1 - px)
+    waga = np.clip(do_krawedzi / margines, 0, 1); waga = waga * waga * (3 - 2 * waga)
+    o = np.asarray(im).copy(); o[..., 3] = (o[..., 3] * np.minimum.outer(waga, waga)).round()
+    return Image.fromarray(o)
+
 sheet = Image.new('RGBA', (a.size * a.cols, a.size * (N // a.cols))); edge = 0
 for i in range(N):
-    f = small(frame(i)); al = np.asarray(f)[..., 3]
+    f = bez_uciecia(small(frame(i))); al = np.asarray(f)[..., 3]
     edge = max(edge, al[0].max(), al[-1].max(), al[:, 0].max(), al[:, -1].max())
     sheet.paste(f, (i % a.cols * a.size, i // a.cols * a.size))
 print('kierunkow:', N, 'arkusz:', sheet.size, 'najwieksza alfa przy krawedzi klatki:', edge)

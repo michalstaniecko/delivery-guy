@@ -11,7 +11,7 @@ import type { Delivery, Level } from '../../core/map/level';
 import { carSilhouette } from '../../core/occlusion';
 import { CAMERA_ZOOM, type Settings } from '../../core/settings/settings';
 import { GameMenu } from '../../ui/GameMenu';
-import { preloadVehicles, VehicleSprite } from '../car/VehicleSprite';
+import { preloadVehicle, VehicleSprite } from '../car/VehicleSprite';
 import { DeliveryView } from '../delivery/DeliveryView';
 import { showLoadError } from '../hud/loadError';
 import { SpeedHud } from '../hud/SpeedHud';
@@ -38,6 +38,8 @@ const HANDS_OFF: CarInput = {
 
 export class DrivingScene extends Phaser.Scene {
   private mapName = requestedMapName();
+  /** Where to go back to when a map chosen in the menu fails to load. */
+  private workingMapName: string | undefined;
   private level!: Level;
   private vehicle: Vehicle = VEHICLES[loadVehicleId()];
   private car!: CarState;
@@ -49,7 +51,6 @@ export class DrivingScene extends Phaser.Scene {
   private hud!: SpeedHud;
   private menu!: GameMenu;
   private settings = loadSettings();
-  /** Kept here too, as the browser may refuse to store it. */
   private best: BestResult | undefined;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
 
@@ -58,15 +59,20 @@ export class DrivingScene extends Phaser.Scene {
   }
 
   preload(): void {
-    preloadVehicles(this);
+    preloadVehicle(this, this.vehicle.id);
     preloadWorld(this, this.mapName);
   }
 
   create(): void {
     try {
       this.startLevel(createLevel(this, this.mapName));
+      this.workingMapName = this.mapName;
     } catch (error) {
       console.error(error);
+      if (this.workingMapName !== undefined) {
+        this.openMap(this.workingMapName);
+        return;
+      }
       showLoadError(this, this.mapName, error);
       this.scene.pause();
     }
@@ -142,6 +148,8 @@ export class DrivingScene extends Phaser.Scene {
   private changeVehicle(id: VehicleId): BestResult | undefined {
     this.vehicle = VEHICLES[id];
     saveVehicleId(id);
+    preloadVehicle(this, id);
+    this.load.start();
     this.best = loadBestResult(this.mapName, id);
     this.restart();
     return this.best;
