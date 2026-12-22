@@ -17,9 +17,11 @@ type CarTuning = Pick<
   | 'maxForwardSpeed'
   | 'acceleration'
   | 'brakeDeceleration'
+  | 'handbrakeDeceleration'
   | 'steeringRate'
   | 'frontGrip'
   | 'rearGrip'
+  | 'rearGripWithHandbrake'
   | 'slowGroundSpeedFactor'
   | 'collisionBounce'
 > &
@@ -77,9 +79,11 @@ const CAR_KNOBS: readonly Knob<keyof CarTuning>[] = [
   { key: 'maxForwardSpeed', ...KMH, min: 30, max: 220, step: 1 },
   { key: 'acceleration', ...METRES_PER_SECOND_SQUARED, min: 3, max: 60, step: 0.5 },
   { key: 'brakeDeceleration', ...METRES_PER_SECOND_SQUARED, min: 10, max: 100, step: 1 },
+  { key: 'handbrakeDeceleration', ...METRES_PER_SECOND_SQUARED, min: 1, max: 60, step: 0.5 },
   { key: 'steeringRate', ...DEGREES_PER_SECOND, min: 60, max: 300, step: 5 },
   { key: 'frontGrip', ...METRES_PER_SECOND_SQUARED, min: 5, max: 80, step: 0.5 },
   { key: 'rearGrip', ...METRES_PER_SECOND_SQUARED, min: 5, max: 80, step: 0.5 },
+  { key: 'rearGripWithHandbrake', ...PERCENT, min: 0, max: 100, step: 5 },
   { key: 'slowGroundSpeedFactor', ...TIMES, min: 0.3, max: 5, step: 0.1 },
   { key: 'collisionBounce', ...PERCENT, min: 0, max: 80, step: 5 },
   { key: 'parcelCapacity', ...PIECES, min: 1, max: 12, step: 1 },
@@ -168,6 +172,7 @@ export function withPace(spec: CarSpec, pace: number): CarSpec {
     acceleration: spec.acceleration * paceSquared,
     reverseAcceleration: spec.reverseAcceleration * paceSquared,
     brakeDeceleration: spec.brakeDeceleration * paceSquared,
+    handbrakeDeceleration: spec.handbrakeDeceleration * paceSquared,
     rollingDrag: spec.rollingDrag * paceSquared,
     slowGroundDeceleration: spec.slowGroundDeceleration * paceSquared,
     frontGrip: spec.frontGrip * paceSquared,

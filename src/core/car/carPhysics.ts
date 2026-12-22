@@ -66,6 +66,9 @@ function substep(
 }
 
 function nextSpeed(spec: CarSpec, speed: number, input: CarInput, dt: number): number {
+  // Locked wheels cannot drive the car, whichever pedal is down.
+  if (input.handbrake) return approach(speed, 0, lockedWheelsDeceleration(spec, input) * dt);
+
   const throttle = input.accelerate && !input.brakeOrReverse;
   const brakeOrReverse = input.brakeOrReverse && !input.accelerate;
   const bothPedals = input.accelerate && input.brakeOrReverse;
@@ -82,6 +85,12 @@ function nextSpeed(spec: CarSpec, speed: number, input: CarInput, dt: number): n
   }
   if (bothPedals) return approach(speed, 0, spec.brakeDeceleration * dt);
   return approach(speed, 0, spec.rollingDrag * dt);
+}
+
+function lockedWheelsDeceleration(spec: CarSpec, input: CarInput): number {
+  return input.brakeOrReverse
+    ? Math.max(spec.brakeDeceleration, spec.handbrakeDeceleration)
+    : spec.handbrakeDeceleration;
 }
 
 /** Keeps `wanted` within the limit, easing a car that arrives faster down to it. */

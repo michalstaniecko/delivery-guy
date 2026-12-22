@@ -37,6 +37,7 @@ const CAMERA_LERP = 0.12;
 const HANDS_OFF: CarInput = {
   accelerate: false,
   brakeOrReverse: false,
+  handbrake: false,
   steerLeft: false,
   steerRight: false,
 };
@@ -302,6 +303,7 @@ export class DrivingScene extends Phaser.Scene {
     return {
       accelerate: this.cursors.up.isDown,
       brakeOrReverse: this.cursors.down.isDown,
+      handbrake: this.cursors.space.isDown,
       steerLeft: this.cursors.left.isDown,
       steerRight: this.cursors.right.isDown,
     };

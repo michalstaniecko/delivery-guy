@@ -17,7 +17,7 @@ Wybierz mapę i auto, a potem rozwieź wszystkie paczki przed końcem zmiany: za
 
 Parametry aut są w `src/core/car/carSpec.ts`, a ładowność w `src/core/car/vehicles.ts`. Auta i mapy są strojone razem: po zmianie jednego sprawdź czasy pozostałych.
 
-Sterowanie: **↑** gaz, **↓** hamulec / wsteczny, **← →** skręt, **R** od nowa, **Esc** pauza i menu. Zasady są też w grze, na ekranie „Jak grać”.
+Sterowanie: **↑** gaz, **↓** hamulec / wsteczny, **← →** skręt, **spacja** hamulec ręczny (zarzuca tyłem w zakręcie), **R** od nowa, **Esc** pauza i menu. Zasady są też w grze, na ekranie „Jak grać”.
 
 Panel dewelopera (**T** albo „Opcje”) zmienia tempo gry, kamerę i parametry aut w trakcie jazdy. Zmiany zostają w tej przeglądarce do przywrócenia domyślnych i nie liczą się do rekordu, a „Kopiuj zmiany” daje listę wartości do wpisania na stałe. Suwaki są w `src/core/tuning/tuning.ts`.
 

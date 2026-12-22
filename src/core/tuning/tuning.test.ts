@@ -101,6 +101,7 @@ describe('withPace', () => {
         const input = {
           accelerate: true,
           brakeOrReverse: false,
+          handbrake: i > 500,
           steerLeft: i > 300,
           steerRight: false,
         };

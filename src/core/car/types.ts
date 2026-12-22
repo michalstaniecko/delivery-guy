@@ -14,10 +14,12 @@ export interface CarState {
   spin: number;
 }
 
-/** Driver controls for one simulation step (arrow keys). */
+/** Driver controls for one simulation step (arrow keys and space). */
 export interface CarInput {
   accelerate: boolean;
   brakeOrReverse: boolean;
+  /** Locks the rear wheels, so that the tail slides out in a bend. */
+  handbrake: boolean;
   steerLeft: boolean;
   steerRight: boolean;
 }
