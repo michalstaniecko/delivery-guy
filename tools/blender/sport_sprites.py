@@ -4,13 +4,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from scena import *
 
 LAKIER=mat('lakier_sport','F2C230',.3); PASEK=mat('pasek','2B2F36',.5)
-W=.88; AX=(-1.2,1.24); R=.36
+W=.88; AX=(-1.2,1.24); R=.34
 # --- niskie nadwozie klinowe z nadkolami
-body=prof('nadwozie',[(-1.95,.34),(-2.0,.82),(-1.75,.95),(.75,.9),(1.75,.68),(2.0,.52),(2.0,.34)],-W,W,LAKIER,.07)
+body=prof('nadwozie',[(-1.95,.34),(-2.0,.82),(-1.75,.95),(.75,.92),(1.75,.72),(2.0,.52),(2.0,.34)],-W,W,LAKIER,.07)
 def cut(o):
     o.hide_render=o.hide_viewport=True; o.modifiers.clear()
     b=body.modifiers.new('cut','BOOLEAN'); b.operation='DIFFERENCE'; b.object=o; b.solver='EXACT'
-for i,x in enumerate(AX): cut(cyl(f'nadkole{i}',(x,0,R),.45,3,DARK))
+for i,x in enumerate(AX): cut(cyl(f'nadkole{i}',(x,0,R),.39,3,DARK))
 bpy.context.view_layer.update(); body.modifiers.move(0,len(body.modifiers)-1)
 box('podwozie',(-1.8,1.8),(-.5,.5),(.24,.5),DARK)
 for x in AX: box('oslona',(x-.44,x+.44),(-.58,.58),(.3,.62),DARK,0)
@@ -32,7 +32,7 @@ for s in (-1,1): box('lusterko',(.42,.54),tuple(sorted((s*.8,s*1.0))),(.92,1.05)
 # --- podwojny pas przez maske i dach
 for s in (-1,1):
     y0,y1=sorted((s*.08,s*.26))
-    prof('pas_maska',[(.78,.88),(.78,.915),(1.74,.703),(1.74,.67)],y0,y1,PASEK,0)
+    prof('pas_maska',[(.78,.9),(.78,.939),(1.74,.747),(1.74,.71)],y0,y1,PASEK,0)
     box('pas_dach',(-.7,.06),(y0,y1),(1.35,1.375),PASEK,0)
 # --- spojler, zderzaki, swiatla
 for s in (-1,1): box('wspornik',(-1.86,-1.74),tuple(sorted((s*.52,s*.58))),(.9,1.18),DARK,.01)
