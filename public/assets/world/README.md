@@ -7,10 +7,11 @@ Wszystko, z czego zbudowana jest plansza, leży w tym folderze. Dodanie elementu
 | Obrazki elementów, folder na grupę                                       | `grass/`, `roads/`, `sidewalks/`, `water/`, `trees/`, `buildings/` |
 | Katalog elementów: grupy, kolizje, zakotwiczenie, znaki używane w mapach | `elements.json`                                                    |
 | Mapy                                                                     | `maps/*.json`                                                      |
+| Lista map do wyboru w menu                                               | `maps.json`                                                        |
 
 ## Nowa mapa
 
-Utwórz `maps/nazwa.json` i otwórz grę z `?map=nazwa` w adresie. Bez parametru ładuje się `zielona-dolina`.
+Utwórz `maps/nazwa.json` i otwórz grę z `?map=nazwa` w adresie. Bez parametru ładuje się `zielona-dolina`. Żeby mapa pojawiła się w menu, dopisz ją do `maps.json` (`id` to nazwa pliku bez `.json`).
 
 ```json
 {
@@ -21,7 +22,7 @@ Utwórz `maps/nazwa.json` i otwórz grę z `?map=nazwa` w adresie. Bez parametru
 
 - `layout`: jeden napis to jeden wiersz, jeden znak to jeden kafelek. Wszystkie wiersze muszą mieć tę samą długość, rozmiar mapy jest dowolny.
 - `spawn.direction`: kierunek jazdy na starcie, `+col` (w prawo w dół ekranu), `-col`, `+row` (w lewo w dół) lub `-row`.
-- `places` (opcjonalnie): magazyn (`depot`) i adresy (`deliveries`), każdy z polami `id`, `name`, `col`, `row`, `cols`, `rows`. To prostokąty kafelków, na których auto się zatrzymuje. Na mapie bez `places` można tylko jeździć. Przykład: `maps/zielona-dolina.json`.
+- `places` (opcjonalnie): magazyn (`depot`) i adresy (`deliveries`), każdy z polami `id`, `name`, `col`, `row`, `cols`, `rows`. To prostokąty kafelków, na których auto się zatrzymuje. Na mapie bez `places` można tylko jeździć. Razem z `places` podaj `shift`: czas zmiany (`durationSeconds`) i czas na trzecią gwiazdkę (`threeStarSeconds`), w sekundach. Przykład: `maps/zielona-dolina.json`.
 - Droga o szerokości dwóch kafelków dostaje linię środkową automatycznie.
 - `npm test` sprawdza każdą mapę z tego folderu: czy drogi się łączą, nie dochodzą do krawędzi, a auto startuje na drodze i ma miejsce.
 

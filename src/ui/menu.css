@@ -37,7 +37,7 @@
   display: grid;
   gap: 20px;
   box-sizing: border-box;
-  width: min(440px, 100%);
+  width: min(520px, 100%);
   max-height: 100%;
   overflow-y: auto;
   padding: 32px;
@@ -122,6 +122,68 @@
   font-variant-numeric: tabular-nums;
 }
 
+.label--row {
+  grid-template-columns: auto auto 1fr;
+}
+
+.label--row .label__field {
+  border-top: 0;
+  border-right: 0;
+}
+
+.label--row .label__field + .label__field {
+  border-left: 2px solid var(--ink);
+}
+
+.vehicles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.vehicle input {
+  position: absolute;
+  opacity: 0;
+}
+
+.vehicle__card {
+  display: grid;
+  justify-items: center;
+  padding: 4px 6px 8px;
+  border: 2px solid rgb(29 42 31 / 0.35);
+  border-radius: 6px;
+  font-size: 15px;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.vehicle__card img {
+  max-width: 100%;
+  height: auto;
+}
+
+.vehicle__card b {
+  font-size: 17px;
+}
+
+.vehicle__card:hover {
+  background: var(--paper-shade);
+}
+
+.vehicle input:checked + .vehicle__card {
+  border-color: var(--ink);
+  outline: 2px solid var(--ink);
+  background: var(--paper-shade);
+}
+
+/* Two lines, so the menu does not jump when another car is chosen. */
+.menu .vehicles__character {
+  min-height: 2.8em;
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
 .actions {
   display: grid;
   gap: 10px;
@@ -163,7 +225,8 @@
 }
 
 .menu :focus-visible,
-.segments input:focus-visible + span {
+.segments input:focus-visible + span,
+.vehicle input:focus-visible + .vehicle__card {
   outline: 3px solid var(--depot);
   outline-offset: 2px;
 }
@@ -348,6 +411,15 @@ kbd {
 .segments input:checked + span {
   background: var(--ink);
   color: var(--paper);
+}
+
+.menu[data-screen='start'] .menu__panel {
+  gap: 14px;
+  padding: 24px 32px;
+}
+
+.menu[data-screen='start'] .logo {
+  font-size: 46px;
 }
 
 @media (max-height: 640px) {

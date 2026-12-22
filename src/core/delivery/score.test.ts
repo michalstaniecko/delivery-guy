@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { scoreShift } from './score';
+import { parcelsForFirstStar, scoreShift } from './score';
 
+const GOALS = { durationSeconds: 180, threeStarSeconds: 105 };
 const score = (delivered: number, secondsLeft: number) =>
-  scoreShift({ deliveredIds: 'ABCDEF'.slice(0, delivered).split(''), secondsLeft }, 6);
+  scoreShift({ deliveredIds: 'ABCDEF'.slice(0, delivered).split(''), secondsLeft }, 6, GOALS);
 
 describe('scoreShift', () => {
   it.each([
@@ -16,5 +17,15 @@ describe('scoreShift', () => {
     [6, 90, 1050, 3],
   ])('%i parcels with %f s left give %i points and %i stars', (parcels, left, points, stars) => {
     expect(score(parcels, left)).toMatchObject({ points, stars });
+  });
+});
+
+describe('parcelsForFirstStar', () => {
+  it.each([
+    [6, 3],
+    [7, 4],
+    [8, 4],
+  ])('takes half of %i parcels: %i', (total, needed) => {
+    expect(parcelsForFirstStar(total)).toBe(needed);
   });
 });

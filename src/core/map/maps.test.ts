@@ -4,7 +4,7 @@ import { headingToVector, tileCenterToWorld, worldToTile, type TileCoord } from 
 import type { CityMap } from './cityMap';
 import { parseLevel } from './level';
 import { parseWorldElements } from '../world/elements';
-import { mapFiles, readElementsFile, readMapFile } from '../world/worldFiles';
+import { mapFiles, readElementsFile, readMapCatalogue, readMapFile } from '../world/worldFiles';
 
 const { legend } = parseWorldElements(readElementsFile());
 
@@ -74,5 +74,14 @@ describe.each(mapFiles())('%s', (file) => {
         (col === 0 || row === 0 || col === map.cols - 1 || row === map.rows - 1),
     );
     expect(edgeRoads).toEqual([]);
+  });
+});
+
+describe('maps.json', () => {
+  it('offers maps that exist and have something to deliver', () => {
+    for (const { id } of readMapCatalogue()) {
+      expect(mapFiles()).toContain(`${id}.json`);
+      expect(parseLevel(readMapFile(`${id}.json`), legend).delivery).toBeDefined();
+    }
   });
 });

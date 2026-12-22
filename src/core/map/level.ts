@@ -1,5 +1,6 @@
 import type { TileCoord } from '../iso';
 import type { MapLegend } from '../world/elements';
+import { parseShiftGoals, type ShiftGoals } from '../delivery/shift';
 import { parsePlaces, type Places, type PlacesFile } from '../delivery/places';
 import { parseCityMap, type CityMap } from './cityMap';
 
@@ -18,15 +19,24 @@ export interface LevelFile {
   layout: readonly string[];
   /** Where parcels are loaded and delivered; a map without it is for driving around only. */
   places?: PlacesFile;
+  /** Time goals of the delivery; required together with `places`. */
+  shift?: ShiftGoals;
+}
+
+/** What there is to deliver on a map, and how fast. */
+export interface Delivery {
+  places: Places;
+  goals: ShiftGoals;
 }
 
 export interface Level {
   map: CityMap;
   spawn: { tile: TileCoord; heading: number };
-  places?: Places;
+  /** Undefined on a map for driving around only. */
+  delivery?: Delivery;
 }
 
-export function parseLevel({ spawn, layout, places }: LevelFile, legend: MapLegend): Level {
+export function parseLevel({ spawn, layout, places, shift }: LevelFile, legend: MapLegend): Level {
   const map = parseCityMap(layout, legend);
   const { col, row, direction } = spawn;
   const heading = HEADINGS[direction];
@@ -37,6 +47,11 @@ export function parseLevel({ spawn, layout, places }: LevelFile, legend: MapLege
   return {
     map,
     spawn: { tile: { col, row }, heading },
-    ...(places && { places: parsePlaces(places, map) }),
+    ...(places && { delivery: parseDelivery(places, shift, map) }),
   };
+}
+
+function parseDelivery(places: PlacesFile, shift: ShiftGoals | undefined, map: CityMap): Delivery {
+  if (!shift) throw new Error('A map with places needs the time goals in `shift`');
+  return { places: parsePlaces(places, map), goals: parseShiftGoals(shift) };
 }

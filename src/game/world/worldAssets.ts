@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
+import type { MapEntry } from '../../core/map/mapCatalogue';
 import { parseLevel, type Level, type LevelFile } from '../../core/map/level';
 import { parseWorldElements, type WorldElementsFile } from '../../core/world/elements';
 
 const WORLD_URL = 'assets/world';
 const ELEMENTS_KEY = 'world-elements';
+const CATALOGUE_KEY = 'map-catalogue';
 const DEFAULT_MAP = 'zielona-dolina';
 
 const mapKey = (name: string) => `map-${name}`;
@@ -18,12 +20,18 @@ export function preloadWorld(scene: Phaser.Scene, mapName: string): void {
   const catalogueLoaded = `${Phaser.Loader.Events.FILE_KEY_COMPLETE}json-${ELEMENTS_KEY}`;
   scene.load.once(catalogueLoaded, () => preloadElementImages(scene));
   scene.load.json(ELEMENTS_KEY, `${WORLD_URL}/elements.json`);
+  scene.load.json(CATALOGUE_KEY, `${WORLD_URL}/maps.json`);
   scene.load.json(mapKey(mapName), `${WORLD_URL}/maps/${encodeURIComponent(mapName)}.json`);
 }
 
 export function createLevel(scene: Phaser.Scene, mapName: string): Level {
   const { legend } = parseWorldElements(readJson<WorldElementsFile>(scene, ELEMENTS_KEY));
   return parseLevel(readJson<LevelFile>(scene, mapKey(mapName)), legend);
+}
+
+/** Maps the player can choose from. */
+export function listMaps(scene: Phaser.Scene): readonly MapEntry[] {
+  return readJson<readonly MapEntry[]>(scene, CATALOGUE_KEY);
 }
 
 function preloadElementImages(scene: Phaser.Scene): void {
