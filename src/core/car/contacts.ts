@@ -25,29 +25,38 @@ const TILE_FACES = [
 
 /** Everywhere the car overlaps solid tiles: its corners in them, and their corners in it. */
 export function findContacts(car: CarPose, spec: CarSpec, world: CollisionWorld): Contact[] {
-  const carCornerContacts = carCorners(car, spec).map((corner) => contactInsideTile(corner, world));
-  const tileCornerContacts = solidCornersNear(
-    car.position,
-    Math.hypot(spec.length, spec.width) / 2,
-    world,
-  ).map((corner) => contactInsideCar(corner, car, spec));
-  return [...carCornerContacts, ...tileCornerContacts].filter((contact) => contact !== undefined);
+  const carCornerContacts = carCorners(car, spec).flatMap((corner) =>
+    contactsInsideTile(corner, car.position, world),
+  );
+  const reach = Math.hypot(spec.length, spec.width) / 2;
+  const tileCornerContacts = solidCornersNear(car.position, reach, world)
+    .map((corner) => contactInsideCar(corner, car, spec))
+    .filter((contact) => contact !== undefined);
+  return [...carCornerContacts, ...tileCornerContacts];
 }
 
-/** Faces shared with another solid tile are skipped, so a row of tiles acts as one smooth wall. */
-function contactInsideTile(point: Vec2, world: CollisionWorld): Contact | undefined {
+/**
+ * Pushes a point back through the faces that look toward the car. Faces shared with another
+ * solid tile are skipped, so a row of tiles acts as one smooth wall. When every such face is
+ * shared, the point went through both walls of an inner corner at once, so both push back.
+ */
+function contactsInsideTile(point: Vec2, carCentre: Vec2, world: CollisionWorld): Contact[] {
   const { col, row } = worldToTile(point);
-  if (!world.isSolidTile(col, row)) return undefined;
+  if (!world.isSolidTile(col, row)) return [];
   const exact = worldToTileFloat(point);
-  return shallowest(
-    TILE_FACES.filter(({ dCol, dRow }) => !world.isSolidTile(col + dCol, row + dRow)).map(
-      ({ dCol, dRow, normal }) => ({
+  const towardCar = subtract(carCentre, point);
+  const faces = TILE_FACES.filter(({ normal }) => dot(normal, towardCar) > 0).map(
+    ({ dCol, dRow, normal }) => ({
+      isShared: world.isSolidTile(col + dCol, row + dRow),
+      contact: {
         point,
         normal,
         depth: (0.5 - (exact.col - col) * dCol - (exact.row - row) * dRow) * TILE_SIDE,
-      }),
-    ),
+      },
+    }),
   );
+  const exposed = shallowest(faces.filter((face) => !face.isShared).map((face) => face.contact));
+  return exposed ? [exposed] : faces.map((face) => face.contact);
 }
 
 function contactInsideCar(

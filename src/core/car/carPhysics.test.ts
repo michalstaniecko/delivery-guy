@@ -319,6 +319,26 @@ describe('collisions', () => {
     expect(fastestSpin).toBeGreaterThan(0.5);
   });
 
+  it.each([
+    { name: 'thick walls', isSolidTile: (col: number, row: number) => col > 2 || row > 0 },
+    {
+      name: 'walls one tile thick',
+      isSolidTile: (col: number, row: number) => (col === 3 && row <= 1) || (row === 1 && col <= 3),
+    },
+  ])('stays in an inner corner it is driven into ($name)', ({ isSolidTile }) => {
+    const intoCorner = INTO_WALL - Math.PI / 4;
+    for (const heading of [-0.6, -0.3, 0, 0.3, 0.6].map((turn) => intoCorner + turn)) {
+      let deepest = 0;
+      const car = drive(start(heading), gas, 5, { isSolidTile }, (s) => {
+        deepest = Math.max(deepest, penetrationDepth(s, { isSolidTile }));
+      });
+      const { col, row } = worldToTileFloat(car.position);
+      expect(deepest).toBe(0);
+      expect(col).toBeLessThan(2.5);
+      expect(row).toBeLessThan(0.5);
+    }
+  });
+
   it('never overlaps solid ground, however wildly it is driven', () => {
     const maze: CollisionWorld = {
       isSolidTile: (col, row) =>
