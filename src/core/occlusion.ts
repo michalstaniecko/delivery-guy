@@ -6,8 +6,6 @@ import { convexHull, polygonsOverlap, type ConvexPolygon } from './polygon';
 import type { ObjectElement } from './world/elements';
 
 export const OCCLUSION_TUNING = {
-  /** Height of the pickup's body on screen. */
-  carHeight: 28,
   /** Shallower overlaps leave the car readable, so nothing fades for them. */
   minOverlapDepth: 5,
   fadedAlpha: 0.3,
@@ -30,10 +28,7 @@ function extrudedSilhouette(groundOutline: readonly Vec2[], height: number): Con
 export function carSilhouette(car: CarState, spec: CarSpec): Silhouette {
   return {
     depth: worldToScreen(car.position).y,
-    outline: extrudedSilhouette(
-      carCorners(car, spec).map(worldToScreen),
-      OCCLUSION_TUNING.carHeight,
-    ),
+    outline: extrudedSilhouette(carCorners(car, spec).map(worldToScreen), spec.bodyHeight),
   };
 }
 

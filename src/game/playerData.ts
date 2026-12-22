@@ -1,16 +1,39 @@
+import { parseVehicleId, type VehicleId } from '../core/car/vehicles';
 import { parseBestResult, type BestResult } from '../core/delivery/bestResult';
 import { parseSettings, type Settings } from '../core/settings/settings';
 
 const SETTINGS_KEY = 'delivery-guy:settings';
-const bestResultKey = (mapName: string) => `delivery-guy:best:${mapName}`;
+const VEHICLE_KEY = 'delivery-guy:vehicle';
+const bestResultKey = (mapName: string, vehicle: VehicleId) =>
+  `delivery-guy:best:${mapName}:${vehicle}`;
+/** Where records were kept when the pickup was the only car. */
+const pickupOnlyResultKey = (mapName: string) => `delivery-guy:best:${mapName}`;
 
 export const loadSettings = (): Settings => parseSettings(load(SETTINGS_KEY));
 export const saveSettings = (settings: Settings): void => save(SETTINGS_KEY, settings);
 
-export const loadBestResult = (mapName: string): BestResult | undefined =>
-  parseBestResult(load(bestResultKey(mapName)));
-export const saveBestResult = (mapName: string, { points, stars }: BestResult): void =>
-  save(bestResultKey(mapName), { points, stars });
+export const loadVehicleId = (): VehicleId => parseVehicleId(load(VEHICLE_KEY));
+export const saveVehicleId = (id: VehicleId): void => save(VEHICLE_KEY, id);
+
+/** Kept here too, as the browser may refuse to store them. */
+const recordsThisSession = new Map<string, BestResult>();
+
+export function loadBestResult(mapName: string, vehicle: VehicleId): BestResult | undefined {
+  const key = bestResultKey(mapName, vehicle);
+  const best = recordsThisSession.get(key) ?? parseBestResult(load(key));
+  if (best || vehicle !== 'pickup') return best;
+  return parseBestResult(load(pickupOnlyResultKey(mapName)));
+}
+
+export function saveBestResult(
+  mapName: string,
+  vehicle: VehicleId,
+  { points, stars }: BestResult,
+): void {
+  const key = bestResultKey(mapName, vehicle);
+  recordsThisSession.set(key, { points, stars });
+  save(key, { points, stars });
+}
 
 /** Storage throws where the browser blocks it, e.g. in a sandboxed frame; the game plays on. */
 function load(key: string): unknown {
@@ -21,7 +44,7 @@ function load(key: string): unknown {
   }
 }
 
-function save(key: string, value: object): void {
+function save(key: string, value: object | string): void {
   try {
     localStorage.setItem(key, JSON.stringify(value));
   } catch {
