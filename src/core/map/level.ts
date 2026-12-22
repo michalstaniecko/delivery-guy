@@ -41,7 +41,7 @@ export function parseLevel({ spawn, layout, places, shift }: LevelFile, legend: 
   const { col, row, direction } = spawn;
   const heading = HEADINGS[direction];
   if (heading === undefined) throw new Error(`Unknown spawn direction '${direction}'`);
-  if (map.isSolidTile(col, row)) {
+  if (!map.isClearTile(col, row)) {
     throw new Error(`The car cannot spawn on the solid tile at col ${col}, row ${row}`);
   }
   return {

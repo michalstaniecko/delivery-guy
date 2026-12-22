@@ -50,7 +50,7 @@ function requireDrivable({ id, col, row, cols, rows }: Place, map: CityMap): voi
   if (!(cols > 0 && rows > 0)) throw new Error(`Place '${id}' must cover at least one tile`);
   for (let r = row; r < row + rows; r++) {
     for (let c = col; c < col + cols; c++) {
-      if (map.isSolidTile(c, r)) {
+      if (!map.isClearTile(c, r)) {
         throw new Error(`Place '${id}' covers the solid tile at col ${c}, row ${r}`);
       }
     }

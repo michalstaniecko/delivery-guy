@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { convexHull, polygonsOverlap } from './polygon';
+import {
+  convexHull,
+  intersectPolygons,
+  polygonContains,
+  polygonsOverlap,
+  separationOf,
+} from './polygon';
 
 const square = (x: number, y: number, size = 10) => [
   { x, y },
@@ -34,5 +40,45 @@ describe('polygonsOverlap', () => {
   it('ignores overlaps no deeper than the minimum', () => {
     expect(polygonsOverlap(square(0, 0), square(7, 0), 3)).toBe(false);
     expect(polygonsOverlap(square(0, 0), square(6, 0), 3)).toBe(true);
+  });
+});
+
+describe('polygonContains', () => {
+  it.each([
+    { order: 'one way round', polygon: square(0, 0) },
+    { order: 'the other way round', polygon: square(0, 0).reverse() },
+  ])('tells inside from outside with corners listed $order', ({ polygon }) => {
+    expect(polygonContains(polygon, { x: 1, y: 9 })).toBe(true);
+    expect(polygonContains(polygon, { x: 11, y: 9 })).toBe(false);
+    expect(polygonContains(polygon, { x: 10, y: 5 })).toBe(false);
+  });
+});
+
+describe('separationOf', () => {
+  it('finds the shortest way to move the second polygon clear', () => {
+    const { normal, depth } = separationOf(square(0, 0), square(8, 3));
+    expect(normal.x).toBeCloseTo(1);
+    expect(normal.y).toBeCloseTo(0);
+    expect(depth).toBeCloseTo(2);
+  });
+
+  it('gives a negative depth when there is a gap', () => {
+    expect(separationOf(square(0, 0), square(0, 14)).depth).toBeCloseTo(-4);
+  });
+});
+
+describe('intersectPolygons', () => {
+  it('returns the shared area', () => {
+    const shared = intersectPolygons(square(0, 0), square(8, 3));
+    const corners = [...square(8, 3)].map(({ x, y }) => ({
+      x: Math.min(x, 10),
+      y: Math.min(y, 10),
+    }));
+    expect(shared).toHaveLength(4);
+    expect(shared).toEqual(expect.arrayContaining(corners));
+  });
+
+  it('is empty for polygons that are apart', () => {
+    expect(intersectPolygons(square(0, 0), square(20, 0))).toEqual([]);
   });
 });

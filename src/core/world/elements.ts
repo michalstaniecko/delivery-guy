@@ -1,4 +1,4 @@
-import type { Vec2 } from '../iso';
+import { screenToWorld, worldToTileFloat, type TileCoord, type Vec2 } from '../iso';
 import { convexHull, type ConvexPolygon } from '../polygon';
 
 /** Shape of `public/assets/world/elements.json`; elements are listed as group → id → element. */
@@ -20,10 +20,17 @@ interface GroundEntry {
 
 interface ObjectEntry extends GroundEntry {
   /** Pixel of the image, from its top left, that stands on the centre of the tile. */
-  anchor: readonly [number, number];
+  anchor: Pixel;
   /** Points around the object on screen, relative to the anchor. */
-  outline: readonly (readonly [number, number])[];
+  outline: readonly Pixel[];
+  /**
+   * Points around the part that stands on the ground, relative to the anchor, e.g. just the
+   * trunk of a tree. Left out when a solid object fills its whole tile.
+   */
+  footprint?: readonly Pixel[];
 }
+
+type Pixel = readonly [x: number, y: number];
 
 /** What covers a tile's surface, e.g. grass or road. */
 export interface GroundElement {
@@ -39,6 +46,8 @@ export interface GroundElement {
 export interface ObjectElement extends GroundElement {
   anchor: Vec2;
   outline: ConvexPolygon;
+  /** Solid area on the ground in world space, relative to the tile's centre; else the whole tile. */
+  footprint?: ConvexPolygon;
 }
 
 /** One tile of a map: its ground and, optionally, what stands on it. */
@@ -58,11 +67,12 @@ export interface WorldElements {
 export function parseWorldElements(file: WorldElementsFile): WorldElements {
   const ground = indexById(file.ground, toGroundElement);
   const objects = indexById(file.objects, (id, group, entry): ObjectElement => {
-    const [x, y] = entry.anchor;
+    const { anchor, outline, footprint } = entry;
     return {
       ...toGroundElement(id, group, entry),
-      anchor: { x, y },
-      outline: convexHull(entry.outline.map(([px, py]) => ({ x: px, y: py }))),
+      anchor: toPoint(anchor),
+      outline: convexHull(outline.map(toPoint)),
+      ...(footprint && { footprint: toFootprint(id, entry.solid, footprint) }),
     };
   });
   const legend = Object.entries(file.symbols).map(([symbol, cell]) => {
@@ -86,6 +96,23 @@ function toGroundElement(id: string, group: string, entry: GroundEntry): GroundE
   const images = entry.images.map((file) => `${group}/${file}`);
   const { solid, speedLimitKmh } = entry;
   return { id, group, images, solid, ...(speedLimitKmh !== undefined && { speedLimitKmh }) };
+}
+
+function toPoint([x, y]: Pixel): Vec2 {
+  return { x, y };
+}
+
+function toFootprint(id: string, solid: boolean, pixels: readonly Pixel[]): ConvexPolygon {
+  if (!solid) throw new Error(`World element '${id}' has a footprint but is not solid`);
+  const footprint = convexHull(pixels.map(toPoint).map(screenToWorld));
+  if (footprint.length < 3) {
+    throw new Error(`The footprint of world element '${id}' needs at least 3 corners`);
+  }
+  const isOnTile = ({ col, row }: TileCoord) => Math.max(Math.abs(col), Math.abs(row)) <= 0.5;
+  if (!footprint.map(worldToTileFloat).every(isOnTile)) {
+    throw new Error(`The footprint of world element '${id}' reaches beyond its tile`);
+  }
+  return footprint;
 }
 
 function toCell(

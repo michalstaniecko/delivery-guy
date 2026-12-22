@@ -60,6 +60,47 @@ describe('parseWorldElements', () => {
   });
 });
 
+describe('footprints', () => {
+  type Footprint = NonNullable<WorldElementsFile['objects'][string][string]['footprint']>;
+  const oakWith = (footprint: Footprint, solid = true) => {
+    const oak = { ...file.objects.trees!.oak!, solid, footprint };
+    return parseWorldElements({ ...file, objects: { trees: { oak } } }).legend.o!.object!;
+  };
+  const trunk: Footprint = [
+    [-5, 0],
+    [0, -2.5],
+    [5, 0],
+    [0, 2.5],
+  ];
+
+  it('turns image pixels into world space, where heights are twice as large', () => {
+    const { footprint } = oakWith(trunk);
+    expect(footprint).toHaveLength(4);
+    expect(footprint).toContainEqual({ x: 0, y: 5 });
+    expect(footprint).toContainEqual({ x: 5, y: 0 });
+  });
+
+  it('are left out for objects that fill their tile', () => {
+    expect(parseWorldElements(file).legend.o!.object).not.toHaveProperty('footprint');
+  });
+
+  it('may touch the edges of the tile but not cross them', () => {
+    const diamond = (halfWidth: number): Footprint => [
+      [-halfWidth, 0],
+      [0, -halfWidth / 2],
+      [halfWidth, 0],
+      [0, halfWidth / 2],
+    ];
+    expect(() => oakWith(diamond(64))).not.toThrow();
+    expect(() => oakWith(diamond(66))).toThrow(/'oak' reaches beyond its tile/);
+  });
+
+  it('are rejected when they have no area or belong to something not solid', () => {
+    expect(() => oakWith(trunk.slice(0, 2))).toThrow(/'oak' needs at least 3 corners/);
+    expect(() => oakWith(trunk, false)).toThrow(/'oak' has a footprint but is not solid/);
+  });
+});
+
 describe('pickImage', () => {
   it('is stable per tile and uses every image', () => {
     const { ground } = parseWorldElements(file).legend['.']!;
