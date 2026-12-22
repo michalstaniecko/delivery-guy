@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { formatClock } from '../../core/delivery/clock';
 import type { Places } from '../../core/delivery/places';
-import { SHIFT_RULES, type ShiftState } from '../../core/delivery/shift';
+import type { ShiftState } from '../../core/delivery/shift';
 import { HUD_DEPTH, HUD_MARGIN, HUD_TEXT_STYLE, recolourText } from '../hud/hudStyle';
 import { DELIVERY_COLOURS } from './deliveryStyle';
 
@@ -44,19 +44,23 @@ export class ShiftHud {
     this.deliveries
       .setPosition(right, HUD_MARGIN + 44)
       .setText(`Dostawy: ${shift.deliveredIds.length} z ${places.deliveries.length}`);
-    this.drawParcels(shift.parcelsOnBoard, right, HUD_MARGIN + 74);
+    this.drawParcels(shift, right, HUD_MARGIN + 74);
     this.objective
       .setPosition(width / 2, height - HUD_MARGIN)
       .setVisible(shift.phase !== 'finished')
       .setText(objectiveText(shift, places));
   }
 
-  private drawParcels(onBoard: number, right: number, y: number): void {
+  private drawParcels(
+    { parcelCapacity, parcelsOnBoard }: ShiftState,
+    right: number,
+    y: number,
+  ): void {
     this.parcels.clear();
-    for (let slot = 0; slot < SHIFT_RULES.parcelCapacity; slot++) {
-      const slotsFromRight = SHIFT_RULES.parcelCapacity - slot;
+    for (let slot = 0; slot < parcelCapacity; slot++) {
+      const slotsFromRight = parcelCapacity - slot;
       const x = right - slotsFromRight * (PARCEL_SIZE + PARCEL_GAP) + PARCEL_GAP;
-      const isLoaded = slot < onBoard;
+      const isLoaded = slot < parcelsOnBoard;
       this.parcels
         .fillStyle(isLoaded ? DELIVERY_COLOURS.parcel : DELIVERY_COLOURS.panel, isLoaded ? 1 : 0.5)
         .fillRect(x, y, PARCEL_SIZE, PARCEL_SIZE)

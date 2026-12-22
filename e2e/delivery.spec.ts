@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
-import { SHIFT_RULES } from '../src/core/delivery/shift';
 import { startGame } from './support/game';
 
 const HEADING_ALONG_COLS = -Math.PI / 4;
+const SHIFT_SECONDS = 180;
 const OPEN_ROAD = { col: 30, row: 17 };
 
 const readShift = (page: Page) => page.evaluate(() => window.__DG__!.getShift()!);
@@ -42,11 +42,11 @@ test('the clock waits until the player drives off', async ({ page }) => {
   await page.waitForTimeout(500);
   expect(await readShift(page)).toMatchObject({
     phase: 'ready',
-    secondsLeft: SHIFT_RULES.durationSeconds,
-    parcelsOnBoard: SHIFT_RULES.parcelCapacity,
+    secondsLeft: SHIFT_SECONDS,
+    parcelsOnBoard: 3,
   });
   await startDriving(page);
-  expect((await readShift(page)).secondsLeft).toBeLessThan(SHIFT_RULES.durationSeconds);
+  expect((await readShift(page)).secondsLeft).toBeLessThan(SHIFT_SECONDS);
 });
 
 test('a whole shift: three parcels, back to the depot, three more, result and restart', async ({

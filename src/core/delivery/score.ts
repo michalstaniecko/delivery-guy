@@ -1,12 +1,9 @@
-import { SHIFT_RULES, type ShiftState } from './shift';
+import type { ShiftGoals, ShiftState } from './shift';
 
 export const SCORE_RULES = {
   pointsPerParcel: 100,
   /** Paid only once every parcel is delivered. */
   pointsPerSecondLeft: 5,
-  parcelsForFirstStar: 3,
-  /** Delivering everything within this time earns the third star. */
-  threeStarSeconds: 105,
 } as const;
 
 export interface ShiftResult {
@@ -20,21 +17,27 @@ export interface ShiftResult {
 export function scoreShift(
   { deliveredIds, secondsLeft }: Pick<ShiftState, 'deliveredIds' | 'secondsLeft'>,
   total: number,
+  goals: ShiftGoals,
 ): ShiftResult {
   const delivered = deliveredIds.length;
   const timeBonus =
     delivered === total ? Math.floor(secondsLeft) * SCORE_RULES.pointsPerSecondLeft : 0;
-  const secondsUsed = SHIFT_RULES.durationSeconds - secondsLeft;
+  const secondsUsed = goals.durationSeconds - secondsLeft;
   return {
     delivered,
     total,
     secondsUsed,
     points: delivered * SCORE_RULES.pointsPerParcel + timeBonus,
-    stars: starsFor(delivered, total, secondsUsed),
+    stars: starsFor(delivered, total, secondsUsed <= goals.threeStarSeconds),
   };
 }
 
-function starsFor(delivered: number, total: number, secondsUsed: number): ShiftResult['stars'] {
-  if (delivered === total) return secondsUsed <= SCORE_RULES.threeStarSeconds ? 3 : 2;
-  return delivered >= SCORE_RULES.parcelsForFirstStar ? 1 : 0;
+/** Parcels that earn the first star: half of them. */
+export function parcelsForFirstStar(total: number): number {
+  return Math.ceil(total / 2);
+}
+
+function starsFor(delivered: number, total: number, isFast: boolean): ShiftResult['stars'] {
+  if (delivered === total) return isFast ? 3 : 2;
+  return delivered >= parcelsForFirstStar(total) ? 1 : 0;
 }

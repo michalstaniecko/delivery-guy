@@ -5,6 +5,7 @@ import {
   createShift,
   currentTargets,
   parcelsInDepot,
+  parseShiftGoals,
   SHIFT_RULES,
   startShift,
   stepShift,
@@ -12,6 +13,7 @@ import {
 } from './shift';
 
 const FRAME = 1 / 60;
+const GOALS = { durationSeconds: 180, threeStarSeconds: 105 };
 const place = (id: string, col: number): Place => ({ id, name: id, col, row: 0, cols: 2, rows: 2 });
 const depot = place('M', 0);
 const deliveries = ['A', 'B', 'C', 'D', 'E', 'F'].map((id, i) => place(id, 10 * (i + 1)));
@@ -36,12 +38,13 @@ function wait(
 
 const SERVICE = SHIFT_RULES.serviceSeconds + 2 * FRAME;
 const visit = (shift: ShiftState, target: Place) => wait(shift, parkedAt(target), SERVICE);
-const started = () => startShift(createShift(places));
+const newShift = (parcelCapacity = 3) => createShift(places, GOALS, parcelCapacity);
+const started = () => startShift(newShift());
 
 describe('delivery shift', () => {
   it('keeps the clock still until the player starts', () => {
-    const shift = wait(createShift(places), parkedAt(deliveries[0]!), 5);
-    expect(shift).toEqual(createShift(places));
+    const shift = wait(newShift(), parkedAt(deliveries[0]!), 5);
+    expect(shift).toEqual(newShift());
   });
 
   it('starts with a full car and the rest of the parcels in the depot', () => {
@@ -119,5 +122,23 @@ describe('delivery shift', () => {
     expect(late.phase).toBe('finished');
     expect(late.secondsLeft).toBe(0);
     expect(late.deliveredIds).toEqual(['A']);
+  });
+
+  it('lets a small car carry fewer parcels per trip', () => {
+    const empty = deliveries.slice(0, 2).reduce(visit, startShift(newShift(2)));
+    expect(currentTargets(empty, places)).toEqual([depot]);
+    expect(visit(empty, depot).parcelsOnBoard).toBe(2);
+  });
+
+  it('lets a car with room for everything skip the depot', () => {
+    const finished = deliveries.reduce(visit, startShift(newShift(9)));
+    expect(finished.phase).toBe('finished');
+  });
+});
+
+describe('parseShiftGoals', () => {
+  it('rejects goals that cannot be met', () => {
+    expect(() => parseShiftGoals({ durationSeconds: 60, threeStarSeconds: 90 })).toThrow();
+    expect(() => parseShiftGoals({ durationSeconds: 60, threeStarSeconds: 0 })).toThrow();
   });
 });

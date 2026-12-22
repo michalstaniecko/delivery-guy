@@ -1,10 +1,12 @@
 import Phaser from 'phaser';
+import type { MapEntry } from '../../core/map/mapCatalogue';
 import { parseLevel, type Level, type LevelFile } from '../../core/map/level';
 import { parseWorldElements, type WorldElementsFile } from '../../core/world/elements';
 import { packImages } from '../../core/world/packImages';
 
 const WORLD_URL = 'assets/world';
 const ELEMENTS_KEY = 'world-elements';
+const CATALOGUE_KEY = 'map-catalogue';
 const DEFAULT_MAP = 'zielona-dolina';
 /** One texture with every world image, so that a whole street is drawn in a few GPU calls. */
 export const WORLD_TEXTURE_KEY = 'world';
@@ -26,6 +28,7 @@ export function preloadWorld(scene: Phaser.Scene, mapName: string): void {
     scene.load.once(catalogueLoaded, () => preloadElementImages(scene));
   }
   scene.load.json(ELEMENTS_KEY, `${WORLD_URL}/elements.json`);
+  scene.load.json(CATALOGUE_KEY, `${WORLD_URL}/maps.json`);
   scene.load.json(mapKey(mapName), `${WORLD_URL}/maps/${encodeURIComponent(mapName)}.json`);
 }
 
@@ -51,6 +54,12 @@ function mergeElementImages(scene: Phaser.Scene): void {
     if (scene.textures.exists(name)) scene.textures.remove(name);
   }
   merged.refresh();
+}
+
+/** Maps the player can choose from; without the list, the opened map still works. */
+export function listMaps(scene: Phaser.Scene): readonly MapEntry[] {
+  const maps: readonly MapEntry[] | undefined = scene.cache.json.get(CATALOGUE_KEY);
+  return maps ?? [];
 }
 
 function preloadElementImages(scene: Phaser.Scene): void {
