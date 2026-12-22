@@ -1,10 +1,16 @@
 import Phaser from 'phaser';
 import { parseLevel, type Level, type LevelFile } from '../../core/map/level';
 import { parseWorldElements, type WorldElementsFile } from '../../core/world/elements';
+import { packImages } from '../../core/world/packImages';
 
 const WORLD_URL = 'assets/world';
 const ELEMENTS_KEY = 'world-elements';
 const DEFAULT_MAP = 'zielona-dolina';
+/** One texture with every world image, so that a whole street is drawn in a few GPU calls. */
+export const WORLD_TEXTURE_KEY = 'world';
+const WORLD_TEXTURE_MAX_WIDTH = 2048;
+/** Stops an image from picking up the edge of its neighbour when the camera is zoomed. */
+const WORLD_TEXTURE_GAP = 2;
 
 const mapKey = (name: string) => `map-${name}`;
 
@@ -16,14 +22,35 @@ export function requestedMapName(): string {
 /** Queues the map, the element catalogue and, once that is known, every image it lists. */
 export function preloadWorld(scene: Phaser.Scene, mapName: string): void {
   const catalogueLoaded = `${Phaser.Loader.Events.FILE_KEY_COMPLETE}json-${ELEMENTS_KEY}`;
-  scene.load.once(catalogueLoaded, () => preloadElementImages(scene));
+  if (!scene.textures.exists(WORLD_TEXTURE_KEY)) {
+    scene.load.once(catalogueLoaded, () => preloadElementImages(scene));
+  }
   scene.load.json(ELEMENTS_KEY, `${WORLD_URL}/elements.json`);
   scene.load.json(mapKey(mapName), `${WORLD_URL}/maps/${encodeURIComponent(mapName)}.json`);
 }
 
 export function createLevel(scene: Phaser.Scene, mapName: string): Level {
   const { legend } = parseWorldElements(readJson<WorldElementsFile>(scene, ELEMENTS_KEY));
-  return parseLevel(readJson<LevelFile>(scene, mapKey(mapName)), legend);
+  const level = parseLevel(readJson<LevelFile>(scene, mapKey(mapName)), legend);
+  if (!scene.textures.exists(WORLD_TEXTURE_KEY)) mergeElementImages(scene);
+  return level;
+}
+
+/** Images are looked up as frames of the merged texture, by the same name as in the catalogue. */
+function mergeElementImages(scene: Phaser.Scene): void {
+  const names = listElementImages(scene).filter((name) => scene.textures.exists(name));
+  const sizes = names.map((name) => {
+    const { width, height } = scene.textures.getFrame(name);
+    return { name, width, height };
+  });
+  const sheet = packImages(sizes, WORLD_TEXTURE_MAX_WIDTH, WORLD_TEXTURE_GAP);
+  const merged = scene.textures.createCanvas(WORLD_TEXTURE_KEY, sheet.width, sheet.height)!;
+  for (const { name, x, y, width, height } of sheet.places) {
+    merged.draw(x, y, scene.textures.get(name).getSourceImage() as HTMLImageElement, false);
+    merged.add(name, 0, x, y, width, height);
+    scene.textures.remove(name);
+  }
+  merged.refresh();
 }
 
 function preloadElementImages(scene: Phaser.Scene): void {

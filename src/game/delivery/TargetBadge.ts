@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { pointAroundBox, type Size, type Waypoint } from '../../core/delivery/waypoints';
-import { HUD_DEPTH, HUD_TEXT_STYLE } from '../hud/hudStyle';
+import { HUD_DEPTH, HUD_TEXT_STYLE, recolourText } from '../hud/hudStyle';
 import { DELIVERY_COLOURS } from './deliveryStyle';
 
 const HEIGHT = 34;
@@ -91,8 +91,8 @@ export class TargetBadge {
     const left = -this.width / 2;
     this.name.setX(left + PADDING);
     this.distance.setX(left + PADDING + this.name.width + TEXT_GAP);
-    this.name.setColor(this.isNearest ? TEXT_COLOURS.onLight : TEXT_COLOURS.name);
-    this.distance.setColor(this.isNearest ? TEXT_COLOURS.onLight : TEXT_COLOURS.distance);
+    recolourText(this.name, this.isNearest ? TEXT_COLOURS.onLight : TEXT_COLOURS.name);
+    recolourText(this.distance, this.isNearest ? TEXT_COLOURS.onLight : TEXT_COLOURS.distance);
     this.frame
       .clear()
       .fillStyle(this.isNearest ? DELIVERY_COLOURS.light : DELIVERY_COLOURS.panel, 0.95)

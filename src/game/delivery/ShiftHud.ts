@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { formatClock } from '../../core/delivery/clock';
 import type { Places } from '../../core/delivery/places';
 import { SHIFT_RULES, type ShiftState } from '../../core/delivery/shift';
-import { HUD_DEPTH, HUD_MARGIN, HUD_TEXT_STYLE } from '../hud/hudStyle';
+import { HUD_DEPTH, HUD_MARGIN, HUD_TEXT_STYLE, recolourText } from '../hud/hudStyle';
 import { DELIVERY_COLOURS } from './deliveryStyle';
 
 const PARCEL_SIZE = 22;
@@ -36,8 +36,11 @@ export class ShiftHud {
     const right = width - HUD_MARGIN;
     this.clock
       .setPosition(right, HUD_MARGIN - 6)
-      .setText(formatClock(Math.ceil(shift.secondsLeft)))
-      .setColor(shift.secondsLeft <= LAST_SECONDS ? LAST_SECONDS_COLOUR : HUD_TEXT_STYLE.color);
+      .setText(formatClock(Math.ceil(shift.secondsLeft)));
+    recolourText(
+      this.clock,
+      shift.secondsLeft <= LAST_SECONDS ? LAST_SECONDS_COLOUR : HUD_TEXT_STYLE.color,
+    );
     this.deliveries
       .setPosition(right, HUD_MARGIN + 44)
       .setText(`Dostawy: ${shift.deliveredIds.length} z ${places.deliveries.length}`);
