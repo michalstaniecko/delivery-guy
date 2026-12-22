@@ -1,0 +1,145 @@
+.tuning {
+  position: fixed;
+  top: 136px;
+  right: 12px;
+  bottom: 12px;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  box-sizing: border-box;
+  width: min(340px, calc(100% - 24px));
+  overflow-y: auto;
+  padding: 14px;
+  border-radius: 6px;
+  background: var(--paper);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+  color: var(--ink);
+  font:
+    14px/1.35 system-ui,
+    sans-serif;
+}
+
+.tuning[hidden],
+.tuning-reminder[hidden] {
+  display: none;
+}
+
+.tuning h2,
+.tuning p {
+  margin: 0;
+}
+
+.tuning h2 {
+  font-size: 17px;
+}
+
+.tuning .button,
+.tuning-reminder {
+  padding: 5px 9px;
+  font-size: 14px;
+}
+
+.tuning .button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.tuning__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tuning__knobs {
+  display: grid;
+  gap: 8px;
+}
+
+.tuning__knob {
+  display: grid;
+  grid-template-columns: 1fr 66px 34px;
+  align-items: center;
+  gap: 0 8px;
+}
+
+.tuning__label {
+  font-weight: 600;
+}
+
+.tuning__knob input[type='number'] {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 2px 4px;
+  border: 1px solid var(--ink-soft);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  text-align: right;
+}
+
+.tuning__knob input[type='range'] {
+  grid-column: 1 / 3;
+  width: 100%;
+  margin: 4px 0;
+  accent-color: var(--address);
+}
+
+.tuning__knob .button {
+  padding: 0;
+  border: 0;
+  font-size: 18px;
+}
+
+.tuning__knob .tuning__undo--idle {
+  visibility: hidden;
+}
+
+.tuning__unit {
+  color: var(--ink-soft);
+}
+
+.tuning__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 2px solid var(--ink);
+}
+
+.tuning__tabs .button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.tuning__report {
+  min-height: 88px;
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid var(--ink-soft);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--ink);
+  font:
+    12px/1.4 ui-monospace,
+    monospace;
+  resize: vertical;
+}
+
+.tuning__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tuning :focus-visible {
+  outline: 3px solid var(--depot);
+  outline-offset: 1px;
+}
+
+.tuning-reminder {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  background: var(--paper);
+}

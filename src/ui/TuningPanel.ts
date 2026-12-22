@@ -1,0 +1,226 @@
+import { VEHICLE_IDS, type VehicleId } from '../core/car/vehicles';
+import {
+  changedValues,
+  currentValue,
+  defaultValue,
+  knobsOf,
+  withValue,
+  type Knob,
+  type Tuning,
+  type TuningGroup,
+} from '../core/tuning/tuning';
+import { button, el } from './dom';
+import './tuningPanel.css';
+import { groupLabel, KNOB_LABELS, tuningReport } from './tuningLabels';
+
+const TOGGLE_KEY = 't';
+
+export interface TuningPanelOptions {
+  tuning: Tuning;
+  /** The car being driven. */
+  vehicle: VehicleId;
+  isOpen: boolean;
+  onChange(tuning: Tuning): void;
+  onToggle(isOpen: boolean): void;
+}
+
+/** Sliders for the values of the game that work while driving, for whoever tunes it. */
+export class TuningPanel {
+  private tuning: Tuning;
+  private drivenVehicle: VehicleId;
+  private editedVehicle: VehicleId;
+  private isOpen: boolean;
+  private readonly listeners = new AbortController();
+  private readonly gameKnobs = el('div', { class: 'tuning__knobs' });
+  private readonly vehicleTabs = el('div', { class: 'tuning__tabs' });
+  private readonly vehicleKnobs = el('div', { class: 'tuning__knobs' });
+  private readonly report = el('textarea', {
+    class: 'tuning__report',
+    readonly: '',
+    rows: '4',
+    'aria-label': 'Zmienione wartości',
+  });
+  private readonly copyButton = button('Kopiuj zmiany', () => void this.copyReport(), 'primary');
+  private readonly resetButton = button('Przywróć domyślne', () => this.reset());
+  private readonly reminder = button('', () => this.open());
+  private readonly panel = el(
+    'aside',
+    { class: 'tuning', 'aria-label': 'Panel dewelopera' },
+    el(
+      'header',
+      { class: 'tuning__header' },
+      el('h2', {}, 'Panel dewelopera'),
+      button('Zamknij (T)', () => this.toggle(false)),
+    ),
+    this.gameKnobs,
+    this.vehicleTabs,
+    this.vehicleKnobs,
+    el('p', {}, 'Przejazd ze zmienionymi wartościami nie liczy się do rekordu.'),
+    this.report,
+    el('div', { class: 'tuning__actions' }, this.copyButton, this.resetButton),
+  );
+
+  constructor(private readonly options: TuningPanelOptions) {
+    this.tuning = options.tuning;
+    this.drivenVehicle = options.vehicle;
+    this.editedVehicle = options.vehicle;
+    this.isOpen = options.isOpen;
+    this.reminder.classList.add('tuning-reminder');
+    document.body.append(this.reminder, this.panel);
+    const { signal } = this.listeners;
+    window.addEventListener('keydown', (event) => this.handleKey(event), { signal });
+    window.addEventListener('pointerdown', (event) => this.releaseFocus(event), { signal });
+    this.panel.addEventListener('keydown', keepTypingFromGame);
+    this.renderKnobs();
+    this.showVisibility();
+  }
+
+  destroy(): void {
+    this.listeners.abort();
+    this.panel.remove();
+    this.reminder.remove();
+  }
+
+  /** Width in pixels that the panel covers on the right; 0 where it would leave too little room. */
+  get coveredWidth(): number {
+    if (!this.isOpen) return 0;
+    const { left } = this.panel.getBoundingClientRect();
+    return left > window.innerWidth * 0.6 ? window.innerWidth - left : 0;
+  }
+
+  open(): void {
+    this.toggle(true);
+  }
+
+  showVehicle(id: VehicleId): void {
+    this.drivenVehicle = id;
+    this.editedVehicle = id;
+    this.renderKnobs();
+  }
+
+  private toggle(isOpen: boolean): void {
+    this.isOpen = isOpen;
+    this.showVisibility();
+    this.options.onToggle(isOpen);
+  }
+
+  private reset(): void {
+    this.change({});
+    this.renderKnobs();
+  }
+
+  private change(tuning: Tuning): void {
+    this.tuning = tuning;
+    this.showReport();
+    this.showVisibility();
+    this.options.onChange(tuning);
+  }
+
+  private renderKnobs(): void {
+    this.gameKnobs.replaceChildren(...this.knobRows('game'));
+    this.vehicleTabs.replaceChildren(...VEHICLE_IDS.map((id) => this.vehicleTab(id)));
+    this.vehicleKnobs.replaceChildren(...this.knobRows(this.editedVehicle));
+    this.showReport();
+  }
+
+  private vehicleTab(id: VehicleId): HTMLElement {
+    const label = id === this.drivenVehicle ? `${groupLabel(id)} (jedziesz)` : groupLabel(id);
+    const tab = button(label, () => {
+      this.editedVehicle = id;
+      this.renderKnobs();
+    });
+    tab.setAttribute('aria-pressed', String(id === this.editedVehicle));
+    return tab;
+  }
+
+  private knobRows(group: TuningGroup): HTMLElement[] {
+    return knobsOf(group).map((knob) => this.knobRow(group, knob));
+  }
+
+  private knobRow(group: TuningGroup, knob: Knob): HTMLElement {
+    const range = {
+      min: String(knob.min),
+      max: String(knob.max),
+      step: String(knob.step),
+    };
+    const label = KNOB_LABELS[knob.key];
+    const slider = el('input', { type: 'range', 'aria-label': `${label}, suwak`, ...range });
+    const field = el('input', { type: 'number', 'aria-label': label, ...range });
+    const undo = button('↺', () => set(defaultValue(group, knob)));
+    undo.title = `Domyślnie ${defaultValue(group, knob)} ${knob.unit}`;
+    undo.setAttribute('aria-label', `${label}: przywróć domyślne`);
+    const showValue = () => {
+      const value = currentValue(this.tuning, group, knob);
+      slider.value = String(value);
+      field.value = String(value);
+      undo.classList.toggle('tuning__undo--idle', value === defaultValue(group, knob));
+    };
+    const set = (value: number) => {
+      if (Number.isFinite(value)) this.change(withValue(this.tuning, group, knob, value));
+      showValue();
+    };
+    slider.addEventListener('input', () => set(slider.valueAsNumber));
+    field.addEventListener('change', () => set(field.valueAsNumber));
+    showValue();
+    return el(
+      'div',
+      { class: 'tuning__knob' },
+      el('span', { class: 'tuning__label' }, label),
+      field,
+      el('span', { class: 'tuning__unit' }, knob.unit),
+      slider,
+      undo,
+    );
+  }
+
+  private showReport(): void {
+    const report = tuningReport(this.tuning);
+    this.report.value = report || 'Wszystkie wartości są domyślne.';
+    this.copyButton.disabled = report === '';
+    this.resetButton.disabled = report === '';
+    this.copyButton.textContent = 'Kopiuj zmiany';
+  }
+
+  /** Leaves the text selected where the browser refuses to copy, e.g. in an embedded game. */
+  private async copyReport(): Promise<void> {
+    this.report.select();
+    const isCopied = await navigator.clipboard.writeText(this.report.value).then(
+      () => true,
+      () => document.execCommand('copy'),
+    );
+    this.copyButton.textContent = isCopied ? 'Skopiowane' : 'Zaznaczone, naciśnij Ctrl/⌘ + C';
+    if (isCopied) this.report.blur();
+  }
+
+  /** Changed values survive a reload, so a closed panel must not hide them. */
+  private showVisibility(): void {
+    const changes = changedValues(this.tuning).length;
+    this.panel.hidden = !this.isOpen;
+    this.reminder.hidden = this.isOpen || changes === 0;
+    this.reminder.textContent = `Zmienione wartości: ${changes} (T)`;
+  }
+
+  private handleKey(event: KeyboardEvent): void {
+    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key.toLowerCase() === TOGGLE_KEY) this.toggle(!this.isOpen);
+  }
+
+  /** The game keeps clicks on it from moving the focus, which would leave a field typing. */
+  private releaseFocus({ target }: PointerEvent): void {
+    const focused = document.activeElement;
+    const isLeaving = target instanceof Node && !this.panel.contains(target);
+    if (isLeaving && focused instanceof HTMLElement && this.panel.contains(focused)) focused.blur();
+  }
+}
+
+/** The arrows drive the car even after a slider was used, but not while a number is typed. */
+function keepTypingFromGame(event: KeyboardEvent): void {
+  const { target, key } = event;
+  const isTyping =
+    target instanceof HTMLTextAreaElement ||
+    (target instanceof HTMLInputElement && target.type === 'number');
+  if (!isTyping || key === 'Escape') return;
+  event.stopPropagation();
+  // Waits for the field to report its new value.
+  if (key === 'Enter') setTimeout(() => target.blur());
+}

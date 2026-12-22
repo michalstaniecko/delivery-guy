@@ -1,9 +1,11 @@
 import { parseVehicleId, type VehicleId } from '../core/car/vehicles';
 import { parseBestResult, type BestResult } from '../core/delivery/bestResult';
 import { parseSettings, type Settings } from '../core/settings/settings';
+import { parseTuning, type Tuning } from '../core/tuning/tuning';
 
 const SETTINGS_KEY = 'delivery-guy:settings';
 const VEHICLE_KEY = 'delivery-guy:vehicle';
+const TUNING_KEY = 'delivery-guy:tuning';
 const bestResultKey = (mapName: string, vehicle: VehicleId) =>
   `delivery-guy:best:${mapName}:${vehicle}`;
 /** Where records were kept when the pickup was the only car. */
@@ -14,6 +16,9 @@ export const saveSettings = (settings: Settings): void => save(SETTINGS_KEY, set
 
 export const loadVehicleId = (): VehicleId => parseVehicleId(load(VEHICLE_KEY));
 export const saveVehicleId = (id: VehicleId): void => save(VEHICLE_KEY, id);
+
+export const loadTuning = (): Tuning => parseTuning(load(TUNING_KEY));
+export const saveTuning = (tuning: Tuning): void => save(TUNING_KEY, tuning);
 
 /** Kept here too, as the browser may refuse to store them. */
 const recordsThisSession = new Map<string, BestResult>();
