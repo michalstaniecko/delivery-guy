@@ -38,9 +38,9 @@ export function createLevel(scene: Phaser.Scene, mapName: string): Level {
 
 /** Images are looked up as frames of the merged texture, by the same name as in the catalogue. */
 function mergeElementImages(scene: Phaser.Scene): void {
-  const names = listElementImages(scene).filter((name) => scene.textures.exists(name));
-  const sizes = names.map((name) => {
-    const { width, height } = scene.textures.getFrame(name);
+  // An image that failed to load gets Phaser's missing-texture marker, which `get` falls back to.
+  const sizes = listElementImages(scene).map((name) => {
+    const { width, height } = scene.textures.get(name).get();
     return { name, width, height };
   });
   const sheet = packImages(sizes, WORLD_TEXTURE_MAX_WIDTH, WORLD_TEXTURE_GAP);
@@ -48,7 +48,7 @@ function mergeElementImages(scene: Phaser.Scene): void {
   for (const { name, x, y, width, height } of sheet.places) {
     merged.draw(x, y, scene.textures.get(name).getSourceImage() as HTMLImageElement, false);
     merged.add(name, 0, x, y, width, height);
-    scene.textures.remove(name);
+    if (scene.textures.exists(name)) scene.textures.remove(name);
   }
   merged.refresh();
 }
