@@ -190,11 +190,7 @@
 }
 
 .menu[data-screen='start'] .actions {
-  grid-template-columns: 1fr 1fr;
-}
-
-.menu[data-screen='start'] .button--primary {
-  grid-column: 1 / -1;
+  grid-template-columns: 1fr auto auto;
 }
 
 .button {

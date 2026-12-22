@@ -6,12 +6,12 @@ const readShift = (page: Page) => page.evaluate(() => window.__DG__!.getShift()!
 const mapCols = (page: Page) => page.evaluate(() => window.__DG__!.map.cols);
 const choice = (page: Page, name: RegExp) => page.getByRole('radio', { name });
 
-async function topSpeedAfter(page: Page, milliseconds: number): Promise<number> {
+const readSpeed = async (page: Page) => (await page.evaluate(() => window.__DG__!.getCar())).speed;
+
+/** Waits for the speed rather than for a time, as a busy machine runs the game slower. */
+async function accelerateBeyond(page: Page, speed: number): Promise<void> {
   await page.keyboard.down('ArrowUp');
-  await page.waitForTimeout(milliseconds);
-  const { speed } = await page.evaluate(() => window.__DG__!.getCar());
-  await page.keyboard.up('ArrowUp');
-  return speed;
+  await expect.poll(() => readSpeed(page), { timeout: 30_000 }).toBeGreaterThan(speed);
 }
 
 test('the chosen car decides the load and the speed, and survives a reload', async ({
@@ -26,7 +26,7 @@ test('the chosen car decides the load and the speed, and survives a reload', asy
   await openStartScreen(page);
   await expect(choice(page, /Sportowe/)).toBeChecked();
   await page.getByRole('button', { name: 'Zacznij zmianę' }).click();
-  expect(await topSpeedAfter(page, 2500)).toBeGreaterThan(VEHICLES.pickup.spec.maxForwardSpeed);
+  await accelerateBeyond(page, VEHICLES.pickup.spec.maxForwardSpeed);
 });
 
 test('the arrow keys choose a car without leaving the list', async ({ page }) => {
@@ -51,11 +51,8 @@ test('another map opens from the menu with one menu, one HUD and the same car', 
   await testInfo.attach('zakole', { body: await page.screenshot(), contentType: 'image/png' });
 
   await page.getByRole('button', { name: 'Zacznij zmianę' }).click();
-  await page.keyboard.down('ArrowUp');
-  await expect.poll(async () => (await readShift(page)).phase).toBe('driving');
-  await page.waitForTimeout(800);
-  await page.keyboard.up('ArrowUp');
-  expect((await page.evaluate(() => window.__DG__!.getCar())).speed).toBeGreaterThan(50);
+  await accelerateBeyond(page, 50);
+  expect((await readShift(page)).phase).toBe('driving');
   await testInfo.attach('zakole-drive', {
     body: await page.screenshot(),
     contentType: 'image/png',
