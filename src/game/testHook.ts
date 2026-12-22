@@ -8,8 +8,8 @@ import type { CityMap } from '../core/map/cityMap';
 /** View and minimal control of the running game for Playwright tests (`window.__DG__`). */
 export interface TestHook {
   getCar(): CarState;
-  /** Parks the car on a tile, to skip a long drive before the part under test. */
-  placeCar(tile: TileCoord, heading: number): void;
+  /** Puts the car on a tile, parked or already moving, to skip the drive before the part under test. */
+  placeCar(tile: TileCoord, heading: number, speed?: number): void;
   /** Alpha of the building or tree on a tile, or undefined when there is none. */
   getTallObjectAlpha(tile: TileCoord): number | undefined;
   /** The delivery shift in progress, or undefined on a map without places. */

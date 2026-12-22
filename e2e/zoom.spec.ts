@@ -12,6 +12,8 @@ const VIEWS = [
 
 for (const distance of ['Blisko', 'Daleko']) {
   test(`the ground has no seams in the camera view "${distance}"`, async ({ page }) => {
+    // Four screenshots take over 30 s on a slow CI browser, which draws without a GPU.
+    test.setTimeout(90_000);
     await openStartScreen(page);
     await page.getByRole('button', { name: 'Opcje' }).click();
     await page.getByText('Wyłączone').click();

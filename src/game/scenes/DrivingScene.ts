@@ -101,8 +101,8 @@ export class DrivingScene extends Phaser.Scene {
 
     exposeTestHook({
       getCar: () => this.car,
-      placeCar: (tile, heading) => {
-        this.car = createCar(tileCenterToWorld(tile), heading);
+      placeCar: (tile, heading, speed = 0) => {
+        this.car = { ...createCar(tileCenterToWorld(tile), heading), speed };
       },
       getTallObjectAlpha: ({ col, row }) =>
         this.view.tallObjects.find(({ tile }) => tile.col === col && tile.row === row)?.image.alpha,
