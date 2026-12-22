@@ -7,7 +7,7 @@ npm install
 npm run dev      # http://localhost:5173
 ```
 
-Wybierz mapę i auto, a potem rozwieź wszystkie paczki przed końcem zmiany: zatrzymaj się na polu adresu, żeby oddać paczkę, a gdy auto jest puste, wróć do magazynu.
+Wybierz mapę i auto, a potem rozwieź wszystkie paczki przed końcem zmiany: zatrzymaj się na polu adresu, żeby oddać paczkę, a po kolejne paczki wróć do magazynu, także zanim auto będzie puste.
 
 | Auto      | Prędkość | Paczki | Trawa         |
 | --------- | -------- | ------ | ------------- |

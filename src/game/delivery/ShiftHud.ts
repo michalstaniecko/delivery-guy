@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { formatClock } from '../../core/delivery/clock';
 import type { Places } from '../../core/delivery/places';
-import type { ShiftState } from '../../core/delivery/shift';
+import { canLoadParcels, type ShiftState } from '../../core/delivery/shift';
 import { HUD_DEPTH, HUD_MARGIN, HUD_TEXT_STYLE, recolourText } from '../hud/hudStyle';
 import { DELIVERY_COLOURS } from './deliveryStyle';
 
@@ -70,10 +70,13 @@ export class ShiftHud {
   }
 }
 
-function objectiveText({ phase, service, parcelsOnBoard }: ShiftState, { depot }: Places): string {
+function objectiveText(shift: ShiftState, places: Places): string {
+  const { phase, service, parcelsOnBoard } = shift;
   if (phase === 'ready') return 'Naciśnij ↑, żeby ruszyć. Zegar ruszy razem z autem';
-  if (service) return service.placeId === depot.id ? 'Ładowanie paczek…' : 'Oddajesz paczkę…';
-  return parcelsOnBoard === 0
-    ? 'Auto puste. Wróć do magazynu po paczki'
+  if (service)
+    return service.placeId === places.depot.id ? 'Ładowanie paczek…' : 'Oddajesz paczkę…';
+  if (parcelsOnBoard === 0) return 'Auto puste. Wróć do magazynu po paczki';
+  return canLoadParcels(shift, places)
+    ? 'Oddaj paczkę na różowym polu albo dobierz paczki w magazynie'
     : 'Zatrzymaj się na różowym polu, żeby oddać paczkę';
 }

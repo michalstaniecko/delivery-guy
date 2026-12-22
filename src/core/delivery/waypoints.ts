@@ -19,6 +19,8 @@ export interface WaypointTarget {
   badgeSize: Size;
   /** Straight line from the car, in world pixels. */
   distance: number;
+  /** Shown in every mode, and never the nearest while there are other targets. */
+  isPermanent: boolean;
 }
 
 /** A name badge, by its centre, with the direction of its arrow. */
@@ -37,7 +39,7 @@ const SHOWN_METRES_STEP = 5;
 
 /**
  * Hangs a badge over each target in view and, as `mode` allows, puts one at the edge
- * of `view` for each target outside it. Badges stay whole inside the sides of `view`
+ * of `view` for each target outside it; permanent targets get one in every mode. Badges stay whole inside the sides of `view`
  * and never cover one another.
  */
 export function layoutWaypoints(
@@ -45,12 +47,13 @@ export function layoutWaypoints(
   view: ScreenRect,
   mode: PointerMode,
 ): Waypoint[] {
-  const nearest = nearestOf(targets);
+  const passing = targets.filter(({ isPermanent }) => !isPermanent);
+  const nearest = nearestOf(passing.length > 0 ? passing : targets);
   const badges = targets.flatMap((target): Badge[] => {
     const edge = pointAtOffscreen(target.badgeAnchor, narrowBy(view, target.badgeSize.width));
     const isNearest = target === nearest;
-    const isHidden = edge && (mode === 'off' || (mode === 'nearest' && !isNearest));
-    if (isHidden) return [];
+    const isAllowed = mode === 'all' || (mode === 'nearest' && isNearest) || target.isPermanent;
+    if (edge && !isAllowed) return [];
     const { x, y } = edge ?? target.badgeAnchor;
     return [{ target, x, y, unshiftedY: y, isNearest, isAtEdge: edge !== undefined }];
   });

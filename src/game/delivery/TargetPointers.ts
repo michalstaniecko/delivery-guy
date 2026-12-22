@@ -25,13 +25,15 @@ export class TargetPointers {
   constructor(
     hudScene: Phaser.Scene,
     private readonly worldCamera: Phaser.Cameras.Scene2D.Camera,
-    { depot, deliveries }: Places,
+    private readonly places: Places,
   ) {
+    const { depot, deliveries } = places;
     this.badges = new Map([
-      [depot.id, new TargetBadge(hudScene, depot.name, DELIVERY_COLOURS.depot)],
       ...deliveries.map(
         ({ id, name }) => [id, new TargetBadge(hudScene, name, DELIVERY_COLOURS.address)] as const,
       ),
+      // Last, so that no other badge covers its arrow.
+      [depot.id, new TargetBadge(hudScene, depot.name, DELIVERY_COLOURS.depot)],
     ]);
   }
 
@@ -78,6 +80,7 @@ export class TargetPointers {
       badgeAnchor: { x: position.x, y: position.y - lift },
       badgeSize: badge.size,
       distance,
+      isPermanent: place.id === this.places.depot.id,
     };
   }
 }

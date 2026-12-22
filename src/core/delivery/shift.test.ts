@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { tileCenterToWorld } from '../iso';
 import type { Place, Places } from './places';
 import {
+  canLoadParcels,
   createShift,
   currentTargets,
   parcelsInDepot,
@@ -95,13 +96,30 @@ describe('delivery shift', () => {
     const refilled = visit(empty, depot);
     expect(refilled.parcelsOnBoard).toBe(3);
     expect(parcelsInDepot(refilled, places)).toBe(0);
-    expect(currentTargets(refilled, places)).toEqual(deliveries.slice(3));
+    expect(currentTargets(refilled, places)).toEqual([depot, ...deliveries.slice(3)]);
   });
 
   it('tops up a partly empty car', () => {
     const toppedUp = visit(visit(started(), deliveries[0]!), depot);
     expect(toppedUp.parcelsOnBoard).toBe(3);
     expect(parcelsInDepot(toppedUp, places)).toBe(2);
+  });
+
+  it('leads to the depot all the time, until the shift is over', () => {
+    const route = [...deliveries.slice(0, 3), depot, ...deliveries.slice(3)];
+    let shift = newShift();
+    for (const place of route) {
+      expect(currentTargets(shift, places)).toContain(depot);
+      shift = visit(startShift(shift), place);
+    }
+    expect(currentTargets(shift, places)).toEqual([]);
+  });
+
+  it('can load only with free space in the car and parcels in the depot', () => {
+    expect(canLoadParcels(started(), places)).toBe(false);
+    expect(canLoadParcels(visit(started(), deliveries[0]!), places)).toBe(true);
+    const carWithEverything = startShift(newShift(9));
+    expect(canLoadParcels(visit(carWithEverything, deliveries[0]!), places)).toBe(false);
   });
 
   it('finishes with the last delivery and stops the clock', () => {

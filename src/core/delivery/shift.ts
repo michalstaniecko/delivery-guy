@@ -64,10 +64,14 @@ export function stepShift(
   return isOver ? { ...served, phase: 'finished', service: undefined } : served;
 }
 
-/** Places worth driving to now: open addresses, or the depot once the car is empty. */
+/** Places the player is led to: always the depot, and open addresses while there are parcels to hand over. */
 export function currentTargets(shift: ShiftState, places: Places): readonly Place[] {
-  if (shift.parcelsOnBoard === 0) return parcelsInDepot(shift, places) > 0 ? [places.depot] : [];
-  return places.deliveries.filter(({ id }) => !shift.deliveredIds.includes(id));
+  return shift.phase === 'finished' ? [] : [places.depot, ...servableAddresses(shift, places)];
+}
+
+/** Whether stopping at the depot now would put more parcels in the car. */
+export function canLoadParcels(shift: ShiftState, places: Places): boolean {
+  return shift.parcelsOnBoard < shift.parcelCapacity && parcelsInDepot(shift, places) > 0;
 }
 
 export function parcelsInDepot(shift: ShiftState, { deliveries }: Places): number {
@@ -93,9 +97,13 @@ function serve(shift: ShiftState, car: ServedCar, places: Places, dt: number): S
 }
 
 function servablePlaces(shift: ShiftState, places: Places): readonly Place[] {
-  const canLoad = shift.parcelsOnBoard < shift.parcelCapacity && parcelsInDepot(shift, places) > 0;
-  const addresses = shift.parcelsOnBoard > 0 ? currentTargets(shift, places) : [];
-  return canLoad ? [places.depot, ...addresses] : addresses;
+  const addresses = servableAddresses(shift, places);
+  return canLoadParcels(shift, places) ? [places.depot, ...addresses] : addresses;
+}
+
+function servableAddresses(shift: ShiftState, { deliveries }: Places): readonly Place[] {
+  if (shift.parcelsOnBoard === 0) return [];
+  return deliveries.filter(({ id }) => !shift.deliveredIds.includes(id));
 }
 
 function loadParcels(shift: ShiftState, places: Places): ShiftState {
