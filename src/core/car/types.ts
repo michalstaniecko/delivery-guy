@@ -1,4 +1,5 @@
 import type { Vec2 } from '../iso';
+import type { ConvexPolygon } from '../polygon';
 
 /** Snapshot of a car on the ground plane. Units: world pixels, radians, seconds. */
 export interface CarState {
@@ -21,9 +22,12 @@ export interface CarInput {
   steerRight: boolean;
 }
 
-/** The ground the car drives on and the tiles it can bump into. */
+/** The ground the car drives on and what it can bump into. */
 export interface CollisionWorld {
+  /** Whether the whole tile is solid. */
   isSolidTile(col: number, row: number): boolean;
+  /** Solid areas smaller than a tile that may reach within `distance` of a point. */
+  obstaclesNear?(point: Vec2, distance: number): readonly ConvexPolygon[];
   /** Fastest the ground lets a car go, in world pixels per second; undefined means no limit. */
   speedLimitAt?(point: Vec2): number | undefined;
 }

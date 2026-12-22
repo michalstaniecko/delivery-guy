@@ -16,6 +16,17 @@ const tree = {
   anchor: { x: 0, y: 0 },
   outline: [],
 };
+const TRUNK_RADIUS = 5;
+const narrowTree = {
+  ...tree,
+  id: 'narrow-tree',
+  footprint: [
+    { x: -TRUNK_RADIUS, y: 0 },
+    { x: 0, y: -TRUNK_RADIUS },
+    { x: TRUNK_RADIUS, y: 0 },
+    { x: 0, y: TRUNK_RADIUS },
+  ],
+};
 const flowers = { ...tree, id: 'flowers', solid: false };
 
 const legend: MapLegend = {
@@ -24,6 +35,7 @@ const legend: MapLegend = {
   '~': { ground: water },
   T: { ground: grass, object: tree },
   f: { ground: grass, object: flowers },
+  t: { ground: grass, object: narrowTree },
 };
 
 const HALF_TILE_DIAGONAL = TILE_WIDTH / 2;
@@ -86,6 +98,33 @@ describe('solidity', () => {
     const corner = tileCenterToWorld({ col: 0, row: 0 });
     expect(map.isSolidAt(corner)).toBe(false);
     expect(map.isSolidAt({ x: corner.x, y: corner.y - HALF_TILE_DIAGONAL - 1 })).toBe(true);
+  });
+});
+
+describe('objects that fill only part of their tile', () => {
+  const map = parseCityMap(['...', '.t.', '..T'], legend);
+  const trunk = tileCenterToWorld({ col: 1, row: 1 });
+
+  it('are solid only within their footprint', () => {
+    expect(map.isSolidTile(1, 1)).toBe(false);
+    expect(map.isSolidAt(trunk)).toBe(true);
+    expect(map.isSolidAt({ x: trunk.x + TRUNK_RADIUS - 1, y: trunk.y })).toBe(true);
+    expect(map.isSolidAt({ x: trunk.x + TRUNK_RADIUS + 1, y: trunk.y })).toBe(false);
+  });
+
+  it('still keep places and spawns off their tile', () => {
+    expect(map.isClearTile(1, 1)).toBe(false);
+    expect(map.isClearTile(2, 2)).toBe(false);
+    expect(map.isClearTile(0, 0)).toBe(true);
+    expect(map.isClearTile(-1, 0)).toBe(false);
+  });
+
+  it('are listed as obstacles only near them, unlike full tiles', () => {
+    const beside = { x: trunk.x + 60, y: trunk.y };
+    expect(map.obstaclesNear(beside, 60)).toEqual([
+      narrowTree.footprint.map(({ x, y }) => ({ x: trunk.x + x, y: trunk.y + y })),
+    ]);
+    expect(map.obstaclesNear({ x: trunk.x + 300, y: trunk.y }, 60)).toEqual([]);
   });
 });
 
