@@ -60,6 +60,22 @@ test('a pause stops the clock and resumes the same shift', async ({ page }) => {
   expect(await shiftPhase(page)).toBe('ready');
 });
 
+test('a handbrake still held when a menu opens does not press its button', async ({ page }) => {
+  await startGame(page);
+  await driveOff(page);
+  await page.keyboard.down('Space');
+  await page.keyboard.press('Escape');
+  await expect(heading(page, 'Pauza')).toBeVisible();
+  // Pressing down a key that is already down repeats it, as holding it does.
+  await page.keyboard.down('Space');
+  await page.keyboard.up('Space');
+  await page.waitForTimeout(200);
+  await expect(heading(page, 'Pauza')).toBeVisible();
+
+  await page.keyboard.press('Space');
+  await expect(heading(page, 'Pauza')).toBeHidden();
+});
+
 test('options change the game at once and survive a reload', async ({ page }) => {
   await openStartScreen(page);
   await expect.poll(() => edgeWaypoints(page)).toBeGreaterThan(1);

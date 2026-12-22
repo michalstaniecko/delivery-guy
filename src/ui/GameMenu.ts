@@ -180,6 +180,8 @@ export class GameMenu {
   }
 
   private handleKey(event: KeyboardEvent): void {
+    // The handbrake may still be held when a menu opens, and must not press the focused button.
+    if (event.repeat && event.key === ' ' && this.isOpen) event.preventDefault();
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.key === 'Escape') this.show(stepBack(this.stack));
     else if (event.key === 'ArrowDown' && this.isOpen) this.moveFocus(event, 1);
