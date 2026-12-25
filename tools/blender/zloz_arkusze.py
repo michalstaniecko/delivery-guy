@@ -1,5 +1,5 @@
 """Sklada klatki z frames/nazwa w arkusz gry nazwa.webp (auto z cieniem) i nazwa.meta.json.
-Uzycie:  python zloz_arkusze.py --auto pickup|sport|van [--frames frames/nazwa] [--out ../../public/assets/vehicles] [--cols 16] [--size 256]
+Uzycie:  python zloz_arkusze.py --auto pickup|sport|van|... [--frames frames/nazwa] [--out ../../public/assets/vehicles] [--cols 16] [--size 256]
 Wymaga:  pip install pillow numpy
 Liczba kierunkow wynika z liczby klatek auto_*.png."""
 from PIL import Image
@@ -9,6 +9,7 @@ p = argparse.ArgumentParser()
 here = os.path.dirname(os.path.abspath(__file__))
 p.add_argument('--auto', default='pickup'); p.add_argument('--frames'); p.add_argument('--out', default=os.path.join(here, '../../public/assets/vehicles'))
 p.add_argument('--cols', type=int, default=16); p.add_argument('--size', type=int, default=256)
+p.add_argument('--ortho', type=float, default=6.0, help='kadr z renderu; dla ruchu ulicznego KADR z ruch_uliczny.py')
 a = p.parse_args()
 a.frames = a.frames or f'frames/{a.auto}'
 
@@ -38,7 +39,7 @@ for i in range(N):
 print('kierunkow:', N, 'arkusz:', sheet.size, 'najwieksza alfa przy krawedzi klatki:', edge)
 sheet.save(os.path.join(a.out, f'{a.auto}.webp'), quality=90, alpha_quality=100, method=6)
 
-ay = .5 + .8 * math.cos(math.radians(30)) / 6.0
+ay = .5 + .8 * math.cos(math.radians(30)) / a.ortho
 json.dump({"directions": N, "columns": a.cols, "frame_size": a.size,
  "order": f"0 = przod w prawo ekranu, dalej przeciwnie do wskazowek zegara co {360 / N:g} stopnia (w plaszczyznie podloza)",
  "camera": {"type": "ortho", "elevation_deg": 30, "projection": "2:1"},

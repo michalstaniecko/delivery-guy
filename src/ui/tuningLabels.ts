@@ -12,6 +12,7 @@ export const KNOB_LABELS: Record<KnobKey, string> = {
   leadSeconds: 'Kamera wyprzedza auto o',
   speedZoomOut: 'Oddalenie przy prędkości',
   serviceSeconds: 'Postój przy paczce',
+  trafficDensity: 'Gęstość ruchu ulicznego',
   maxForwardSpeed: 'Prędkość maksymalna',
   acceleration: 'Przyspieszenie',
   brakeDeceleration: 'Hamowanie',

@@ -1,0 +1,62 @@
+import type Phaser from 'phaser';
+import { SIMULATION } from '../../core/car/simulation';
+import { headingToFrame, worldToScreen } from '../../core/iso';
+import { carSilhouette, depthBeside, type Silhouette } from '../../core/occlusion';
+import { growRect, rectsOverlap, type ScreenRect } from '../../core/screenRect';
+import type { TrafficKindId } from '../../core/traffic/trafficKinds';
+import type { TrafficVehicle } from '../../core/traffic/trafficVehicle';
+import {
+  FRAME_PIXELS_PER_METRE,
+  groundPivot,
+  TRAFFIC_DIRECTIONS,
+  trafficTextureKey,
+} from './trafficSheets';
+
+/** More than half of the largest frame, so that no vehicle pops up at the edge of the window. */
+const VIEW_MARGIN = 128;
+const DISPLAY_SCALE = SIMULATION.pixelsPerMetre / FRAME_PIXELS_PER_METRE;
+
+/** Draws the traffic near the camera, with one sprite for each vehicle. */
+export class TrafficView {
+  private readonly sprites = new Map<number, Phaser.GameObjects.Sprite>();
+
+  constructor(private readonly scene: Phaser.Scene) {}
+
+  /** Call once per frame; `player` decides which vehicles are in front of the player's car. */
+  update(vehicles: readonly TrafficVehicle[], view: ScreenRect, player: Silhouette): void {
+    this.removeSpritesWithout(vehicles);
+    const shownArea = growRect(view, VIEW_MARGIN);
+    for (const vehicle of vehicles) {
+      const { id, kind, car } = vehicle;
+      const sprite = this.sprites.get(id) ?? this.addSprite(id, kind.id);
+      const screen = worldToScreen(car.position);
+      const isShown = rectsOverlap(shownArea, { ...screen, width: 0, height: 0 });
+      sprite.setVisible(isShown);
+      if (!isShown) continue;
+      sprite.setPosition(screen.x, screen.y);
+      sprite.setFrame(headingToFrame(car.heading, TRAFFIC_DIRECTIONS));
+      const depth = depthBeside(carSilhouette(car, kind.spec), player);
+      // Setting a depth makes Phaser sort the whole scene again, even when nothing changed.
+      if (sprite.depth !== depth) sprite.setDepth(depth);
+    }
+  }
+
+  private addSprite(id: number, kind: TrafficKindId): Phaser.GameObjects.Sprite {
+    const pivot = groundPivot(kind);
+    const sprite = this.scene.add
+      .sprite(0, 0, trafficTextureKey(kind), 0)
+      .setOrigin(pivot.x, pivot.y)
+      .setScale(DISPLAY_SCALE);
+    this.sprites.set(id, sprite);
+    return sprite;
+  }
+
+  private removeSpritesWithout(vehicles: readonly TrafficVehicle[]): void {
+    const ids = new Set(vehicles.map(({ id }) => id));
+    for (const [id, sprite] of this.sprites) {
+      if (ids.has(id)) continue;
+      sprite.destroy();
+      this.sprites.delete(id);
+    }
+  }
+}

@@ -1,5 +1,7 @@
-/** How one kind of car drives. Units: world pixels, radians, seconds; the car's mass is 1. */
+/** How one kind of car drives. Units: world pixels, radians, seconds. Forces are given per unit of mass. */
 export interface CarSpec {
+  /** In kilograms; decides who gives way in a crash between two cars. */
+  mass: number;
   length: number;
   width: number;
   /** Height of the body on screen, in pixels. */
@@ -41,6 +43,7 @@ export interface CarSpec {
 
 /** The off-roader: grass does not slow it, but it is not fast on the road. */
 export const PICKUP: CarSpec = {
+  mass: 2000,
   length: 72,
   width: 32,
   bodyHeight: 28,
@@ -69,6 +72,7 @@ export const PICKUP: CarSpec = {
 /** Fast, and quick to lose its tail in a bend or its speed on grass. */
 export const SPORT: CarSpec = {
   ...PICKUP,
+  mass: 1250,
   length: 66,
   width: 30,
   bodyHeight: 20,
@@ -88,6 +92,7 @@ export const SPORT: CarSpec = {
 /** Slow and heavy, but steady: its tail stays put even in a bend at top speed. */
 export const VAN: CarSpec = {
   ...PICKUP,
+  mass: 2900,
   length: 80,
   width: 34,
   bodyHeight: 36,

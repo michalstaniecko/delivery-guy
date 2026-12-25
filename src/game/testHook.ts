@@ -4,12 +4,17 @@ import type { Places } from '../core/delivery/places';
 import type { ShiftState } from '../core/delivery/shift';
 import type { Waypoint } from '../core/delivery/waypoints';
 import type { CityMap } from '../core/map/cityMap';
+import type { TrafficVehicle } from '../core/traffic/trafficVehicle';
 
 /** View and minimal control of the running game for Playwright tests (`window.__DG__`). */
 export interface TestHook {
   getCar(): CarState;
   /** Puts the car on a tile, parked or already moving, to skip the drive before the part under test. */
   placeCar(tile: TileCoord, heading: number, speed?: number): void;
+  /** Everyone else on the roads. */
+  getTraffic(): readonly TrafficVehicle[];
+  /** Overrides the density from the settings, from 0 to 1, until the page is reloaded. */
+  setTrafficDensity(density: number): void;
   /** Alpha of the building or tree on a tile, or undefined when there is none. */
   getTallObjectAlpha(tile: TileCoord): number | undefined;
   /** The delivery shift in progress, or undefined on a map without places. */
