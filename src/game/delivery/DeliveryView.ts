@@ -4,10 +4,19 @@ import type { Places } from '../../core/delivery/places';
 import { currentTargets, type ShiftState } from '../../core/delivery/shift';
 import type { Waypoint } from '../../core/delivery/waypoints';
 import type { Settings } from '../../core/settings/settings';
+import type { DrivingRecord } from '../../core/roadRules/drivingRecord';
+import { ConductHud } from './ConductHud';
 import { PlaceMarker, type MarkerStatus } from './PlaceMarker';
 import { ServiceBar } from './ServiceBar';
 import { ShiftHud } from './ShiftHud';
 import { TargetPointers } from './TargetPointers';
+
+export interface ShiftProgress {
+  shift: ShiftState;
+  drivingRecord: DrivingRecord;
+  /** Earned so far. */
+  points: number;
+}
 
 /** Everything the player sees of a delivery shift; draws a `ShiftState` and holds no rules. */
 export class DeliveryView {
@@ -15,6 +24,7 @@ export class DeliveryView {
   private readonly pointers: TargetPointers;
   private readonly serviceBar: ServiceBar;
   private readonly hud: ShiftHud;
+  private readonly conductHud: ConductHud;
 
   constructor(
     scene: Phaser.Scene,
@@ -26,18 +36,25 @@ export class DeliveryView {
     this.pointers = new TargetPointers(hudScene, scene.cameras.main, places);
     this.serviceBar = new ServiceBar(scene);
     this.hud = new ShiftHud(hudScene);
+    this.conductHud = new ConductHud(hudScene);
   }
 
   get waypoints(): readonly Waypoint[] {
     return this.pointers.waypoints;
   }
 
-  update(shift: ShiftState, car: CarState, settings: Settings, dt: number): void {
+  update(
+    { shift, drivingRecord, points }: ShiftProgress,
+    car: CarState,
+    settings: Settings,
+    dt: number,
+  ): void {
     const targets = currentTargets(shift, this.places);
     for (const marker of this.markers) marker.show(this.statusOf(marker.place.id, shift, targets));
     this.pointers.show(targets, car, settings, dt);
     this.serviceBar.show(shift.service, car);
-    this.hud.show(shift, this.places);
+    this.hud.show(shift, points, this.places);
+    this.conductHud.show(drivingRecord);
   }
 
   private statusOf(

@@ -16,12 +16,12 @@ describe('parseBestResult', () => {
 
 describe('isNewBest', () => {
   it.each([
-    ['the first delivery ever', 100, undefined, true],
-    ['nothing delivered', 0, undefined, false],
-    ['more points', 700, 600, true],
-    ['the same points', 600, 600, false],
-  ])('%s', (_name, points, best, expected) => {
+    ['the first delivery ever', 1, 100, undefined, true],
+    ['nothing delivered, but driven well', 0, 90, undefined, false],
+    ['more points', 6, 700, 600, true],
+    ['the same points', 6, 600, 600, false],
+  ])('%s', (_name, delivered, points, best, expected) => {
     const record = best === undefined ? undefined : { points: best, stars: 1 as const };
-    expect(isNewBest({ points, stars: 1 }, record)).toBe(expected);
+    expect(isNewBest({ points, delivered }, record)).toBe(expected);
   });
 });

@@ -181,3 +181,38 @@ describe('a driver in traffic', () => {
     expect(groundSpeed(state.vehicles[0]!.car)).toBeLessThan(8);
   });
 });
+
+describe('blame for a crash', () => {
+  const blamesPlayer = (traffic: Traffic, player: CrashCar) =>
+    stepTraffic(traffic, player, FRAME, seededRandom(1), anywhere).hasPlayerCausedCrash;
+
+  it('falls on a player who drives into someone', () => {
+    const start = withSingle('sedan');
+    expect(blamesPlayer(start, intoFlankOf(start.vehicles[0]!, 450))).toBe(true);
+  });
+
+  it('is not given for a soft touch', () => {
+    const start = withSingle('sedan');
+    expect(blamesPlayer(start, intoFlankOf(start.vehicles[0]!, 20))).toBe(false);
+  });
+
+  it.each([0, 200])('spares a player at speed %i whose flank is hit by another', (speed) => {
+    const start = withSingle('sedan');
+    const vehicle = start.vehicles[0]!;
+    const { position, heading } = vehicle.car;
+    const ahead = headingToVector(heading);
+    const gap = (vehicle.kind.spec.length + VAN.width) / 2 - 3;
+    const inTheWay = { x: position.x + ahead.x * gap, y: position.y + ahead.y * gap };
+    const player = { car: { ...createCar(inTheWay, heading + Math.PI / 2), speed }, spec: VAN };
+    const sliding = { ...vehicle, mode: { type: 'knocked' as const, restedSeconds: 0 } };
+    const hit = stepTraffic(
+      { ...start, vehicles: [sliding] },
+      player,
+      FRAME,
+      seededRandom(1),
+      anywhere,
+    );
+    expect(groundSpeed(hit.playerCar)).toBeGreaterThan(speed);
+    expect(hit.hasPlayerCausedCrash).toBe(false);
+  });
+});

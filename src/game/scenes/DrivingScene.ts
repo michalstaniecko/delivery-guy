@@ -5,12 +5,17 @@ import type { CarInput, CarState } from '../../core/car/types';
 import type { Vehicle, VehicleId } from '../../core/car/vehicles';
 import { STILL_CAMERA, stepCameraMotion } from '../../core/camera/cameraMotion';
 import { isNewBest, type BestResult } from '../../core/delivery/bestResult';
-import { scoreShift } from '../../core/delivery/score';
+import { scoreShift, type ShiftResult } from '../../core/delivery/score';
 import { createShift, startShift, stepShift, type ShiftState } from '../../core/delivery/shift';
 import { tileCenterToWorld, worldToScreen, type Vec2 } from '../../core/iso';
 import type { Delivery, Level } from '../../core/map/level';
 import { carSilhouette } from '../../core/occlusion';
 import { growRect, rectsOverlap } from '../../core/screenRect';
+import {
+  CLEAN_RECORD,
+  stepDrivingRecord,
+  type DrivingRecord,
+} from '../../core/roadRules/drivingRecord';
 import { CAMERA_ZOOM, type Settings } from '../../core/settings/settings';
 import { isTuned, tunedGame, tunedVehicle, type Tuning } from '../../core/tuning/tuning';
 import { createTraffic, stepTraffic, withDensity, type Traffic } from '../../core/traffic/traffic';
@@ -61,6 +66,7 @@ export class DrivingScene extends Phaser.Scene {
   private car!: CarState;
   /** Undefined on a map without places, where there is nothing to deliver. */
   private shift: ShiftState | undefined;
+  private drivingRecord: DrivingRecord = CLEAN_RECORD;
   private deliveryView: DeliveryView | undefined;
   private view!: CityMapView;
   private vehicleSprite!: VehicleSprite;
@@ -150,6 +156,7 @@ export class DrivingScene extends Phaser.Scene {
       getTallObjectAlpha: ({ col, row }) =>
         this.view.tallObjects.find(({ tile }) => tile.col === col && tile.row === row)?.image.alpha,
       getShift: () => this.shift,
+      getDrivingRecord: () => this.drivingRecord,
       getWaypoints: () => this.deliveryView?.waypoints ?? [],
       getZoom: () => this.cameras.main.zoom,
       places: delivery?.places,
@@ -243,6 +250,7 @@ export class DrivingScene extends Phaser.Scene {
     this.car = createCar(tileCenterToWorld(spawn.tile), spawn.heading);
     this.shift =
       delivery && createShift(delivery.places, delivery.goals, this.vehicle.parcelCapacity);
+    this.drivingRecord = CLEAN_RECORD;
     this.traffic = { ...this.traffic, vehicles: [] };
     this.fillRoads();
   }
@@ -285,7 +293,7 @@ export class DrivingScene extends Phaser.Scene {
     // Slow frames are cut short for the car, so the shift clock must run at the same pace.
     const dt = Math.min(deltaMs / 1000, SIMULATION.maxFrameDt);
     if (!this.menu.freezesGame) this.drive(dt);
-    if (this.shift) this.deliveryView?.update(this.shift, this.car, this.settings, dt);
+    this.showDelivery(dt);
     this.frameCar();
     this.vehicleSprite.show(this.vehicle.id, this.car);
     const { worldView } = this.cameras.main;
@@ -295,10 +303,19 @@ export class DrivingScene extends Phaser.Scene {
     this.hud.showSpeed(this.car.speed);
   }
 
+  private showDelivery(dt: number): void {
+    const { delivery } = this.level;
+    if (!this.shift || !delivery) return;
+    const { points } = this.score(this.shift, delivery);
+    const progress = { shift: this.shift, drivingRecord: this.drivingRecord, points };
+    this.deliveryView?.update(progress, this.car, this.settings, dt);
+  }
+
   private drive(dt: number): void {
     const input = this.shift?.phase === 'finished' ? HANDS_OFF : this.readInput();
     this.car = stepCar(this.car, this.vehicle.spec, input, dt, this.level.map);
-    this.moveTraffic(dt);
+    const hasCausedCrash = this.moveTraffic(dt);
+    this.recordDriving(hasCausedCrash, dt);
     this.updateShift(input, dt);
     const { worldView } = this.cameras.main;
     this.cameraMotion = stepCameraMotion(
@@ -310,15 +327,29 @@ export class DrivingScene extends Phaser.Scene {
     );
   }
 
-  private moveTraffic(dt: number): void {
+  /** Returns whether the player has driven into someone. */
+  private moveTraffic(dt: number): boolean {
     const { worldView } = this.cameras.main;
     const shownArea = growRect(worldView, OUT_OF_SIGHT_MARGIN);
     const isInSight = (point: Vec2) =>
       rectsOverlap(shownArea, { ...worldToScreen(point), width: 0, height: 0 });
     const player = { car: this.car, spec: this.vehicle.spec };
-    const { traffic, playerCar } = stepTraffic(this.traffic, player, dt, Math.random, isInSight);
-    this.traffic = traffic;
-    this.car = playerCar;
+    const step = stepTraffic(this.traffic, player, dt, Math.random, isInSight);
+    this.traffic = step.traffic;
+    this.car = step.playerCar;
+    return step.hasPlayerCausedCrash;
+  }
+
+  private recordDriving(hasCausedCrash: boolean, dt: number): void {
+    if (this.shift?.phase !== 'driving') return;
+    const layout = { map: this.level.map, network: this.traffic.network };
+    this.drivingRecord = stepDrivingRecord(
+      this.drivingRecord,
+      this.car,
+      hasCausedCrash,
+      layout,
+      dt,
+    );
   }
 
   private updateShift(input: CarInput, dt: number): void {
@@ -335,14 +366,18 @@ export class DrivingScene extends Phaser.Scene {
     if (this.shift.phase === 'finished') this.showResult(this.shift, delivery);
   }
 
-  private showResult(shift: ShiftState, { places, goals }: Delivery): void {
-    const result = scoreShift(shift, places.deliveries.length, goals);
+  private score(shift: ShiftState, { places, goals }: Delivery): ShiftResult {
+    return scoreShift(shift, this.drivingRecord, places.deliveries.length, goals);
+  }
+
+  private showResult(shift: ShiftState, delivery: Delivery): void {
+    const result = this.score(shift, delivery);
     const isRecord = !this.isTestDrive && isNewBest(result, this.best);
     if (isRecord) {
       this.best = result;
       saveBestResult(this.mapName, this.vehicle.id, result);
     }
-    this.menu.showResult({ result, isNewBest: isRecord, goals }, this.best);
+    this.menu.showResult({ result, isNewBest: isRecord, goals: delivery.goals }, this.best);
   }
 
   private readInput(): CarInput {

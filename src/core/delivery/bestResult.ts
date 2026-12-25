@@ -11,7 +11,10 @@ export function parseBestResult(saved: unknown): BestResult | undefined {
   return isValid ? { points: points as number, stars } : undefined;
 }
 
-/** A shift without a single delivery sets no record. */
-export function isNewBest({ points }: BestResult, best: BestResult | undefined): boolean {
-  return points > (best?.points ?? 0);
+/** A shift without a single delivery sets no record, however well the player drove. */
+export function isNewBest(
+  { points, delivered }: Pick<ShiftResult, 'points' | 'delivered'>,
+  best: BestResult | undefined,
+): boolean {
+  return delivered > 0 && points > (best?.points ?? 0);
 }
