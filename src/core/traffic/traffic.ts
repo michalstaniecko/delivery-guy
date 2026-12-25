@@ -73,11 +73,11 @@ export function stepTraffic(
   if (traffic.vehicles.length === 0) return { traffic, playerCar: player.car };
   const moved = moveVehicles(traffic, player, dt, random);
   const crashed = resolveCrashes(moved, player, traffic.map);
-  const isFarFromPlayer = (point: Vec2) => !isInSight(point);
+  const isOutOfSight = (point: Vec2) => !isInSight(point);
   const vehicles = crashed.vehicles.map((vehicle) => {
     if (!isLost(vehicle) || isInSight(vehicle.car.position)) return vehicle;
     const { id, kind } = vehicle;
-    return spawn(id, kind, traffic, crashed.vehicles, random, isFarFromPlayer) ?? vehicle;
+    return spawn(id, kind, traffic, crashed.vehicles, random, isOutOfSight) ?? vehicle;
   });
   return { traffic: { ...traffic, vehicles }, playerCar: crashed.playerCar };
 }
