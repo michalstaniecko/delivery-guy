@@ -1,0 +1,19 @@
+{
+ "directions": 64,
+ "columns": 8,
+ "frame_size": 160,
+ "order": "0 = przod w prawo ekranu, dalej przeciwnie do wskazowek zegara co 5.625 stopnia (w plaszczyznie podloza)",
+ "camera": {
+  "type": "ortho",
+  "elevation_deg": 30,
+  "projection": "2:1"
+ },
+ "pivot_normalized": [
+  0.5,
+  0.5924
+ ],
+ "pivot_px": [
+  80,
+  95
+ ]
+}
