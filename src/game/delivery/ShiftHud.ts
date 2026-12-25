@@ -11,10 +11,11 @@ const OBJECTIVE_BACKGROUND = 'rgba(29, 42, 31, 0.85)';
 const LAST_SECONDS = 30;
 const LAST_SECONDS_COLOUR = '#ff8f7a';
 
-/** Clock, parcels on board and deliveries in the upper right corner, and what to do next. */
+/** Clock, points, parcels on board and deliveries in the upper right corner, and what to do next. */
 export class ShiftHud {
   private readonly clock: Phaser.GameObjects.Text;
   private readonly deliveries: Phaser.GameObjects.Text;
+  private readonly points: Phaser.GameObjects.Text;
   private readonly objective: Phaser.GameObjects.Text;
   private readonly parcels: Phaser.GameObjects.Graphics;
 
@@ -27,11 +28,12 @@ export class ShiftHud {
         .setDepth(HUD_DEPTH);
     this.clock = text(40, 1, 0);
     this.deliveries = text(18, 1, 0);
+    this.points = text(18, 1, 0);
     this.objective = text(20, 0.5, 1).setBackgroundColor(OBJECTIVE_BACKGROUND).setPadding(16, 8);
     this.parcels = scene.add.graphics().setScrollFactor(0).setDepth(HUD_DEPTH);
   }
 
-  show(shift: ShiftState, places: Places): void {
+  show(shift: ShiftState, points: number, places: Places): void {
     const { width, height } = this.scene.scale;
     const right = width - HUD_MARGIN;
     this.clock
@@ -45,6 +47,7 @@ export class ShiftHud {
       .setPosition(right, HUD_MARGIN + 44)
       .setText(`Dostawy: ${shift.deliveredIds.length} z ${places.deliveries.length}`);
     this.drawParcels(shift, right, HUD_MARGIN + 74);
+    this.points.setPosition(right, HUD_MARGIN + 104).setText(`Punkty: ${points}`);
     this.objective
       .setPosition(width / 2, height - HUD_MARGIN)
       .setVisible(shift.phase !== 'finished')

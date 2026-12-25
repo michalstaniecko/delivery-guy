@@ -17,6 +17,8 @@ Wybierz mapę i auto, a potem rozwieź wszystkie paczki przed końcem zmiany: za
 
 Parametry aut są w `src/core/car/carSpec.ts`, a ładowność w `src/core/car/vehicles.ts`. Auta i mapy są strojone razem: po zmianie jednego sprawdź czasy pozostałych.
 
+Punkty są za dostawy (100 za paczkę), za czas (5 za sekundę zapasu po komplecie) i za jazdę ulicą zgodnie z kierunkiem pasa (1 za 10 m). Kary: 20 za każde 2 s jazdy pod prąd, 10 za każde 2 s jazdy po chodniku, 25 za wjechanie w inny pojazd. Stawki są w `src/core/delivery/score.ts`, a zasady ruchu w `src/core/roadRules/`. Dozwolone kierunki pochodzą z sieci pasów (`src/core/traffic/laneNetwork.ts`), więc drogi jednokierunkowe i wielopasmowe wymagają zmiany tylko tam.
+
 Po mieście jeździ też ruch uliczny: dziesięć rodzajów pojazdów, od małych osobowych po wywrotkę i koparkę. Trzymają się prawej strony, przepuszczają się na skrzyżowaniach i hamują przed przeszkodą. Uderzone odlatują tym dalej, im są lżejsze (od 0,95 do 18 t), a gdy się zatrzymają, wracają na swój pas. Ich wymiary, masy i prędkości są w `src/core/traffic/trafficKinds.ts`, a modele w `tools/blender/ruch_uliczny.py`.
 
 Sterowanie: **↑** gaz, **↓** hamulec / wsteczny, **← →** skręt, **spacja** hamulec ręczny (zarzuca tyłem w zakręcie), **R** od nowa, **Esc** pauza i menu. Zasady są też w grze, na ekranie „Jak grać”.

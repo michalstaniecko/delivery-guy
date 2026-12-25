@@ -1,9 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { parcelsForFirstStar, scoreShift } from './score';
+import { speedToKmh } from '../car/carPhysics';
+import { VEHICLE_IDS, VEHICLES } from '../car/vehicles';
+import { CLEAN_RECORD } from '../roadRules/drivingRecord';
+import { parcelsForFirstStar, SCORE_RULES, scoreShift } from './score';
 
 const GOALS = { durationSeconds: 180, threeStarSeconds: 105 };
-const score = (delivered: number, secondsLeft: number) =>
-  scoreShift({ deliveredIds: 'ABCDEF'.slice(0, delivered).split(''), secondsLeft }, 6, GOALS);
+const score = (delivered: number, secondsLeft: number, record = CLEAN_RECORD) =>
+  scoreShift(
+    { deliveredIds: 'ABCDEF'.slice(0, delivered).split(''), secondsLeft },
+    record,
+    6,
+    GOALS,
+  );
 
 describe('scoreShift', () => {
   it.each([
@@ -17,6 +25,30 @@ describe('scoreShift', () => {
     [6, 90, 1050, 3],
   ])('%i parcels with %f s left give %i points and %i stars', (parcels, left, points, stars) => {
     expect(score(parcels, left)).toMatchObject({ points, stars });
+  });
+
+  it('adds points for driving in lane and takes them away for offences', () => {
+    const offences = { wrongWay: 2, onSidewalk: 1, collision: 1 };
+    const { points, breakdown } = score(6, 60, { ...CLEAN_RECORD, metresInLane: 849, offences });
+    expect(breakdown).toEqual({
+      parcels: 600,
+      time: 300,
+      driving: 84,
+      penalties: { wrongWay: 40, onSidewalk: 10, collision: 25 },
+    });
+    expect(points).toBe(600 + 300 + 84 - 75);
+  });
+
+  it('never goes below zero', () => {
+    const offences = { wrongWay: 9, onSidewalk: 0, collision: 9 };
+    expect(score(0, 0, { ...CLEAN_RECORD, offences }).points).toBe(0);
+  });
+
+  it.each(VEHICLE_IDS)('pays a %s less for a second of driving than for a second saved', (id) => {
+    const metresPerSecond = speedToKmh(VEHICLES[id].spec.maxForwardSpeed) / 3.6;
+    expect(metresPerSecond / SCORE_RULES.metresInLanePerPoint).toBeLessThan(
+      SCORE_RULES.pointsPerSecondLeft,
+    );
   });
 });
 

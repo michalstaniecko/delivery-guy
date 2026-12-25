@@ -34,6 +34,8 @@ export interface Crash {
   cars: [CarState, CarState];
   /** How fast the cars were closing in on each other where they met. */
   impactSpeed: number;
+  /** The part of `impactSpeed` that the first car brought in; negative if it was moving away. */
+  approachSpeed: number;
 }
 
 interface Party {
@@ -60,9 +62,10 @@ export function crash(a: CrashCar, b: CrashCar, world: CollisionWorld): Crash | 
   const partyA = { body: toBody(a.car, a.spec), spec: a.spec };
   const partyB = { body: toBody(b.car, b.spec), spec: b.spec };
   const impactSpeed = Math.max(0, closingSpeed(partyA, partyB, point, normal));
+  const approachSpeed = dot(velocityAt(partyA.body, point), normal);
   const [bouncedA, bouncedB] = exchangeImpulse(partyA, partyB, point, normal, impactSpeed);
   const [clearA, clearB] = moveApart(bouncedA, bouncedB, scale(normal, depth + CLEARANCE), world);
-  return { cars: [toCarState(clearA.body), toCarState(clearB.body)], impactSpeed };
+  return { cars: [toCarState(clearA.body), toCarState(clearB.body)], impactSpeed, approachSpeed };
 }
 
 const reachOf = ({ length, width }: CarSpec) => Math.hypot(length, width);

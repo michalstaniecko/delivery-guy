@@ -1,4 +1,4 @@
-import { crash, type CrashCar } from '../car/crash';
+import { crash, type Crash, type CrashCar } from '../car/crash';
 import type { CarState } from '../car/types';
 import { TILE_SIDE, tileCenterToWorld, type Vec2 } from '../iso';
 import type { CityMap } from '../map/cityMap';
@@ -34,6 +34,8 @@ export interface TrafficStep {
   traffic: Traffic;
   /** The player's car after any crash with the traffic. */
   playerCar: CarState;
+  /** Whether the player drove into someone, rather than the other way round. */
+  hasPlayerCausedCrash: boolean;
 }
 
 export function createTraffic(map: CityMap): Traffic {
@@ -70,7 +72,8 @@ export function stepTraffic(
   random: Random,
   isInSight: (point: Vec2) => boolean,
 ): TrafficStep {
-  if (traffic.vehicles.length === 0) return { traffic, playerCar: player.car };
+  if (traffic.vehicles.length === 0)
+    return { traffic, playerCar: player.car, hasPlayerCausedCrash: false };
   const moved = moveVehicles(traffic, player, dt, random);
   const crashed = resolveCrashes(moved, player, traffic.map);
   const isOutOfSight = (point: Vec2) => !isInSight(point);
@@ -79,7 +82,8 @@ export function stepTraffic(
     const { id, kind } = vehicle;
     return spawn(id, kind, traffic, crashed.vehicles, random, isOutOfSight) ?? vehicle;
   });
-  return { traffic: { ...traffic, vehicles }, playerCar: crashed.playerCar };
+  const { playerCar, hasPlayerCausedCrash } = crashed;
+  return { traffic: { ...traffic, vehicles }, playerCar, hasPlayerCausedCrash };
 }
 
 function moveVehicles(
@@ -130,7 +134,7 @@ function resolveCrashes(
   moved: readonly TrafficVehicle[],
   player: CrashCar,
   map: CityMap,
-): { vehicles: TrafficVehicle[]; playerCar: CarState } {
+): Omit<TrafficStep, 'traffic'> & { vehicles: TrafficVehicle[] } {
   const vehicles = [...moved];
   for (let i = 0; i < vehicles.length; i++) {
     for (let j = i + 1; j < vehicles.length; j++) {
@@ -138,14 +142,20 @@ function resolveCrashes(
     }
   }
   let playerCar = player.car;
+  let hasPlayerCausedCrash = false;
   // Last, so that nothing the player sees overlaps their car.
   for (const [i, vehicle] of vehicles.entries()) {
     const crashed = crash({ ...player, car: playerCar }, toCrashCar(vehicle), map);
     if (!crashed) continue;
     playerCar = crashed.cars[0];
+    hasPlayerCausedCrash ||= isCausedByFirst(crashed);
     vehicles[i] = knock(vehicle, crashed.cars[1]);
   }
-  return { vehicles, playerCar };
+  return { vehicles, playerCar, hasPlayerCausedCrash };
+}
+
+function isCausedByFirst({ impactSpeed, approachSpeed }: Crash): boolean {
+  return impactSpeed > TRAFFIC_RULES.harmlessImpactSpeed && approachSpeed >= impactSpeed / 2;
 }
 
 function crashVehicles(

@@ -1,8 +1,10 @@
 import type { BestResult } from '../core/delivery/bestResult';
 import { formatClock } from '../core/delivery/clock';
-import { parcelsForFirstStar, type ShiftResult } from '../core/delivery/score';
+import { parcelsForFirstStar, type ScoreBreakdown, type ShiftResult } from '../core/delivery/score';
 import type { ShiftGoals } from '../core/delivery/shift';
+import { OFFENCES } from '../core/roadRules/drivingRecord';
 import { actionList, button, el, field, stars } from './dom';
+import { OFFENCE_LABELS } from './offenceLabels';
 import { parcels } from './plural';
 
 export interface MenuActions {
@@ -38,7 +40,7 @@ export function resultScreen(
   { result, isNewBest, goals }: FinishedShift,
   best: BestResult | undefined,
 ): HTMLElement[] {
-  const { delivered, total, secondsUsed, points, stars: earned } = result;
+  const { delivered, total, secondsUsed, points, breakdown, stars: earned } = result;
   return [
     el('h2', {}, delivered === total ? 'Wszystko dowiezione!' : 'Koniec czasu'),
     stars(earned),
@@ -50,12 +52,27 @@ export function resultScreen(
       field('Punkty', String(points)),
       field('Rekord', isNewBest ? 'Nowy!' : String(best?.points ?? 0)),
     ),
+    scoreBreakdown(breakdown),
     el('p', {}, nextGoal(result, goals)),
     actionList(
       button('Jeszcze raz (R)', actions.restart, 'primary'),
       button('Zmień auto lub mapę', actions.quitToStart),
     ),
   ];
+}
+
+function scoreBreakdown({ parcels, time, driving, penalties }: ScoreBreakdown): HTMLElement {
+  const row = (name: string, points: string) => [el('dt', {}, name), el('dd', {}, points)];
+  return el(
+    'dl',
+    { class: 'breakdown', 'aria-label': 'Skąd te punkty' },
+    ...row('Dostawy', `+${parcels}`),
+    ...row('Zapas czasu', `+${time}`),
+    ...row('Jazda swoim pasem', `+${driving}`),
+    ...OFFENCES.filter((offence) => penalties[offence] > 0).flatMap((offence) =>
+      row(OFFENCE_LABELS[offence].name, `−${penalties[offence]}`),
+    ),
+  );
 }
 
 function nextGoal({ stars: earned, total }: ShiftResult, goals: ShiftGoals): string {

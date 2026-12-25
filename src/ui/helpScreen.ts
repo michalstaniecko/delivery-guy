@@ -1,6 +1,7 @@
 import { formatClock } from '../core/delivery/clock';
 import { VEHICLES, type VehicleId } from '../core/car/vehicles';
 import { parcelsForFirstStar, SCORE_RULES } from '../core/delivery/score';
+import { ROAD_RULES } from '../core/roadRules/drivingRecord';
 import type { Delivery } from '../core/map/level';
 import { button, el, stars } from './dom';
 import { parcels } from './plural';
@@ -91,7 +92,8 @@ function legend(): HTMLElement {
 }
 
 function scoring({ places, goals }: Delivery): HTMLElement {
-  const { pointsPerParcel, pointsPerSecondLeft } = SCORE_RULES;
+  const { pointsPerParcel, pointsPerSecondLeft, metresInLanePerPoint, penalties } = SCORE_RULES;
+  const { secondsPerOffence } = ROAD_RULES;
   return el(
     'dl',
     { class: 'pairs' },
@@ -100,6 +102,13 @@ function scoring({ places, goals }: Delivery): HTMLElement {
       [String(pointsPerSecondLeft)],
       'punktów za każdą sekundę zapasu, jeśli dowieziesz komplet',
     ),
+    ...pair(['1'], `punkt za każde ${metresInLanePerPoint} m jazdy ulicą swoim pasem`),
+    ...pair([`−${penalties.wrongWay}`], `za każde ${secondsPerOffence} sekundy jazdy pod prąd`),
+    ...pair(
+      [`−${penalties.onSidewalk}`],
+      `za każde ${secondsPerOffence} sekundy jazdy po chodniku`,
+    ),
+    ...pair([`−${penalties.collision}`], 'za wjechanie w inny pojazd'),
     ...pair([stars(1)], parcels(parcelsForFirstStar(places.deliveries.length))),
     ...pair([stars(2)], 'wszystkie paczki'),
     ...pair([stars(3)], `wszystkie paczki w ${formatClock(goals.threeStarSeconds)}`),
@@ -110,7 +119,8 @@ function tips(): HTMLElement {
   return el(
     'ul',
     {},
-    el('li', {}, 'Chodnik i trawa też są przejezdne. Na trawie nie zwalnia tylko auto terenowe.'),
+    el('li', {}, 'Trzymaj się prawej strony. Na wyprzedzanie masz chwilę bez kary.'),
+    el('li', {}, 'Trawą wolno jechać na skróty, ale nie zwalnia na niej tylko auto terenowe.'),
     el('li', {}, 'Zaplanuj kursy tak, żeby każdy obejmował adresy po jednej stronie miasta.'),
     el('li', {}, 'Zwolnij przed zakrętem. Przy dużej prędkości auto wpada w poślizg.'),
     el('li', {}, 'W ciasnym zakręcie skręć i pociągnij ręczny, a auto zarzuci tyłem.'),
