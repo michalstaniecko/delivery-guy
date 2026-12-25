@@ -55,6 +55,9 @@ async function waitFrames(page: Page, count: number): Promise<void> {
 
 const gpuCounts = (page: Page) => page.evaluate(() => ({ ...window.__GPU__ }));
 
+// CI draws without a GPU, where these tests take from 15 to over 30 seconds.
+test.describe.configure({ timeout: 90_000 });
+
 test.beforeEach(async ({ page }) => {
   await countGpuWork(page);
   await startGame(page, '/', { hasTraffic: true });

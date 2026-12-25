@@ -1,11 +1,13 @@
 """Pojazdy ruchu ulicznego, kazdy to jedna funkcja nizej. Opcje renderu: scena.py.
-Uzycie:  blender -b -P ruch_uliczny.py -- --auto sedan --dirs 64 --size 256 --gpu
+Uzycie:  blender -b -P ruch_uliczny.py -- --auto sedan --size 256 --gpu
+Liczba kierunkow to KIERUNKI, zawsze zgodna z TRAFFIC_DIRECTIONS w src/game/traffic/trafficSheets.ts.
 Kadr (--ortho) bierze sie z KADR i musi zgadzac sie z frameMetres w src/game/traffic/trafficSheets.ts."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 KADR = {'hatchback':6,'sedan':6,'estate':6,'suv':6,'offroader':6,'courier':7.5,'truck':9,'tipper':9,'excavator':9,'loader':9}
+KIERUNKI = 64
 AUTO = sys.argv[sys.argv.index('--auto')+1]
-sys.argv += ['--ortho', str(KADR[AUTO])]
+sys.argv += ['--ortho', str(KADR[AUTO]), '--dirs', str(KIERUNKI)]
 from scena import *
 
 ZOLTY=mat('maszyna','F0B323',.45); STAL=mat('stal','8D949B',.45,.3); PIACH=mat('piach','C9A66B',.95); CHROM=mat('chrom','D5DADF',.25,.5)
