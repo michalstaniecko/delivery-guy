@@ -1,16 +1,17 @@
 """Wspolna scena sprite'ow aut: materialy, bryly, kamera, swiatlo i render w N kierunkach.
-Modele aut (pickup_sprites.py, sport_sprites.py, van_sprites.py) buduja nadwozie i wolaja renderuj(nazwa).
-Opcje:  [--dirs 128] [--size 512] [--samples 48] [--gpu] [--only 0,2,5] [--out frames/nazwa]
+Modele aut (pickup_sprites.py, sport_sprites.py, van_sprites.py, ruch_uliczny.py) buduja nadwozie i wolaja renderuj(nazwa).
+Opcje:  [--dirs 128] [--size 512] [--samples 48] [--gpu] [--only 0,2,5] [--obciazenie .4] [--out frames/nazwa]
 Wymaga:  pip install bpy   (albo: blender -b -P pickup_sprites.py -- --dirs 128 --gpu)
 Kierunek 00 = przod w prawo ekranu, kolejne przeciwnie do ruchu wskazowek zegara."""
-import bpy, bmesh, math, sys, os, argparse
+import bpy, bmesh, math, sys, os, argparse, time
 from mathutils import Vector
 av = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else sys.argv[1:]
 p = argparse.ArgumentParser()
 p.add_argument('--dirs', type=int, default=128); p.add_argument('--size', type=int, default=512)
 p.add_argument('--samples', type=int, default=48); p.add_argument('--only', default='')
 p.add_argument('--out', default=''); p.add_argument('--elev', type=float, default=30)
-p.add_argument('--ortho', type=float, default=6.0)
+p.add_argument('--ortho', type=float, default=6.0, help='szerokosc kadru w metrach'); p.add_argument('--auto', default='')
+p.add_argument('--obciazenie', type=float, default=1, help='czesc czasu, w ktorej render zajmuje komputer; .4 zostawia miejsce na inna prace')
 p.add_argument('--gpu', action='store_true', help='render na GPU (Metal/OptiX/CUDA/HIP/oneAPI)')
 a = p.parse_args(av)
 
@@ -103,9 +104,11 @@ def renderuj(nazwa):
     out=os.path.abspath(a.out or os.path.join('frames',nazwa)); os.makedirs(out,exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.dirname(out),nazwa+'.blend'))
     parts=[o for o in root.children]
+    if a.obciazenie < 1: S.render.threads_mode='FIXED'; S.render.threads=2
     for i in ([int(x) for x in a.only.split(',')] if a.only else range(a.dirs)):
         root.rotation_euler=(0,0,2*math.pi*i/a.dirs)
         for kind in ('auto','cien'):
             ground.hide_render = kind=='auto'
             for o in parts: o.visible_camera = kind=='auto'
-            S.render.filepath=f'{out}/{kind}_{i:03d}.png'; bpy.ops.render.render(write_still=True)
+            S.render.filepath=f'{out}/{kind}_{i:03d}.png'; start=time.time(); bpy.ops.render.render(write_still=True)
+            if a.obciazenie < 1: time.sleep((time.time()-start)*(1/a.obciazenie-1))

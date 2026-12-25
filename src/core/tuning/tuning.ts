@@ -4,12 +4,15 @@ import { SIMULATION } from '../car/simulation';
 import { VEHICLE_IDS, VEHICLES, type Vehicle, type VehicleId } from '../car/vehicles';
 import { DRIVING_CAMERA, type CameraFeel } from '../camera/cameraMotion';
 import { SHIFT_RULES } from '../delivery/shift';
+import { TRAFFIC_RULES } from '../traffic/traffic';
 
 /** Values of the game itself, the same in every car. */
 export interface GameTuning extends CameraFeel {
-  /** How many times faster every car drives the same lines, see `withPace`. */
+  /** How many times faster every car of the player drives the same lines, see `withPace`. */
   pace: number;
   serviceSeconds: number;
+  /** From 0 for empty roads to 1 for as many vehicles as the roads take. */
+  trafficDensity: number;
 }
 
 type CarTuning = Pick<
@@ -58,6 +61,7 @@ export const DEFAULT_GAME_TUNING: GameTuning = {
   pace: 1,
   ...DRIVING_CAMERA,
   serviceSeconds: SHIFT_RULES.serviceSeconds,
+  trafficDensity: TRAFFIC_RULES.defaultDensity,
 };
 
 const KMH = { unit: 'km/h', unitSize: kmhToSpeed(1) };
@@ -73,6 +77,7 @@ const GAME_KNOBS: readonly Knob<keyof GameTuning>[] = [
   { key: 'leadSeconds', ...SECONDS, min: 0, max: 1, step: 0.05 },
   { key: 'speedZoomOut', ...PERCENT, min: 0, max: 40, step: 1 },
   { key: 'serviceSeconds', ...SECONDS, min: 0.1, max: 3, step: 0.1 },
+  { key: 'trafficDensity', ...PERCENT, min: 0, max: 100, step: 5 },
 ];
 
 const CAR_KNOBS: readonly Knob<keyof CarTuning>[] = [

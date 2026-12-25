@@ -57,7 +57,7 @@ const gpuCounts = (page: Page) => page.evaluate(() => ({ ...window.__GPU__ }));
 
 test.beforeEach(async ({ page }) => {
   await countGpuWork(page);
-  await startGame(page);
+  await startGame(page, '/', { hasTraffic: true });
   await waitFrames(page, 10);
 });
 

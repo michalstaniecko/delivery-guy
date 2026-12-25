@@ -7,11 +7,13 @@ import { STILL_CAMERA, stepCameraMotion } from '../../core/camera/cameraMotion';
 import { isNewBest, type BestResult } from '../../core/delivery/bestResult';
 import { scoreShift } from '../../core/delivery/score';
 import { createShift, startShift, stepShift, type ShiftState } from '../../core/delivery/shift';
-import { tileCenterToWorld } from '../../core/iso';
+import { tileCenterToWorld, worldToScreen, type Vec2 } from '../../core/iso';
 import type { Delivery, Level } from '../../core/map/level';
 import { carSilhouette } from '../../core/occlusion';
+import { growRect, rectsOverlap } from '../../core/screenRect';
 import { CAMERA_ZOOM, type Settings } from '../../core/settings/settings';
 import { isTuned, tunedGame, tunedVehicle, type Tuning } from '../../core/tuning/tuning';
+import { createTraffic, stepTraffic, withDensity, type Traffic } from '../../core/traffic/traffic';
 import { GameMenu } from '../../ui/GameMenu';
 import { TuningPanel } from '../../ui/TuningPanel';
 import { preloadVehicle, VehicleSprite } from '../car/VehicleSprite';
@@ -29,11 +31,17 @@ import {
   saveVehicleId,
 } from '../playerData';
 import { exposeTestHook } from '../testHook';
+import { TrafficView } from '../traffic/TrafficView';
+import { preloadTraffic } from '../traffic/trafficSheets';
 import { CityMapView } from '../world/CityMapView';
 import { createLevel, listMaps, preloadWorld, requestedMapName } from '../world/worldAssets';
 import { HudScene } from './HudScene';
 
 const CAMERA_LERP = 0.12;
+/** Traffic does not appear closer than this to the player's car. */
+const CLEAR_AROUND_PLAYER = 300;
+/** Far enough outside the window that a vehicle can appear or vanish unnoticed. */
+const OUT_OF_SIGHT_MARGIN = 200;
 const HANDS_OFF: CarInput = {
   accelerate: false,
   brakeOrReverse: false,
@@ -56,6 +64,10 @@ export class DrivingScene extends Phaser.Scene {
   private deliveryView: DeliveryView | undefined;
   private view!: CityMapView;
   private vehicleSprite!: VehicleSprite;
+  private traffic!: Traffic;
+  private trafficView!: TrafficView;
+  /** Set by tests instead of the density from the tuning. */
+  private trafficDensityOverride: number | undefined;
   private hud!: SpeedHud;
   private cameraMotion = STILL_CAMERA;
   private menu!: GameMenu;
@@ -73,6 +85,7 @@ export class DrivingScene extends Phaser.Scene {
 
   preload(): void {
     preloadVehicle(this, this.vehicle.id);
+    preloadTraffic(this);
     preloadWorld(this, this.mapName);
   }
 
@@ -97,10 +110,12 @@ export class DrivingScene extends Phaser.Scene {
     hudScene.clear();
     this.level = level;
     this.best = loadBestResult(this.mapName, this.vehicle.id);
+    this.traffic = createTraffic(map);
     this.beginShift();
 
     this.view = new CityMapView(this, map);
     this.vehicleSprite = new VehicleSprite(this, this.vehicle.id, this.car);
+    this.trafficView = new TrafficView(this);
     this.hud = new SpeedHud(hudScene);
     const keyboard = this.input.keyboard!;
     this.cursors = keyboard.createCursorKeys();
@@ -126,6 +141,11 @@ export class DrivingScene extends Phaser.Scene {
       getCar: () => this.car,
       placeCar: (tile, heading, speed = 0) => {
         this.car = { ...createCar(tileCenterToWorld(tile), heading), speed };
+      },
+      getTraffic: () => this.traffic.vehicles,
+      setTrafficDensity: (density) => {
+        this.trafficDensityOverride = density;
+        this.fillRoads();
       },
       getTallObjectAlpha: ({ col, row }) =>
         this.view.tallObjects.find(({ tile }) => tile.col === col && tile.row === row)?.image.alpha,
@@ -175,6 +195,7 @@ export class DrivingScene extends Phaser.Scene {
     this.isTestDrive ||= isTuned(tuning);
     // The load is fixed when a shift begins, so one that has not started yet begins anew.
     if (this.shift?.phase === 'ready') this.beginShift();
+    else this.fillRoads();
   }
 
   private openMap(id: string): void {
@@ -222,6 +243,16 @@ export class DrivingScene extends Phaser.Scene {
     this.car = createCar(tileCenterToWorld(spawn.tile), spawn.heading);
     this.shift =
       delivery && createShift(delivery.places, delivery.goals, this.vehicle.parcelCapacity);
+    this.traffic = { ...this.traffic, vehicles: [] };
+    this.fillRoads();
+  }
+
+  private fillRoads(): void {
+    const density = this.trafficDensityOverride ?? this.gameTuning.trafficDensity;
+    const { position } = this.car;
+    const isAwayFromPlayer = ({ x, y }: Vec2) =>
+      Math.hypot(x - position.x, y - position.y) > CLEAR_AROUND_PLAYER;
+    this.traffic = withDensity(this.traffic, density, Math.random, isAwayFromPlayer);
   }
 
   private restart(): void {
@@ -257,13 +288,17 @@ export class DrivingScene extends Phaser.Scene {
     if (this.shift) this.deliveryView?.update(this.shift, this.car, this.settings, dt);
     this.frameCar();
     this.vehicleSprite.show(this.vehicle.id, this.car);
-    this.view.update(this.cameras.main.worldView, carSilhouette(this.car, this.vehicle.spec), dt);
+    const { worldView } = this.cameras.main;
+    const silhouette = carSilhouette(this.car, this.vehicle.spec);
+    this.view.update(worldView, silhouette, dt);
+    this.trafficView.update(this.traffic.vehicles, worldView, silhouette);
     this.hud.showSpeed(this.car.speed);
   }
 
   private drive(dt: number): void {
     const input = this.shift?.phase === 'finished' ? HANDS_OFF : this.readInput();
     this.car = stepCar(this.car, this.vehicle.spec, input, dt, this.level.map);
+    this.moveTraffic(dt);
     this.updateShift(input, dt);
     const { worldView } = this.cameras.main;
     this.cameraMotion = stepCameraMotion(
@@ -273,6 +308,17 @@ export class DrivingScene extends Phaser.Scene {
       worldView,
       dt,
     );
+  }
+
+  private moveTraffic(dt: number): void {
+    const { worldView } = this.cameras.main;
+    const shownArea = growRect(worldView, OUT_OF_SIGHT_MARGIN);
+    const isInSight = (point: Vec2) =>
+      rectsOverlap(shownArea, { ...worldToScreen(point), width: 0, height: 0 });
+    const player = { car: this.car, spec: this.vehicle.spec };
+    const { traffic, playerCar } = stepTraffic(this.traffic, player, dt, Math.random, isInSight);
+    this.traffic = traffic;
+    this.car = playerCar;
   }
 
   private updateShift(input: CarInput, dt: number): void {

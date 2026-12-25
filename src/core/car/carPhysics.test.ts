@@ -16,6 +16,7 @@ import { VEHICLES } from './vehicles';
 const FRAME = 1 / 60;
 /** Fixed here, so that tuning the cars of the game does not move the goalposts. */
 const CAR: CarSpec = {
+  mass: 1500,
   length: 72,
   width: 32,
   bodyHeight: 28,

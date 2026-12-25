@@ -1,12 +1,22 @@
 import type { Page } from '@playwright/test';
 
+interface StartOptions {
+  /** Other vehicles get in the way of tests that are not about them, so they stay away. */
+  hasTraffic?: boolean;
+}
+
 /** Opens the game and leaves the start screen, so the car is ready to drive. */
-export async function startGame(page: Page, address = '/'): Promise<void> {
-  await openStartScreen(page, address);
+export async function startGame(page: Page, address = '/', options?: StartOptions): Promise<void> {
+  await openStartScreen(page, address, options);
   await page.getByRole('button', { name: /Zacznij zmianę|Jedź/ }).click();
 }
 
-export async function openStartScreen(page: Page, address = '/'): Promise<void> {
+export async function openStartScreen(
+  page: Page,
+  address = '/',
+  { hasTraffic = false }: StartOptions = {},
+): Promise<void> {
   await page.goto(address);
   await page.waitForFunction(() => window.__DG__ !== undefined);
+  if (!hasTraffic) await page.evaluate(() => window.__DG__!.setTrafficDensity(0));
 }
