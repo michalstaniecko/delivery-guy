@@ -1,5 +1,5 @@
 import type { Vec2 } from '../iso';
-import { intersectPolygons, separationOf } from '../polygon';
+import { entrySeparation, intersectPolygons, separationOf, type Separation } from '../polygon';
 import {
   add,
   applyImpulse,
@@ -14,7 +14,7 @@ import {
   velocityAt,
   type CarBody,
 } from './carBody';
-import type { CarSpec } from './carSpec';
+import type { BodySpec, CarSpec } from './carSpec';
 import { findContacts } from './contacts';
 import { SIMULATION } from './simulation';
 import type { CarState, CollisionWorld } from './types';
@@ -24,6 +24,9 @@ const BOUNCE = 0.3;
 const FRICTION = 0.3;
 /** Leaves a hair's breadth between the cars, so that rounding does not bring the overlap back. */
 const CLEARANCE = 0.01;
+
+/** A bit more than a frame, as bodies may have touched before it, and have slowed down since. */
+const LONGEST_ENTRY = SIMULATION.maxFrameDt * 1.5;
 
 export interface CrashCar {
   car: CarState;
@@ -38,9 +41,18 @@ export interface Crash {
   approachSpeed: number;
 }
 
-interface Party {
+/** One of two bodies in a collision: a car, or something that a car can knock over. */
+export interface Party {
   body: CarBody;
-  spec: CarSpec;
+  spec: BodySpec;
+}
+
+/** Where two bodies overlap. */
+export interface Touch {
+  point: Vec2;
+  /** Unit vector from the first body to the second. */
+  normal: Vec2;
+  depth: number;
 }
 
 /**
@@ -48,38 +60,74 @@ interface Party {
  * it is; undefined when they do not touch.
  */
 export function crash(a: CrashCar, b: CrashCar, world: CollisionWorld): Crash | undefined {
-  const reach = (reachOf(a.spec) + reachOf(b.spec)) / 2;
-  const between = subtract(b.car.position, a.car.position);
-  if (dot(between, between) >= reach ** 2) return undefined;
-
-  const outlineA = carCorners(a.car, a.spec);
-  const outlineB = carCorners(b.car, b.spec);
-  const { normal, depth } = separationOf(outlineA, outlineB);
-  const shared = intersectPolygons(outlineA, outlineB);
-  if (depth <= 0 || shared.length === 0) return undefined;
-
-  const point = scale(shared.reduce(add), 1 / shared.length);
+  if (!areWithinReach(a.car, a.spec, b.car, b.spec)) return undefined;
   const partyA = { body: toBody(a.car, a.spec), spec: a.spec };
   const partyB = { body: toBody(b.car, b.spec), spec: b.spec };
-  const impactSpeed = Math.max(0, closingSpeed(partyA, partyB, point, normal));
-  const approachSpeed = dot(velocityAt(partyA.body, point), normal);
-  const [bouncedA, bouncedB] = exchangeImpulse(partyA, partyB, point, normal, impactSpeed);
-  const [clearA, clearB] = moveApart(bouncedA, bouncedB, scale(normal, depth + CLEARANCE), world);
-  return { cars: [toCarState(clearA.body), toCarState(clearB.body)], impactSpeed, approachSpeed };
+  const touch = findTouch(partyA, partyB, separationOf);
+  if (!touch) return undefined;
+  const impactSpeed = closingSpeed(partyA, partyB, touch);
+  const approachSpeed = dot(velocityAt(partyA.body, touch.point), touch.normal);
+  const [bodyA, bodyB] = collide(partyA, partyB, touch, world);
+  return { cars: [toCarState(bodyA), toCarState(bodyB)], impactSpeed, approachSpeed };
 }
 
-const reachOf = ({ length, width }: CarSpec) => Math.hypot(length, width);
-
-/** `normal` points from `a` to `b`. */
-function closingSpeed(a: Party, b: Party, point: Vec2, normal: Vec2): number {
-  return -dot(relativeVelocity(a, b, point), normal);
+/** Like the overlap of two cars, but reliable also when one of them is small. */
+export function findEntryTouch(a: Party, b: Party): Touch | undefined {
+  if (!areWithinReach(a.body, a.spec, b.body, b.spec)) return undefined;
+  const velocity = relativeVelocity(a, b, b.body.position);
+  return findTouch(a, b, (outlineA, outlineB) =>
+    entrySeparation(outlineA, outlineB, velocity, LONGEST_ENTRY),
+  );
 }
+
+/** Exchanges momentum between two bodies that touch, and moves them apart. */
+export function collide(
+  a: Party,
+  b: Party,
+  touch: Touch,
+  world: CollisionWorld,
+): [CarBody, CarBody] {
+  const [bouncedA, bouncedB] = exchangeImpulse(a, b, touch, closingSpeed(a, b, touch));
+  const offset = scale(touch.normal, touch.depth + CLEARANCE);
+  const [clearA, clearB] = moveApart(bouncedA, bouncedB, offset, world);
+  return [clearA.body, clearB.body];
+}
+
+export function closingSpeed(a: Party, b: Party, { point, normal }: Touch): number {
+  return Math.max(0, -dot(relativeVelocity(a, b, point), normal));
+}
+
+function findTouch(
+  a: Party,
+  b: Party,
+  separate: (a: readonly Vec2[], b: readonly Vec2[]) => Separation,
+): Touch | undefined {
+  const outlineA = carCorners(a.body, a.spec);
+  const outlineB = carCorners(b.body, b.spec);
+  const { normal, depth } = separate(outlineA, outlineB);
+  if (depth <= 0) return undefined;
+  const shared = intersectPolygons(outlineA, outlineB);
+  if (shared.length === 0) return undefined;
+  return { point: scale(shared.reduce(add), 1 / shared.length), normal, depth };
+}
+
+function areWithinReach(
+  a: { position: Vec2 },
+  specA: BodySpec,
+  b: { position: Vec2 },
+  specB: BodySpec,
+): boolean {
+  const reach = (diagonalOf(specA) + diagonalOf(specB)) / 2;
+  const between = subtract(b.position, a.position);
+  return dot(between, between) < reach ** 2;
+}
+
+const diagonalOf = ({ length, width }: BodySpec) => Math.hypot(length, width);
 
 function exchangeImpulse(
   a: Party,
   b: Party,
-  point: Vec2,
-  normal: Vec2,
+  { point, normal }: Touch,
   impactSpeed: number,
 ): [Party, Party] {
   const bounce = impactSpeed > SIMULATION.minBounceSpeed ? BOUNCE : 0;

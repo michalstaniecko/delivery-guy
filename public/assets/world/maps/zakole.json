@@ -1,17 +1,87 @@
 {
-  "spawn": { "col": 42, "row": 29, "direction": "+col" },
-  "shift": { "durationSeconds": 240, "threeStarSeconds": 110 },
+  "spawn": {
+    "col": 42,
+    "row": 29,
+    "direction": "+col"
+  },
+  "shift": {
+    "durationSeconds": 240,
+    "threeStarSeconds": 110
+  },
   "places": {
-    "depot": { "id": "M", "name": "Magazyn", "col": 42, "row": 28, "cols": 2, "rows": 2 },
+    "depot": {
+      "id": "M",
+      "name": "Magazyn",
+      "col": 42,
+      "row": 28,
+      "cols": 2,
+      "rows": 2
+    },
     "deliveries": [
-      { "id": "A", "name": "Ratusz", "col": 10, "row": 2, "cols": 2, "rows": 2 },
-      { "id": "B", "name": "Antykwariat", "col": 20, "row": 12, "cols": 2, "rows": 2 },
-      { "id": "C", "name": "Stocznia", "col": 66, "row": 2, "cols": 2, "rows": 2 },
-      { "id": "D", "name": "Latarnia", "col": 76, "row": 12, "cols": 2, "rows": 2 },
-      { "id": "E", "name": "Stadnina", "col": 2, "row": 44, "cols": 2, "rows": 2 },
-      { "id": "F", "name": "Młyn", "col": 10, "row": 56, "cols": 2, "rows": 2 },
-      { "id": "G", "name": "Kino", "col": 76, "row": 42, "cols": 2, "rows": 2 },
-      { "id": "H", "name": "Apteka", "col": 66, "row": 56, "cols": 2, "rows": 2 }
+      {
+        "id": "A",
+        "name": "Ratusz",
+        "col": 10,
+        "row": 2,
+        "cols": 2,
+        "rows": 2
+      },
+      {
+        "id": "B",
+        "name": "Antykwariat",
+        "col": 20,
+        "row": 12,
+        "cols": 2,
+        "rows": 2
+      },
+      {
+        "id": "C",
+        "name": "Stocznia",
+        "col": 66,
+        "row": 2,
+        "cols": 2,
+        "rows": 2
+      },
+      {
+        "id": "D",
+        "name": "Latarnia",
+        "col": 76,
+        "row": 12,
+        "cols": 2,
+        "rows": 2
+      },
+      {
+        "id": "E",
+        "name": "Stadnina",
+        "col": 2,
+        "row": 44,
+        "cols": 2,
+        "rows": 2
+      },
+      {
+        "id": "F",
+        "name": "Młyn",
+        "col": 10,
+        "row": 56,
+        "cols": 2,
+        "rows": 2
+      },
+      {
+        "id": "G",
+        "name": "Kino",
+        "col": 76,
+        "row": 42,
+        "cols": 2,
+        "rows": 2
+      },
+      {
+        "id": "H",
+        "name": "Apteka",
+        "col": 66,
+        "row": 56,
+        "cols": 2,
+        "rows": 2
+      }
     ]
   },
   "layout": [
@@ -75,5 +145,67 @@
     ".:############################################################################:.",
     "T::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::T",
     ".T...T...T...T...T...T...T...T...T...T...T...T...T...T...T...T...T...T...T...T.."
+  ],
+  "street": [
+    "                                                                                ",
+    "  L B Z L     L O O L D B L K  L  H  L K   L B Z L  P  L O O L D     K  L  H    ",
+    " L                                                                              ",
+    "                                                                              L ",
+    "    Z B L    L  H  S  S  L B Z L  P  S  SO L D B L K  L  H S  S       Z L  Z    ",
+    " P                                      L                  L  O               O ",
+    "    O              L  B              K                                          ",
+    "                             G                             O  L            L  O ",
+    " L  O      GG      D  L       G         H            GGM                        ",
+    "           M                         L                     O  D     GGM    O  L ",
+    " O  L              B  K                                                         ",
+    "                        GGGM   RG       L                  L  B                 ",
+    " O  D                                H              R  GGM        R   GGM       ",
+    "                                        K                  D  L                 ",
+    " L  B      GG           GG     G                                                ",
+    "            M               R    GM  L                     B  K            D  L ",
+    " D  L                 H                               G             G           ",
+    "                   L        MGG      K  L                  L               B  K ",
+    " B  K                                                         L                 ",
+    "           R          L    R            B                  K               L    ",
+    " L                 H                                                          L ",
+    "    L                 K              L  Z                     H            K    ",
+    " K                                                         L                    ",
+    "           GG      L         G       B  L                                     H ",
+    "    H                         G                               L            L    ",
+    " L                 K  L              Z                     H                    ",
+    "                                        P                     K               L ",
+    "    S B L K  L  H  S  S  L B Z L  P  S  S    D B L K  L  H S  S   L B Z L  S    ",
+    " H                                                                            K ",
+    "                                                                                ",
+    "    S  L B Z L  P  L O O L D B L K  LS  S       L B Z LS  S L O O L D B L KS    ",
+    " L                                      O              L  B                     ",
+    "                                              R                            K  L ",
+    " K  L                                L  O              D  L                     ",
+    "                                               M                              B ",
+    "    B                                O  L        R     B  K                     ",
+    "                                                                G          L  Z ",
+    " L  Z                                O  D      GG      L       M GG             ",
+    "                                                          L                B  L ",
+    " B  L                                L  B              K                        ",
+    "                                              R                            Z    ",
+    " Z                   L               D  L                 H                     ",
+    "    P                                                  L                        ",
+    "                   O  R              B  K                       GG M            ",
+    "                                                          L                     ",
+    "                   O  D              L          M      H                   P    ",
+    "                                        L                 K                   O ",
+    "    O              L  B              K                                          ",
+    "                                                       L                   L  O ",
+    " L  O              D  L                 H                                       ",
+    "                                     L                 K  L      G         O  L ",
+    " O  L              B  K                          R                G             ",
+    "                                        L                 B                O  D ",
+    " O  D              L                 H        R                                 ",
+    "                      L                 K              L  Z                L  B ",
+    " L  ZL O     D B L S  S  H  L K   L BS  S  P  L O O L DS  S K  L     L K   Z    ",
+    "                                                                              L ",
+    " D                                                                              ",
+    "    L  H        L B Z L  P  L O O L D B L K  L  H  L K   L B Z L     L O O L D  ",
+    "                                                                                "
   ]
 }

@@ -69,3 +69,19 @@ export function headingToFrame(heading: number, frameCount: number): number {
 export function headingToVector(heading: number): Vec2 {
   return { x: Math.cos(heading), y: -Math.sin(heading) };
 }
+
+/** Headings along the tile grid, whose axes run diagonally in world space. */
+const GRID_HEADINGS = {
+  '+col': -Math.PI / 4,
+  '-col': (3 * Math.PI) / 4,
+  '+row': (-3 * Math.PI) / 4,
+  '-row': Math.PI / 4,
+} as const;
+export type GridDirection = keyof typeof GRID_HEADINGS;
+export const GRID_DIRECTIONS = Object.keys(GRID_HEADINGS) as readonly GridDirection[];
+
+export function gridHeading(direction: GridDirection): number {
+  const heading: number | undefined = GRID_HEADINGS[direction];
+  if (heading === undefined) throw new Error(`Unknown direction '${direction}'`);
+  return heading;
+}

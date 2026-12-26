@@ -1,5 +1,5 @@
 import { headingToVector, type Vec2 } from '../iso';
-import type { CarSpec } from './carSpec';
+import type { BodySpec } from './carSpec';
 import type { CarState } from './types';
 
 /** The car as a rigid body of mass 1, moving freely in world space. */
@@ -18,14 +18,17 @@ const FULL_TURN = Math.PI * 2;
 
 export function toBody(
   { position, heading, speed, sideSpeed, spin }: CarState,
-  spec: CarSpec,
+  spec: BodySpec,
 ): CarBody {
   const forward = headingToVector(heading);
   const left = turnLeft(forward);
   const velocity = add(scale(forward, speed), scale(left, sideSpeed));
-  // A uniform rectangle's, scaled.
-  const inertia = (spec.rotationalInertia * (spec.length ** 2 + spec.width ** 2)) / 12;
-  return { position, heading, velocity, spin, inertia };
+  return { position, heading, velocity, spin, inertia: inertiaOf(spec) };
+}
+
+/** A uniform rectangle's, scaled. */
+export function inertiaOf({ rotationalInertia, length, width }: BodySpec): number {
+  return (rotationalInertia * (length ** 2 + width ** 2)) / 12;
 }
 
 export function toCarState({ position, heading, velocity, spin }: CarBody): CarState {
@@ -40,7 +43,10 @@ export function toCarState({ position, heading, velocity, spin }: CarBody): CarS
 }
 
 /** Corners of the car, going round its outline. */
-export function carCorners({ position, heading }: CarPose, spec: CarSpec): Vec2[] {
+export function carCorners(
+  { position, heading }: CarPose,
+  spec: Pick<BodySpec, 'length' | 'width'>,
+): Vec2[] {
   const along = scale(headingToVector(heading), spec.length / 2);
   const across = scale(turnLeft(headingToVector(heading)), spec.width / 2);
   return [

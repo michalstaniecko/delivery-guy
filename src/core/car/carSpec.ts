@@ -41,6 +41,12 @@ export interface CarSpec {
   wallFriction: number;
 }
 
+/** What decides how anything solid, a car or not, is thrown about in a collision. */
+export type BodySpec = Pick<
+  CarSpec,
+  'mass' | 'length' | 'width' | 'rotationalInertia' | 'collisionBounce' | 'wallFriction'
+>;
+
 /** The off-roader: grass does not slow it, but it is not fast on the road. */
 export const PICKUP: CarSpec = {
   mass: 2000,

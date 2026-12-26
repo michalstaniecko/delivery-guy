@@ -1,15 +1,71 @@
 {
-  "spawn": { "col": 20, "row": 17, "direction": "+col" },
-  "shift": { "durationSeconds": 180, "threeStarSeconds": 55 },
+  "spawn": {
+    "col": 20,
+    "row": 17,
+    "direction": "+col"
+  },
+  "shift": {
+    "durationSeconds": 180,
+    "threeStarSeconds": 55
+  },
   "places": {
-    "depot": { "id": "M", "name": "Magazyn", "col": 20, "row": 16, "cols": 2, "rows": 2 },
+    "depot": {
+      "id": "M",
+      "name": "Magazyn",
+      "col": 20,
+      "row": 16,
+      "cols": 2,
+      "rows": 2
+    },
     "deliveries": [
-      { "id": "A", "name": "Piekarnia", "col": 7, "row": 2, "cols": 2, "rows": 2 },
-      { "id": "B", "name": "Szkoła", "col": 2, "row": 22, "cols": 2, "rows": 2 },
-      { "id": "C", "name": "Kwiaciarnia", "col": 13, "row": 26, "cols": 2, "rows": 2 },
-      { "id": "D", "name": "Pizzeria", "col": 36, "row": 2, "cols": 2, "rows": 2 },
-      { "id": "E", "name": "Dom pani Zosi", "col": 40, "row": 11, "cols": 2, "rows": 2 },
-      { "id": "F", "name": "Warsztat", "col": 29, "row": 30, "cols": 2, "rows": 2 }
+      {
+        "id": "A",
+        "name": "Piekarnia",
+        "col": 7,
+        "row": 2,
+        "cols": 2,
+        "rows": 2
+      },
+      {
+        "id": "B",
+        "name": "Szkoła",
+        "col": 2,
+        "row": 22,
+        "cols": 2,
+        "rows": 2
+      },
+      {
+        "id": "C",
+        "name": "Kwiaciarnia",
+        "col": 13,
+        "row": 26,
+        "cols": 2,
+        "rows": 2
+      },
+      {
+        "id": "D",
+        "name": "Pizzeria",
+        "col": 36,
+        "row": 2,
+        "cols": 2,
+        "rows": 2
+      },
+      {
+        "id": "E",
+        "name": "Dom pani Zosi",
+        "col": 40,
+        "row": 11,
+        "cols": 2,
+        "rows": 2
+      },
+      {
+        "id": "F",
+        "name": "Warsztat",
+        "col": 29,
+        "row": 30,
+        "cols": 2,
+        "rows": 2
+      }
     ]
   },
   "layout": [
@@ -47,5 +103,41 @@
     ".:########################################:.",
     ".::::::::::::::::::::::::::::::::::::::::::.",
     ".T...T...T...T...T...T..~~~..T...T...T...T.."
+  ],
+  "street": [
+    "                                            ",
+    "  L B      P  L O O L D B L K  L  H    K    ",
+    " L                                          ",
+    "                                          K ",
+    "    ZGG   G S  SH S  S   L B Z LS  G   Z    ",
+    " P                              L  Z   L    ",
+    "    O       L                               ",
+    "               L            GGM B  L   K  L ",
+    " L  O       K                               ",
+    "                            GG  Z         B ",
+    " O  L          H                   P        ",
+    "            L                   L           ",
+    " O  D                       R R             ",
+    "               L                   L        ",
+    " L  B       H                   P           ",
+    "    S D B L S  S  S    K   L B ZS  SPR S    ",
+    " D                                        P ",
+    "                                            ",
+    " B  SK   L BS  S  P    O O L D BS  S  LS    ",
+    "            K  L                O  L      L ",
+    " L                R                    P    ",
+    "               B                O  D      O ",
+    "                                            ",
+    "            L  Z MGG            L  B   L  O ",
+    "                                            ",
+    " L                              D  L   O  L ",
+    "                  R                         ",
+    "    L                           B  K   O  D ",
+    " H                                          ",
+    "    ZL K   LS  SGL  P  L O O    S  S K Z  B ",
+    "                                            ",
+    " L                                        L ",
+    "  P  L O O L D B L K  L  H        L B Z L   ",
+    "                                            "
   ]
 }

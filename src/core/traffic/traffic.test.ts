@@ -5,18 +5,22 @@ import { crash, type CrashCar } from '../car/crash';
 import type { CarState } from '../car/types';
 import { headingToVector } from '../iso';
 import { parseLevel } from '../map/level';
+import { parseProps } from '../props/propCatalogue';
+import { createProps, isWrecked, stepProps, type StreetProp } from '../props/streetProps';
 import { parseWorldElements } from '../world/elements';
-import { mapFiles, readElementsFile, readMapFile } from '../world/worldFiles';
+import { mapFiles, readElementsFile, readPropsFile, readMapFile } from '../world/worldFiles';
 import { poseOnRoute, startDriving } from './laneDriving';
 import { seededRandom } from './random';
 import { isPlainRoad } from './recovery';
-import { createTraffic, stepTraffic, withDensity, type Traffic } from './traffic';
+import { createTraffic, stepTraffic, withDensity, withPushedCars, type Traffic } from './traffic';
 import { TRAFFIC_KIND_IDS, TRAFFIC_KINDS, type TrafficKindId } from './trafficKinds';
 import type { TrafficVehicle } from './trafficVehicle';
 
 const FRAME = 1 / 60;
 const { legend } = parseWorldElements(readElementsFile());
-const readMap = (file: string) => parseLevel(readMapFile(file), legend).map;
+const catalogue = parseProps(readPropsFile());
+const findKind = (id: string) => catalogue.kinds.find((kind) => kind.id === id)!;
+const readMap = (file: string) => parseLevel(readMapFile(file), legend, catalogue).map;
 const town = readMap('zielona-dolina.json');
 const FAR_AWAY: CrashCar = { car: createCar({ x: -1e5, y: 0 }, 0), spec: VAN };
 const anywhere = () => true;
@@ -214,5 +218,58 @@ describe('blame for a crash', () => {
     );
     expect(groundSpeed(hit.playerCar)).toBeGreaterThan(speed);
     expect(hit.hasPlayerCausedCrash).toBe(false);
+  });
+});
+
+describe('traffic among street props', () => {
+  it.each(mapFiles())('never touches them while it keeps to its lanes: %s', (file) => {
+    const { map, props: placements } = parseLevel(readMapFile(file), legend, catalogue);
+    let props: readonly StreetProp[] = createProps(placements);
+    drive(withDensity(createTraffic(map), 1, seededRandom(1), anywhere), 40, {
+      onFrame: ({ vehicles }) => {
+        ({ props } = stepProps(props, vehicles.map(crashCar), FRAME, map));
+      },
+    });
+    expect(props.filter(({ phase }) => phase !== 'placed').map(({ id }) => id)).toEqual([]);
+  });
+
+  it('knocks them over when it is thrown off the road', () => {
+    const start = withSingle('sedan');
+    const { car } = start.vehicles[0]!;
+    const post = { kind: findKind('street-lamp'), position: car.position, facing: 0 };
+    const beside = { ...car, position: { x: car.position.x - 60, y: car.position.y } };
+    const sliding = { ...beside, heading: 0, speed: 0, sideSpeed: 0 };
+    const mode = { type: 'knocked' as const, restedSeconds: 0 };
+    const vehicle = { ...start.vehicles[0]!, car: { ...sliding, speed: 350 }, mode };
+    let traffic: Traffic = { ...start, vehicles: [vehicle] };
+    let props: readonly StreetProp[] = createProps([post]);
+    for (let t = 0; t < 1; t += FRAME) {
+      traffic = drive(traffic, FRAME / 2);
+      const step = stepProps(props, traffic.vehicles.map(crashCar), FRAME, town);
+      ({ props } = step);
+      traffic = withPushedCars(traffic, step.cars);
+    }
+    expect(isWrecked(props[0]!)).toBe(true);
+  });
+});
+
+describe('withPushedCars', () => {
+  const start = withSingle('sedan');
+  const { car } = start.vehicles[0]!;
+
+  it('changes nothing when no car was pushed', () => {
+    expect(withPushedCars(start, [car])).toBe(start);
+  });
+
+  it('keeps a driver on the lane after a light push', () => {
+    const pushed = { ...car, speed: car.speed - 10, sideSpeed: 5, spin: 0.1 };
+    const [vehicle] = withPushedCars(start, [pushed]).vehicles;
+    expect(vehicle!.mode.type).toBe('driving');
+    expect(vehicle!.car).toEqual({ ...car, speed: car.speed - 10 });
+  });
+
+  it('throws a driver off the lane after a hard push', () => {
+    const [vehicle] = withPushedCars(start, [{ ...car, speed: car.speed - 100 }]).vehicles;
+    expect(vehicle!.mode.type).toBe('knocked');
   });
 });

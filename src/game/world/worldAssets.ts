@@ -1,11 +1,13 @@
 import Phaser from 'phaser';
 import type { MapEntry } from '../../core/map/mapCatalogue';
 import { parseLevel, type Level, type LevelFile } from '../../core/map/level';
+import { parseProps, type PropsFile } from '../../core/props/propCatalogue';
 import { parseWorldElements, type WorldElementsFile } from '../../core/world/elements';
 import { packImages } from '../../core/world/packImages';
 
 const WORLD_URL = 'assets/world';
 const ELEMENTS_KEY = 'world-elements';
+const PROPS_KEY = 'world-props';
 const CATALOGUE_KEY = 'map-catalogue';
 const DEFAULT_MAP = 'zielona-dolina';
 /** One texture with every world image, so that a whole street is drawn in a few GPU calls. */
@@ -28,13 +30,15 @@ export function preloadWorld(scene: Phaser.Scene, mapName: string): void {
     scene.load.once(catalogueLoaded, () => preloadElementImages(scene));
   }
   scene.load.json(ELEMENTS_KEY, `${WORLD_URL}/elements.json`);
+  scene.load.json(PROPS_KEY, `${WORLD_URL}/props.json`);
   scene.load.json(CATALOGUE_KEY, `${WORLD_URL}/maps.json`);
   scene.load.json(mapKey(mapName), `${WORLD_URL}/maps/${encodeURIComponent(mapName)}.json`);
 }
 
 export function createLevel(scene: Phaser.Scene, mapName: string): Level {
   const { legend } = parseWorldElements(readJson<WorldElementsFile>(scene, ELEMENTS_KEY));
-  const level = parseLevel(readJson<LevelFile>(scene, mapKey(mapName)), legend);
+  const catalogue = parseProps(readJson<PropsFile>(scene, PROPS_KEY));
+  const level = parseLevel(readJson<LevelFile>(scene, mapKey(mapName)), legend, catalogue);
   if (!scene.textures.exists(WORLD_TEXTURE_KEY)) mergeElementImages(scene);
   return level;
 }

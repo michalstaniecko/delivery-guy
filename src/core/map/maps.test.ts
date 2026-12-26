@@ -3,10 +3,18 @@ import { PICKUP } from '../car/carSpec';
 import { headingToVector, tileCenterToWorld, worldToTile, type TileCoord } from '../iso';
 import type { CityMap } from './cityMap';
 import { parseLevel } from './level';
+import { parseProps } from '../props/propCatalogue';
 import { parseWorldElements } from '../world/elements';
-import { mapFiles, readElementsFile, readMapCatalogue, readMapFile } from '../world/worldFiles';
+import {
+  mapFiles,
+  readElementsFile,
+  readPropsFile,
+  readMapCatalogue,
+  readMapFile,
+} from '../world/worldFiles';
 
 const { legend } = parseWorldElements(readElementsFile());
+const catalogue = parseProps(readPropsFile());
 
 function roadTilesReachableFrom(start: TileCoord, cityMap: CityMap): Set<string> {
   const key = ({ col, row }: TileCoord) => `${col},${row}`;
@@ -30,7 +38,7 @@ function roadTilesReachableFrom(start: TileCoord, cityMap: CityMap): Set<string>
 }
 
 describe.each(mapFiles())('%s', (file) => {
-  const { map, spawn } = parseLevel(readMapFile(file), legend);
+  const { map, spawn } = parseLevel(readMapFile(file), legend, catalogue);
 
   it('spawns the car on a road, facing along the road', () => {
     const { col, row } = spawn.tile;
@@ -81,7 +89,7 @@ describe('maps.json', () => {
   it('offers maps that exist and have something to deliver', () => {
     for (const { id } of readMapCatalogue()) {
       expect(mapFiles()).toContain(`${id}.json`);
-      expect(parseLevel(readMapFile(`${id}.json`), legend).delivery).toBeDefined();
+      expect(parseLevel(readMapFile(`${id}.json`), legend, catalogue).delivery).toBeDefined();
     }
   });
 });

@@ -6,6 +6,7 @@ Wszystko, z czego zbudowana jest plansza, leży w tym folderze. Dodanie elementu
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------ |
 | Obrazki elementów, folder na grupę                                       | `grass/`, `roads/`, `sidewalks/`, `water/`, `trees/`, `buildings/` |
 | Katalog elementów: grupy, kolizje, zakotwiczenie, znaki używane w mapach | `elements.json`                                                    |
+| Elementy uliczne, które można zniszczyć: model, masa, zestawy, znaki     | `props.json`                                                       |
 | Mapy                                                                     | `maps/*.json`                                                      |
 | Lista map do wyboru w menu                                               | `maps.json`                                                        |
 
@@ -23,6 +24,7 @@ Utwórz `maps/nazwa.json` i otwórz grę z `?map=nazwa` w adresie. Bez parametru
 - `layout`: jeden napis to jeden wiersz, jeden znak to jeden kafelek. Wszystkie wiersze muszą mieć tę samą długość, rozmiar mapy jest dowolny.
 - `spawn.direction`: kierunek jazdy na starcie, `+col` (w prawo w dół ekranu), `-col`, `+row` (w lewo w dół) lub `-row`.
 - `places` (opcjonalnie): magazyn (`depot`) i adresy (`deliveries`), każdy z polami `id`, `name`, `col`, `row`, `cols`, `rows`. To prostokąty kafelków, na których auto się zatrzymuje. Na mapie bez `places` można tylko jeździć. Razem z `places` podaj `shift`: czas zmiany (`durationSeconds`) i czas na trzecią gwiazdkę (`threeStarSeconds`), w sekundach. Przykład: `maps/zielona-dolina.json`.
+- `street` (opcjonalnie): elementy uliczne, rysowane tak samo jak `layout` i w tym samym rozmiarze, spacja to brak elementu. Znaki są niżej.
 - Droga o szerokości dwóch kafelków dostaje linię środkową automatycznie.
 - `npm test` sprawdza każdą mapę z tego folderu: czy drogi się łączą, nie dochodzą do krawędzi, a auto startuje na drodze i ma miejsce.
 
@@ -36,6 +38,32 @@ Utwórz `maps/nazwa.json` i otwórz grę z `?map=nazwa` w adresie. Bez parametru
 | `~`       | woda                                 |
 | `T`       | drzewo na trawniku                   |
 | `1` – `4` | budynek o tylu piętrach, na chodniku |
+
+## Elementy uliczne
+
+Znaki w warstwie `street`. Element może stać na każdym kafelku, który nie jest drogą, polem adresu ani czymś litym.
+
+| Znak | Element               | Znak | Element                                        |
+| ---- | --------------------- | ---- | ---------------------------------------------- |
+| `H`  | hydrant               | `P`  | skrzynka pocztowa                              |
+| `L`  | latarnia              | `O`  | słupek                                         |
+| `S`  | sygnalizacja świetlna | `D`  | donica                                         |
+| `Z`  | znak drogowy          | `G`  | ogródek: stolik z parasolem, krzesła, żywopłot |
+| `B`  | ławka                 | `M`  | stolik z krzesłami, tablica z menu i donica    |
+| `K`  | kosz                  | `R`  | ławka z koszem i donicą                        |
+
+Pojedynczy element obok drogi sam staje przy krawężniku, przodem do jezdni. Zestaw stoi na środku kafelka.
+
+Nowy element to wpis w `props.json`, bez zmian w kodzie:
+
+- `mass`: masa w kilogramach.
+- `base`: długość i szerokość podstawy w metrach.
+- `round` (opcjonalnie): przewraca się w dowolną stronę, a nie tylko przez jeden z czterech boków.
+- `breakaway` (opcjonalnie): impuls w kg·m/s, który odrywa element od ziemi. Auto 2000 kg przy 15 km/h ma około 8300. Bez tego pola element stoi luzem.
+- `leak: "water"` (opcjonalnie): po oderwaniu tryska woda.
+- `parts`: bryły w metrach: `box` (długość, szerokość, wysokość) albo `cylinder` (promień dołu, promień góry, wysokość) z liczbą boków `sides`. `at` to środek spodu bryły: do przodu, w lewo, w górę. `color`, a dla migającej lampy też `blinkColor`.
+
+`sets` łączy elementy w zestaw na jednym kafelku (`at` w ułamkach kafelka od środka, `facing` jak `spawn.direction`), a `symbols` przypisuje znak elementowi albo zestawowi.
 
 ## Nowy element
 

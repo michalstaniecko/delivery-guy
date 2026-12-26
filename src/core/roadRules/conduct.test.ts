@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { tileCenterToWorld } from '../iso';
 import { parseLevel } from '../map/level';
 import { buildLaneNetwork, directionHeading, type Direction } from '../traffic/laneNetwork';
+import { parseProps } from '../props/propCatalogue';
 import { parseWorldElements } from '../world/elements';
-import { readElementsFile } from '../world/worldFiles';
+import { readElementsFile, readPropsFile } from '../world/worldFiles';
 import { judgeConduct, type RoadLayout } from './conduct';
 
 const [EAST, SOUTH, WEST, NORTH] = [0, 1, 2, 3] as const;
 const { legend } = parseWorldElements(readElementsFile());
+const catalogue = parseProps(readPropsFile());
 const LAYOUT = [
   '.:::##::::..',
   '.:::##::::..',
@@ -21,6 +23,7 @@ const LAYOUT = [
 const { map } = parseLevel(
   { spawn: { col: 1, row: 3, direction: '+col' }, layout: LAYOUT },
   legend,
+  catalogue,
 );
 const crossroads: RoadLayout = { map, network: buildLaneNetwork(map) };
 
