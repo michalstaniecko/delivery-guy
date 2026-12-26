@@ -18,9 +18,14 @@ async function driveAlongRow(page: Page, row: number): Promise<void> {
 }
 
 test('driving in lane earns points', async ({ page }) => {
+  // At the 4 frames per second of a slow CI browser, clamped frames (see SIMULATION.maxFrameDt)
+  // stretch this drive of 2 s to over 6 s.
+  test.setTimeout(60_000);
   await startGame(page);
   await driveAlongRow(page, OWN_LANE);
-  await expect.poll(async () => (await readRecord(page)).metresInLane).toBeGreaterThan(30);
+  await expect
+    .poll(async () => (await readRecord(page)).metresInLane, { timeout: 30_000 })
+    .toBeGreaterThan(30);
   const { offences } = await readRecord(page);
   expect(offences).toEqual({ wrongWay: 0, onSidewalk: 0, collision: 0 });
 });
