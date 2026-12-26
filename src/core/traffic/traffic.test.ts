@@ -36,7 +36,7 @@ function drive(
   const random = seededRandom(1);
   let state = traffic;
   for (let t = 0; t < seconds; t += FRAME) {
-    state = stepTraffic(state, player, FRAME, random, isInSight).traffic;
+    state = stepTraffic(state, [player], FRAME, random, isInSight).traffic;
     onFrame(state);
   }
   return state;
@@ -128,9 +128,9 @@ describe('a driver in traffic', () => {
     const start = withSingle(id);
     const vehicle = start.vehicles[0]!;
     const player = intoFlankOf(vehicle, 450);
-    const hit = stepTraffic(start, player, FRAME, seededRandom(1), anywhere);
+    const hit = stepTraffic(start, [player], FRAME, seededRandom(1), anywhere);
     expect(hit.traffic.vehicles[0]!.mode.type).toBe('knocked');
-    expect(hit.playerCar.speed).toBeLessThan(player.car.speed);
+    expect(hit.playerCars[0]!.speed).toBeLessThan(player.car.speed);
 
     let returnedAfter: number | undefined;
     let seconds = 0;
@@ -148,7 +148,7 @@ describe('a driver in traffic', () => {
     const pushedSideways = (id: TrafficKindId) => {
       const start = withSingle(id);
       const player = intoFlankOf(start.vehicles[0]!, 450);
-      const hit = stepTraffic(start, player, FRAME, seededRandom(1), anywhere);
+      const hit = stepTraffic(start, [player], FRAME, seededRandom(1), anywhere);
       return Math.abs(hit.traffic.vehicles[0]!.car.sideSpeed);
     };
     const speeds = (['hatchback', 'suv', 'courier', 'loader', 'tipper'] as const).map(
@@ -172,7 +172,7 @@ describe('a driver in traffic', () => {
     };
     const lost = { ...start, vehicles: [{ ...vehicle, car, mode }] };
     const step = (isInSight: () => boolean) =>
-      stepTraffic(lost, FAR_AWAY, FRAME, seededRandom(1), isInSight).traffic.vehicles[0]!;
+      stepTraffic(lost, [FAR_AWAY], FRAME, seededRandom(1), isInSight).traffic.vehicles[0]!;
     expect(step(anywhere).mode.type).toBe('returning');
     expect(step(nowhere).mode.type).toBe('driving');
   });
@@ -180,7 +180,7 @@ describe('a driver in traffic', () => {
   it('comes to rest first when it was hit', () => {
     const start = withSingle('sedan');
     const player = intoFlankOf(start.vehicles[0]!, 450);
-    let state = stepTraffic(start, player, FRAME, seededRandom(1), anywhere).traffic;
+    let state = stepTraffic(start, [player], FRAME, seededRandom(1), anywhere).traffic;
     while (state.vehicles[0]!.mode.type === 'knocked') state = drive(state, FRAME / 2);
     expect(groundSpeed(state.vehicles[0]!.car)).toBeLessThan(8);
   });
@@ -188,7 +188,7 @@ describe('a driver in traffic', () => {
 
 describe('blame for a crash', () => {
   const blamesPlayer = (traffic: Traffic, player: CrashCar) =>
-    stepTraffic(traffic, player, FRAME, seededRandom(1), anywhere).hasPlayerCausedCrash;
+    stepTraffic(traffic, [player], FRAME, seededRandom(1), anywhere).haveCausedCrash[0];
 
   it('falls on a player who drives into someone', () => {
     const start = withSingle('sedan');
@@ -211,13 +211,24 @@ describe('blame for a crash', () => {
     const sliding = { ...vehicle, mode: { type: 'knocked' as const, restedSeconds: 0 } };
     const hit = stepTraffic(
       { ...start, vehicles: [sliding] },
-      player,
+      [player],
       FRAME,
       seededRandom(1),
       anywhere,
     );
-    expect(groundSpeed(hit.playerCar)).toBeGreaterThan(speed);
-    expect(hit.hasPlayerCausedCrash).toBe(false);
+    expect(groundSpeed(hit.playerCars[0]!)).toBeGreaterThan(speed);
+    expect(hit.haveCausedCrash[0]).toBe(false);
+  });
+});
+
+describe('several players', () => {
+  it('are each told of their own crash only', () => {
+    const start = withSingle('sedan');
+    const reckless = intoFlankOf(start.vehicles[0]!, 450);
+    const hit = stepTraffic(start, [FAR_AWAY, reckless], FRAME, seededRandom(1), anywhere);
+    expect(hit.haveCausedCrash).toEqual([false, true]);
+    expect(hit.playerCars[0]).toBe(FAR_AWAY.car);
+    expect(hit.playerCars[1]!.speed).toBeLessThan(reckless.car.speed);
   });
 });
 

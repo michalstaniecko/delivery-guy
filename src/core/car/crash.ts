@@ -22,6 +22,8 @@ import type { CarState, CollisionWorld } from './types';
 /** Fraction of the impact speed that throws two cars apart; the rest crumples metal. */
 const BOUNCE = 0.3;
 const FRICTION = 0.3;
+/** Softer touches throw nobody off their way, and nobody is to blame for them. */
+export const HARMLESS_IMPACT_SPEED = 60;
 /** Leaves a hair's breadth between the cars, so that rounding does not bring the overlap back. */
 const CLEARANCE = 0.01;
 
@@ -69,6 +71,15 @@ export function crash(a: CrashCar, b: CrashCar, world: CollisionWorld): Crash | 
   const approachSpeed = dot(velocityAt(partyA.body, touch.point), touch.normal);
   const [bodyA, bodyB] = collide(partyA, partyB, touch, world);
   return { cars: [toCarState(bodyA), toCarState(bodyB)], impactSpeed, approachSpeed };
+}
+
+/** Whether the first car drove into the second, rather than the other way round. */
+export function isCausedByFirst({ impactSpeed, approachSpeed }: Omit<Crash, 'cars'>): boolean {
+  return impactSpeed > HARMLESS_IMPACT_SPEED && approachSpeed >= impactSpeed / 2;
+}
+
+export function isCausedBySecond({ impactSpeed, approachSpeed }: Omit<Crash, 'cars'>): boolean {
+  return isCausedByFirst({ impactSpeed, approachSpeed: impactSpeed - approachSpeed });
 }
 
 /** Like the overlap of two cars, but reliable also when one of them is small. */
