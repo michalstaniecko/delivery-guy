@@ -35,6 +35,7 @@
 
 .menu__panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
   box-sizing: border-box;
   width: min(520px, 100%);
@@ -150,7 +151,7 @@
 
 .vehicles {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -253,6 +254,16 @@
 
 .pause-button:hover {
   background: var(--ink);
+}
+
+@media (pointer: coarse) {
+  .shortcut {
+    display: none;
+  }
+
+  .pause-button {
+    padding: 11px 18px;
+  }
 }
 
 .stars {
@@ -445,5 +456,78 @@ kbd {
     bottom: -20px;
     margin: 0 -24px -20px;
     padding: 10px 24px 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .menu,
+  .menu[data-root='start']:not([data-screen='help']) {
+    padding: 12px;
+  }
+
+  .menu[data-screen='start'] .menu__panel {
+    padding: 20px;
+  }
+
+  .menu[data-screen='start'] .logo {
+    font-size: 40px;
+  }
+
+  .menu[data-screen='start'] .actions {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .menu[data-screen='start'] .button--primary {
+    grid-column: 1 / -1;
+  }
+
+  .vehicle__card {
+    padding: 4px 2px 8px;
+    font-size: 14px;
+  }
+
+  .vehicle__card b {
+    font-size: 15px;
+  }
+
+  .label--row .label__field {
+    padding: 6px 8px;
+  }
+}
+
+@media (max-width: 360px) {
+  .vehicles {
+    gap: 4px;
+  }
+
+  .vehicle__card b {
+    font-size: 14px;
+  }
+
+  .segments span {
+    padding: 9px 2px;
+    font-size: 14px;
+  }
+}
+
+/* On a small screen, or with a wide system font, the start button would wait below the fold. */
+@media (max-height: 600px), (max-width: 480px) {
+  .menu[data-screen='start'] .actions {
+    position: sticky;
+    bottom: -20px;
+    margin: 0 -24px -20px;
+    padding: 10px 24px 14px;
+    background: var(--paper);
+  }
+
+  .menu[data-screen='start'] .menu__panel {
+    padding: 20px 24px;
+  }
+}
+
+/* Leaves room to notice that there are cars to choose. */
+@media (max-height: 420px) {
+  .menu .pitch {
+    display: none;
   }
 }

@@ -22,6 +22,12 @@ export function button(
   return element;
 }
 
+/** Names the key that does the same; hidden where the player has no keyboard. */
+export function withShortcut(target: HTMLButtonElement, key: string): HTMLButtonElement {
+  target.append(el('span', { class: 'shortcut' }, ` (${key})`));
+  return target;
+}
+
 export function stars(earned: number): HTMLElement {
   const slots = [1, 2, 3].map((slot) =>
     el(

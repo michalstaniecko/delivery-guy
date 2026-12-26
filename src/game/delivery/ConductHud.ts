@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { SCORE_RULES } from '../../core/delivery/score';
 import type { DrivingRecord } from '../../core/roadRules/drivingRecord';
 import { OFFENCE_LABELS } from '../../ui/offenceLabels';
-import { HUD_DEPTH, HUD_MARGIN, HUD_TEXT_STYLE } from '../hud/hudStyle';
+import { HUD_DEPTH, HUD_TEXT_STYLE } from '../hud/hudStyle';
 
 const PENALTY_BACKGROUND = 'rgba(150, 38, 38, 0.92)';
 const PENALTY_SECONDS = 1.6;
@@ -23,10 +23,10 @@ export class ConductHud {
       .setDepth(HUD_DEPTH);
   }
 
-  show(record: DrivingRecord): void {
+  show(record: DrivingRecord, top: number): void {
     const text = messageFor(record);
     this.message
-      .setPosition(this.scene.scale.width / 2, HUD_MARGIN)
+      .setPosition(this.scene.scale.width / 2, top)
       .setVisible(text !== undefined)
       .setText(text ?? '');
   }

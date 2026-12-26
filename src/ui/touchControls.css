@@ -1,0 +1,117 @@
+.touch {
+  --button: min(76px, 21vw);
+  --edge: min(16px, 3vw);
+  --touch-face: rgb(29 42 31 / 0.6);
+  --touch-line: rgb(241 228 200 / 0.75);
+}
+
+.touch[hidden] {
+  display: none;
+}
+
+.touch,
+.touch * {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.touch__pad {
+  position: fixed;
+  bottom: 0;
+  display: grid;
+  gap: 8px;
+  padding: 12px var(--edge) 20px;
+}
+
+.touch__pad--steering {
+  left: 0;
+  grid-template-columns: repeat(2, var(--button));
+  grid-template-rows: var(--button);
+}
+
+.touch__pad--pedals {
+  right: 0;
+  grid-template-areas:
+    'handbrake gas'
+    'brake gas';
+  grid-template-columns: repeat(2, var(--button));
+  grid-template-rows: 52px var(--button);
+}
+
+.touch[data-steering='stick'] .touch__pad--steering {
+  visibility: hidden;
+}
+
+.touch__button {
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--touch-line);
+  border-radius: 14px;
+  background: var(--touch-face);
+  color: #f1e4c8;
+  font:
+    700 15px/1 system-ui,
+    sans-serif;
+}
+
+.touch__button--steerLeft,
+.touch__button--steerRight {
+  font-size: 30px;
+}
+
+.touch__button--handbrake {
+  grid-area: handbrake;
+}
+
+.touch__button--brakeOrReverse {
+  grid-area: brake;
+  font-size: 13.5px;
+}
+
+.touch__button--accelerate {
+  grid-area: gas;
+  font-size: 19px;
+}
+
+.touch__button--held {
+  border-color: #f1e4c8;
+  background: #f1e4c8;
+  color: var(--ink);
+}
+
+/* Large enough to put the thumb down without looking, but clear of the menu button. */
+.touch__stick-zone {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 45vw;
+  height: min(60vh, 320px);
+}
+
+.touch:not([data-steering='stick']) .touch__stick-zone {
+  display: none;
+}
+
+.touch__stick,
+.touch__knob {
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: 50%;
+}
+
+.touch__stick {
+  bottom: 20px;
+  left: 28px;
+  width: 116px;
+  height: 116px;
+  border: 2px solid var(--touch-line);
+  background: var(--touch-face);
+}
+
+.touch__knob {
+  inset: 28px;
+  background: #f1e4c8;
+}

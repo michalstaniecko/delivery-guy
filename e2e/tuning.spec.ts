@@ -45,6 +45,8 @@ test('a new top speed works at once, and the arrows still drive', async ({ page 
 });
 
 test('changes survive a reload, can be copied and can be undone', async ({ page, context }) => {
+  // Two page loads and many clicks take over 30 s on a slow CI browser.
+  test.setTimeout(60_000);
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await startGame(page);
   await page.keyboard.press('t');

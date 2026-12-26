@@ -12,7 +12,7 @@ import {
 import type { Delivery } from '../core/map/level';
 import type { MapEntry } from '../core/map/mapCatalogue';
 import type { Settings } from '../core/settings/settings';
-import { button, el } from './dom';
+import { button, el, withShortcut } from './dom';
 import { helpScreen } from './helpScreen';
 import { pauseScreen, resultScreen, type FinishedShift, type MenuActions } from './homeScreens';
 import './menu.css';
@@ -53,7 +53,10 @@ export class GameMenu {
     'aria-modal': 'true',
   });
   private readonly overlay = el('div', { class: 'menu' }, this.panel);
-  private readonly pauseButton = button('Menu (Esc)', () => this.show(['pause']));
+  private readonly pauseButton = withShortcut(
+    button('Menu', () => this.show(['pause'])),
+    'Esc',
+  );
   private readonly actions: MenuActions = {
     play: () => this.show(CLOSED_MENU),
     restart: () => this.restart(),
