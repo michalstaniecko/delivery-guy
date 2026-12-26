@@ -1,45 +1,50 @@
-import { TILE_SIDE, TILE_WIDTH, tileCenterToWorld, type Vec2 } from '../../core/iso';
+import { findCityBlocks, isRectangular } from '../../core/map/cityBlocks';
 import type { CityMap } from '../../core/map/cityMap';
-import type { MapCell } from '../../core/world/elements';
 
-/** Close to the colours in the game, so that the player recognizes the place. */
-const GROUND_COLOURS: Readonly<Record<string, string>> = {
-  roads: '#4d525e',
-  sidewalks: '#e6decd',
-  water: '#5fb2e0',
-};
-const GRASS_COLOUR = '#97cc74';
-const BUILDING_COLOUR = '#bfa98a';
-/** Hides the thin gaps that smooth edges would leave between tiles, in world pixels. */
-const OVERLAP = 6;
+const PIXELS_PER_TILE = 16;
+/** In tiles. */
+const BLOCK_CORNER_RADIUS = 1.1;
+/** Hides the thin gaps between neighbouring tiles. */
+const OVERLAP = 0.04;
+const COLOURS = { street: '#ffffff', water: '#5fb4e6' } as const;
 
+/** Streets and water of the whole map along its grid, transparent elsewhere. */
 export interface MinimapGround {
   image: HTMLCanvasElement;
-  /** Image pixels per world pixel. */
-  scale: number;
-  /** World position of the image's top left corner. */
-  origin: Vec2;
+  pixelsPerTile: number;
 }
 
-/** Draws the whole map from above once, to be moved under the car on every frame. */
-export function drawMinimapGround(map: CityMap, scale: number): MinimapGround {
-  const halfTile = TILE_WIDTH / 2;
-  const origin = { x: -map.rows * halfTile, y: -halfTile };
+export function drawMinimapGround(map: CityMap): MinimapGround {
   const image = document.createElement('canvas');
-  image.width = image.height = Math.ceil((map.cols + map.rows) * halfTile * scale);
+  image.width = map.cols * PIXELS_PER_TILE;
+  image.height = map.rows * PIXELS_PER_TILE;
   const context = image.getContext('2d')!;
-  const side = TILE_SIDE + OVERLAP;
-  for (const { col, row, cell } of map.tilesBackToFront()) {
-    const { x, y } = tileCenterToWorld({ col, row });
-    context.setTransform(scale, 0, 0, scale, (x - origin.x) * scale, (y - origin.y) * scale);
-    context.rotate(Math.PI / 4);
-    context.fillStyle = colourOf(cell);
-    context.fillRect(-side / 2, -side / 2, side, side);
-  }
-  return { image, scale, origin };
+  context.scale(PIXELS_PER_TILE, PIXELS_PER_TILE);
+  const fillTiles = (isWanted: (col: number, row: number) => boolean) => {
+    for (const { col, row } of map.tilesBackToFront()) {
+      if (isWanted(col, row)) context.fillRect(col, row, 1 + OVERLAP, 1 + OVERLAP);
+    }
+  };
+  context.fillStyle = COLOURS.street;
+  fillTiles((col, row) => map.isRoad(col, row));
+  roundCorners(context, map);
+  // Under the streets, so that they cross it as bridges.
+  context.globalCompositeOperation = 'destination-over';
+  context.fillStyle = COLOURS.water;
+  fillTiles((col, row) => map.cellAt(col, row)?.ground.group === 'water');
+  return { image, pixelsPerTile: PIXELS_PER_TILE };
 }
 
-function colourOf({ ground, object }: MapCell): string {
-  if (object?.group === 'buildings') return BUILDING_COLOUR;
-  return GROUND_COLOURS[ground.group] ?? GRASS_COLOUR;
+/** Lets the streets into the corners of the blocks between them. */
+function roundCorners(context: CanvasRenderingContext2D, map: CityMap): void {
+  for (const block of findCityBlocks(map).filter(isRectangular)) {
+    const { left, top, cols, rows } = block;
+    context.fillRect(left, top, cols, rows);
+    context.save();
+    context.globalCompositeOperation = 'destination-out';
+    context.beginPath();
+    context.roundRect(left, top, cols, rows, BLOCK_CORNER_RADIUS);
+    context.fill();
+    context.restore();
+  }
 }

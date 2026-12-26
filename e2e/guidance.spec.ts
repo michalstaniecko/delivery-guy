@@ -18,6 +18,16 @@ test('a minimap replaces the badges of targets out of view', async ({ page }, te
   await testInfo.attach('minimap', { body: await page.screenshot(), contentType: 'image/png' });
 });
 
+test('the minimap leaves the screen while a menu is open', async ({ page }) => {
+  await startGame(page, MAP_WITH_MANY_ADDRESSES);
+  const minimap = page.locator('canvas.minimap');
+  await expect(minimap).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(minimap).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(minimap).toBeVisible();
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport, userAgent, deviceScaleFactor, isMobile, hasTouch });
 
@@ -28,6 +38,7 @@ test.describe('on a phone', () => {
     await expect.poll(async () => (await readGuidance(page)).edgeMarks.length).toBe(8);
     const { targets, badges, hasMinimap } = await readGuidance(page);
     expect(hasMinimap).toBe(false);
+    await expect(page.locator('canvas.minimap')).toBeHidden();
     const named = targets.filter(({ isInView, isNearest }) => isInView || isNearest);
     expect(badges.map(({ id }) => id).sort()).toEqual(named.map(({ id }) => id).sort());
     await testInfo.attach('edge', { body: await page.screenshot(), contentType: 'image/png' });

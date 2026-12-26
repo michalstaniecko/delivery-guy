@@ -7,11 +7,11 @@ const pads = { left: { width: 180, height: 110 }, right: { width: 190, height: 1
 describe('layoutHud', () => {
   it('uses the whole window without touch buttons', () => {
     expect(layoutHud({ width: 1280, height: 720 }, undefined)).toEqual({
-      objective: { x: 640, bottom: 704, maxWidth: 884 },
+      objective: { x: 640, bottom: 704, maxWidth: 798 },
       warningTop: 16,
       badges: { x: 48, y: 145, width: 1184, height: 475 },
       badgeScale: 1,
-      minimap: { x: 16, y: 538, width: 166, height: 166 },
+      minimap: { x: 16, y: 495, width: 209, height: 209 },
     });
   });
 

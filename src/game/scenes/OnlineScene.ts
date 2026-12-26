@@ -520,6 +520,7 @@ export class OnlineScene extends Phaser.Scene {
 
   private hideMatch(): void {
     this.matchHud.hide();
+    this.guide?.hide();
     this.serviceBar.show(undefined, this.parkedCar());
     for (const marker of this.markers) marker.show('idle');
   }

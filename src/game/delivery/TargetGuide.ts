@@ -35,6 +35,8 @@ export interface Guidance {
   hasMinimap: boolean;
 }
 
+const NOTHING: Guidance = { targets: [], badges: [], edgeMarks: [], hasMinimap: false };
+
 /**
  * Leads to the targets: with a badge over each one in view, and to the others with a minimap
  * or, on a touch screen, which has no room for it, with marks along the edge of the window.
@@ -43,7 +45,7 @@ export class TargetGuide {
   private readonly badges: ReadonlyMap<string, TargetBadge>;
   private readonly minimap: Minimap;
   private readonly edgeMarks: EdgeMarks;
-  private shown: Guidance = { targets: [], badges: [], edgeMarks: [], hasMinimap: false };
+  private shown = NOTHING;
 
   constructor(
     private readonly hudScene: Phaser.Scene,
@@ -90,7 +92,7 @@ export class TargetGuide {
     const badges = layoutBadges(
       this.requestBadges(targets, edgeMarks),
       badgeArea,
-      minimap && Minimap.areaWithLabels(minimap),
+      minimap && this.minimap.occupiedArea(minimap),
     );
     for (const [id, view] of this.badges) {
       view.show(
@@ -100,11 +102,18 @@ export class TargetGuide {
     }
     this.edgeMarks.show(edgeMarks);
     if (minimap) {
-      this.minimap.show(minimap, targets, car, showDistances);
+      this.minimap.show(minimap, targets, car);
     } else {
       this.minimap.hide();
     }
     this.shown = { targets, badges, edgeMarks, hasMinimap: minimap !== undefined };
+  }
+
+  hide(): void {
+    for (const badge of this.badges.values()) badge.show(undefined, 0);
+    this.edgeMarks.show([]);
+    this.minimap.hide();
+    this.shown = NOTHING;
   }
 
   private markEdge(
