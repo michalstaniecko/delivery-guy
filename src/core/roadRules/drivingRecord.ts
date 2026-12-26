@@ -13,6 +13,14 @@ export const ROAD_RULES = {
   secondsBetweenCollisions: 1,
 } as const;
 
+/** Spares a driver who only cuts a corner the warning. */
+const WARNING_AFTER_SECONDS = 0.5;
+
+/** An offence that goes on and will soon count, once it is time to warn the player. */
+export function imminentOffence({ ongoing }: DrivingRecord): Offence | undefined {
+  return ongoing && ongoing.seconds >= WARNING_AFTER_SECONDS ? ongoing.offence : undefined;
+}
+
 /** How well the player has kept to the rules of the road during one shift. */
 export interface DrivingRecord {
   /** Distance driven on the road in the direction of its lane. */

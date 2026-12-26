@@ -1,12 +1,9 @@
-import { groundSpeed } from '../car/carPhysics';
-import type { CarState } from '../car/types';
 import { isInPlace, type Place, type Places } from './places';
+import { stepService, type ServedCar, type Service } from './service';
 
 export const SHIFT_RULES = {
   /** How long the car must stand on a place, in total, to load or hand over parcels. */
   serviceSeconds: 0.7,
-  /** World pixels per second; anything slower counts as standing still. */
-  standstillSpeed: 40,
 } as const;
 
 /** Time goals of a map, as each map takes a different time to drive around. */
@@ -27,11 +24,8 @@ export interface ShiftState {
   parcelCapacity: number;
   parcelsOnBoard: number;
   deliveredIds: readonly string[];
-  /** Loading or unloading in progress, with the share of it already done. */
-  service?: { placeId: string; progress: number } | undefined;
+  service?: Service | undefined;
 }
-
-type ServedCar = Pick<CarState, 'position' | 'speed' | 'sideSpeed'>;
 
 export function createShift(
   { deliveries }: Places,
@@ -90,13 +84,8 @@ function serve(
   );
   if (!place) return { ...shift, service: undefined };
 
-  const started = shift.service?.placeId === place.id ? shift.service : undefined;
-  // Braking a little too long rolls the car back, so moving only pauses the service.
-  const isStanding = groundSpeed(car) < SHIFT_RULES.standstillSpeed;
-  if (!isStanding) return { ...shift, service: started };
-
-  const progress = (started?.progress ?? 0) + stepProgress;
-  if (progress < 1) return { ...shift, service: { placeId: place.id, progress } };
+  const service = stepService(shift.service, place, car, stepProgress);
+  if (!service || service.progress < 1) return { ...shift, service };
   return place === places.depot ? loadParcels(shift, places) : deliverParcel(shift, place);
 }
 

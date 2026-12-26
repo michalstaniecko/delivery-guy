@@ -1,8 +1,9 @@
 dist
+dist-server
 node_modules
 playwright-report
 test-results
 public/assets/traffic
 public/assets/vehicles
-tools
+tools/blender
 package-lock.json
