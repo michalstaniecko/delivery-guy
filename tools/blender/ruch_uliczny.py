@@ -5,7 +5,7 @@ Kadr (--ortho) bierze sie z KADR i musi zgadzac sie z frameMetres w src/game/tra
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 KADR = {'hatchback':6,'sedan':6,'estate':6,'suv':6,'offroader':6,'courier':7.5,'truck':9,'tipper':9,'excavator':9,'loader':9}
-KIERUNKI = 64
+KIERUNKI = 128
 AUTO = sys.argv[sys.argv.index('--auto')+1]
 sys.argv += ['--ortho', str(KADR[AUTO]), '--dirs', str(KIERUNKI)]
 from scena import *

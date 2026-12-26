@@ -4,7 +4,7 @@ import { TILE_SIDE, type Vec2 } from '../iso';
 import { mayEnter, roomTakenAtExit, type WaitingCrossing } from './junctions';
 import type { Lane, LaneNode, Turn } from './laneNetwork';
 import { findBlockage, type Blockage } from './obstacles';
-import { extendRoute, pointOnRoute, type Route } from './route';
+import { easedPointOnRoute, extendRoute, pointOnRoute, routeLength, type Route } from './route';
 import type { TrafficKind } from './trafficKinds';
 import type { Driving, Surroundings, TrafficVehicle } from './trafficVehicle';
 
@@ -23,6 +23,8 @@ const DRIVING = {
   flowingSpeed: 60,
   /** Seconds for the drift from the lane to shrink to about a third. */
   driftFade: 0.35,
+  /** The wheels begin to turn this far before the vehicle's middle reaches a bend. */
+  turnInDistance: 65,
 } as const;
 
 const TURN_SPEEDS: Readonly<Record<Turn, number>> = {
@@ -88,14 +90,18 @@ function isStray({ obstacle }: Blockage, { strayIds }: Surroundings): boolean {
   return obstacle.vehicleId !== undefined && strayIds.has(obstacle.vehicleId);
 }
 
-/** Each axle follows the lane, so a long vehicle cuts corners as it would in reality. */
+/**
+ * Each axle follows the lane, so a long vehicle cuts corners as it would in reality. That already
+ * softens its turns, so its axles need less easing than those of a short one.
+ */
 export function poseOnRoute(
   { route, distance, drift }: Pick<Driving, 'route' | 'distance' | 'drift'>,
   { spec }: TrafficKind,
   speed: number,
 ): CarState {
-  const frontAxle = pointOnRoute(route, distance + spec.axleOffset);
-  const rearAxle = pointOnRoute(route, distance - spec.axleOffset);
+  const easing = 2 * (DRIVING.turnInDistance - spec.axleOffset);
+  const frontAxle = easedPointOnRoute(route, distance + spec.axleOffset, easing);
+  const rearAxle = easedPointOnRoute(route, distance - spec.axleOffset, easing);
   const along = subtract(frontAxle, rearAxle);
   return {
     position: add(scale(add(frontAxle, rearAxle), 0.5), drift.offset),
@@ -112,16 +118,19 @@ function fadeDrift({ offset, heading }: Driving['drift'], dt: number): Driving['
 }
 
 function forgetPassedLanes(mode: Driving, { spec }: TrafficKind): Driving {
-  const [first, ...rest] = mode.route;
-  const rear = mode.distance - spec.length / 2;
-  if (rest.length === 0 || rear <= first!.length) return mode;
-  const isCrossingLeft = mode.crossing?.lanes.at(-1) === first;
-  return {
-    ...mode,
-    route: rest,
-    distance: mode.distance - first!.length,
-    crossing: isCrossingLeft ? undefined : mode.crossing,
-  };
+  const { route, distance } = mode;
+  const crossing = hasLeftCrossing(mode, distance - spec.length / 2) ? undefined : mode.crossing;
+  const [first, ...rest] = route;
+  // The pose depends on the lanes behind for as long as the vehicle straightens up.
+  const isNeeded = distance - DRIVING.turnInDistance <= first!.length;
+  if (rest.length === 0 || isNeeded) return { ...mode, crossing };
+  return { ...mode, route: rest, distance: distance - first!.length, crossing };
+}
+
+function hasLeftCrossing({ route, crossing }: Driving, rear: number): boolean {
+  if (!crossing) return false;
+  const lastLane = route.lastIndexOf(crossing.lanes.at(-1)!);
+  return rear > routeLength(route.slice(0, lastLane + 1));
 }
 
 function brakingDistance(speed: number, braking: number): number {
@@ -136,9 +145,9 @@ function turnSpeedLimit(route: Route, distance: number, braking: number): number
   let limit = Infinity;
   let start = 0;
   for (const { turn, length } of route) {
-    const isAhead = start + length > distance;
-    const remaining = Math.max(0, start - distance);
-    if (isAhead)
+    const isTurning = start + length > distance - DRIVING.turnInDistance;
+    const remaining = Math.max(0, start - DRIVING.turnInDistance - distance);
+    if (isTurning)
       limit = Math.min(limit, Math.hypot(TURN_SPEEDS[turn], speedOver(remaining, braking)));
     start += length;
   }

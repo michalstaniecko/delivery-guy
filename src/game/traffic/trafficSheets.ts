@@ -1,8 +1,9 @@
 import type Phaser from 'phaser';
 import { TRAFFIC_KIND_IDS, type TrafficKindId } from '../../core/traffic/trafficKinds';
 
+/** As many as the player has: with fewer, a vehicle in a bend visibly jumps from one to the next. */
+export const TRAFFIC_DIRECTIONS = 128;
 /** Smaller than the player's sheets, as all of them stay in the memory of the GPU at once. */
-export const TRAFFIC_DIRECTIONS = 64;
 export const FRAME_PIXELS_PER_METRE = 128 / 6;
 /** Height in metres of the point that the render's camera looks at, see `tools/blender/scena.py`. */
 const CAMERA_TARGET_HEIGHT = 0.8;
