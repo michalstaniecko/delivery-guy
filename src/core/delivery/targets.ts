@@ -1,5 +1,5 @@
 import type { Vec2 } from '../iso';
-import type { PointerMode } from '../settings/settings';
+import type { GuideMode } from '../settings/settings';
 
 export interface Size {
   width: number;
@@ -26,7 +26,7 @@ export interface GuidedTarget extends Target {
 export function chooseTargets(
   targets: readonly Target[],
   window: Size,
-  mode: PointerMode,
+  mode: GuideMode,
 ): GuidedTarget[] {
   const passing = targets.filter(({ isPermanent }) => !isPermanent);
   const nearest = nearestOf(passing.length > 0 ? passing : targets);

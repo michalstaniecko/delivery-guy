@@ -68,6 +68,31 @@ describe('layoutEdgeMarks', () => {
   });
 });
 
+describe('marks shown before', () => {
+  const rightOfCar = (aY: number) => [
+    target('A', { x: 5000, y: aY }),
+    target('B', { x: 5000, y: 300 }),
+  ];
+  const middleOfA = (marks: ReturnType<typeof layoutEdgeMarks>) =>
+    marks.find(({ id }) => id === 'A')!.middle;
+
+  it('glide past each other when their order changes', () => {
+    const before = layoutEdgeMarks(rightOfCar(290), CAR, FRAME);
+    const after = layoutEdgeMarks(rightOfCar(310), CAR, FRAME);
+    const between = layoutEdgeMarks(rightOfCar(310), CAR, FRAME, before, 0.5);
+    const [start, end] = [middleOfA(before).y, middleOfA(after).y];
+    expect(end - start).toBeGreaterThan(40);
+    expect(middleOfA(between).y).toBeCloseTo((start + end) / 2);
+  });
+
+  it('take the shorter way round, over where the edge closes', () => {
+    const before = layoutEdgeMarks([target('A', { x: -5000, y: -7000 })], CAR, FRAME);
+    const between = layoutEdgeMarks([target('A', { x: -4500, y: -9000 })], CAR, FRAME, before, 0.5);
+    const { x, y } = middleOfA(between);
+    expect(Math.hypot(x, y)).toBeLessThan(60);
+  });
+});
+
 describe('markLength', () => {
   it('grows on the way to the target, within limits', () => {
     const lengths = [1000, 220, 120, 30, 0].map((m) => markLength(m * SIMULATION.pixelsPerMetre));

@@ -23,6 +23,8 @@ import { DELIVERY_COLOURS } from './deliveryStyle';
 const ANCHOR_LIFT = { world: TILE_HEIGHT, window: 38 } as const;
 /** From the edge of the window to the middle of the marks along it. */
 const EDGE_MARK_INSET = 8;
+/** How quickly edge marks move to where they should be, per second. */
+const GLIDE_RATE = 14;
 
 /** What the player is shown now, for tests. */
 export interface Guidance {
@@ -68,7 +70,7 @@ export class TargetGuide {
   show(
     places: readonly Place[],
     car: CarState,
-    { pointers, showDistances }: Settings,
+    { guidedTargets, showDistances }: Settings,
     { badges: badgeArea, badgeScale, minimap }: HudLayout,
     dt: number,
   ): void {
@@ -76,15 +78,15 @@ export class TargetGuide {
     const targets = chooseTargets(
       places.map((place) => this.locate(place, car)),
       { width, height },
-      pointers,
+      guidedTargets,
     );
-    const edgeMarks = minimap ? [] : this.markEdge(targets, car, { width, height });
+    const edgeMarks = minimap ? [] : this.markEdge(targets, car, { width, height }, dt);
     for (const { id, distance } of targets) {
       const badge = this.badges.get(id)!;
       badge.setScale(badgeScale);
       badge.setMetres(showDistances ? shownMetres(distance) : undefined);
     }
-    const badges = layoutBadges(this.requestBadges(targets, edgeMarks), badgeArea);
+    const badges = layoutBadges(this.requestBadges(targets, edgeMarks), badgeArea, minimap);
     for (const [id, view] of this.badges) {
       view.show(
         badges.find((badge) => badge.id === id),
@@ -104,11 +106,14 @@ export class TargetGuide {
     targets: readonly GuidedTarget[],
     car: CarState,
     window: { width: number; height: number },
+    dt: number,
   ): EdgeMark[] {
     return layoutEdgeMarks(
       targets.filter(({ isInView }) => !isInView),
       this.toWindow(car.position),
       growRect({ x: 0, y: 0, ...window }, -EDGE_MARK_INSET),
+      this.shown.edgeMarks,
+      1 - Math.exp(-GLIDE_RATE * dt),
     );
   }
 
@@ -122,7 +127,9 @@ export class TargetGuide {
       const { id, position, isInView, isNearest } = target;
       const mark = isNearest ? edgeMarks.find((candidate) => candidate.id === id) : undefined;
       const anchor = isInView ? { x: position.x, y: position.y - lift } : mark?.middle;
-      return anchor ? [{ target, anchor, size: this.badges.get(id)!.size }] : [];
+      return anchor
+        ? [{ target, anchor, size: this.badges.get(id)!.size, isAtEdge: !isInView }]
+        : [];
     });
   }
 

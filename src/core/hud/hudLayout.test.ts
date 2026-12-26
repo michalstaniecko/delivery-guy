@@ -9,7 +9,7 @@ describe('layoutHud', () => {
     expect(layoutHud({ width: 1280, height: 720 }, undefined)).toEqual({
       objective: { x: 640, bottom: 704, maxWidth: 576 },
       warningTop: 16,
-      badges: { x: 48, y: 145, width: 1184, height: 347 },
+      badges: { x: 48, y: 145, width: 1184, height: 475 },
       badgeScale: 1,
       minimap: { x: 16, y: 544, width: 320, height: 160 },
     });

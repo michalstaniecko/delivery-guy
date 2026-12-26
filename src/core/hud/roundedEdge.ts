@@ -74,7 +74,8 @@ export class RoundedEdge {
       y: Math.min(Math.max(y, topLeft.y + this.radius), bottomRight.y),
     };
     const turnsFromTop = Math.atan2(y - inner.y, x - inner.x) / QUARTER_TURN + 1;
-    const turns = turnsFromTop < 0 ? turnsFromTop + this.sides.length : turnsFromTop;
+    // Not just adding, which would round a tiny negative number up to a whole turn.
+    const turns = (turnsFromTop + this.sides.length) % this.sides.length;
     const index = Math.floor(turns);
     const { offset, start, direction } = this.sides[index]!;
     const alongSide = (inner.x - start.x) * direction.x + (inner.y - start.y) * direction.y;

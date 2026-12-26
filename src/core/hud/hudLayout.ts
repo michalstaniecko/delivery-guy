@@ -32,8 +32,6 @@ const BADGE_SIDE = 48;
 const TOUCH_BADGE = { side: 34, top: TOP_CORNERS_HEIGHT + 25, scale: 0.78 } as const;
 /** Twice as wide as it is high, like every map in this projection. */
 const MINIMAP = { share: 0.25, minWidth: 230, maxWidth: 380, maxHeightShare: 0.3 } as const;
-/** Between the middle of the lowest badge and the minimap, with room for its arrow. */
-const BADGE_ABOVE_MINIMAP = 52;
 const OBJECTIVE_HEIGHT = 84;
 /** Narrower than this, the objective would wrap into a tall column. */
 const MIN_WIDTH_BETWEEN_PADS = 280;
@@ -65,12 +63,7 @@ function layoutWithoutPads({ width, height }: Size): HudLayout {
   return {
     objective: { ...besideMinimap(width, minimap), bottom: height - MARGIN },
     warningTop: MARGIN,
-    badges: area(
-      BADGE_SIDE,
-      TOP_CORNERS_HEIGHT,
-      width - BADGE_SIDE,
-      minimap.y - BADGE_ABOVE_MINIMAP,
-    ),
+    badges: area(BADGE_SIDE, TOP_CORNERS_HEIGHT, width - BADGE_SIDE, height - 100),
     badgeScale: 1,
     minimap,
   };

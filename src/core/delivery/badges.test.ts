@@ -17,6 +17,7 @@ function request(id: string, x: number, y: number): BadgeRequest {
     },
     anchor: { x, y: y - LIFT },
     size: { width: 120, height: 30 },
+    isAtEdge: false,
   };
 }
 
@@ -30,6 +31,14 @@ describe('layoutBadges', () => {
   it('keeps the whole badge between the sides of the view', () => {
     const [badge] = layoutBadges([request('A', 990, 300 + LIFT)], VIEW);
     expect(badge).toMatchObject({ x: 900 - 120 / 2, y: 300 });
+  });
+
+  it('raises only the badges that would cover the obstacle', () => {
+    const obstacle = { x: 0, y: 400, width: 300, height: 200 };
+    const requests = [request('above', 200, 540), request('beside', 700, 540)];
+    const [above, beside] = layoutBadges(requests, VIEW, obstacle).sort((a, b) => a.x - b.x);
+    expect(above!.y + 30 / 2).toBeLessThan(obstacle.y);
+    expect(beside!.y).toBe(540 - LIFT);
   });
 
   it.each([

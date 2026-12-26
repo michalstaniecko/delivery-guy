@@ -31,6 +31,9 @@ export class TargetBadge {
   private width = 0;
   private scale = 1;
   private shownShiftY = 0;
+  private isAtEdge = false;
+  /** Left over from the jump between the edge of the window and the target, on its way to zero. */
+  private lag = { x: 0, y: 0 };
 
   constructor(
     scene: Phaser.Scene,
@@ -85,10 +88,16 @@ export class TargetBadge {
     this.arrow.setPosition(arrow.x, arrow.y).setRotation(badge.angle);
   }
 
-  /** Follows the target at once, but slides when only the neighbouring badges moved. */
-  private moveTo({ x, y, shiftY }: Badge, fraction: number): void {
+  /** Follows the target at once, but slides when neighbouring badges moved or it left the edge. */
+  private moveTo({ x, y, shiftY, isAtEdge }: Badge, fraction: number): void {
+    if (isAtEdge !== this.isAtEdge) {
+      this.isAtEdge = isAtEdge;
+      this.shownShiftY = shiftY;
+      this.lag = { x: this.container.x - x, y: this.container.y - y };
+    }
     this.shownShiftY += (shiftY - this.shownShiftY) * fraction;
-    this.container.setPosition(x, y - shiftY + this.shownShiftY);
+    this.lag = { x: this.lag.x * (1 - fraction), y: this.lag.y * (1 - fraction) };
+    this.container.setPosition(x + this.lag.x, y - shiftY + this.shownShiftY + this.lag.y);
   }
 
   private redraw(): void {

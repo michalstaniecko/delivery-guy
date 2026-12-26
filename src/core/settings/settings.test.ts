@@ -4,7 +4,7 @@ import { DEFAULT_SETTINGS, parseSettings, type Settings } from './settings';
 describe('parseSettings', () => {
   it('keeps valid saved settings', () => {
     const saved: Settings = {
-      pointers: 'nearest',
+      guidedTargets: 'nearest',
       showDistances: false,
       camera: 'far',
       showControls: false,
@@ -17,8 +17,12 @@ describe('parseSettings', () => {
     expect(parseSettings(saved)).toEqual(DEFAULT_SETTINGS);
   });
 
+  it('ignores the old choice of arrows, which a phone saved without being asked', () => {
+    expect(parseSettings({ pointers: 'nearest' })).toEqual(DEFAULT_SETTINGS);
+  });
+
   it('replaces only the fields it does not understand', () => {
-    expect(parseSettings({ pointers: 'laser', camera: 'near', showDistances: 'no' })).toEqual({
+    expect(parseSettings({ guidedTargets: 'laser', camera: 'near', showDistances: 'no' })).toEqual({
       ...DEFAULT_SETTINGS,
       camera: 'near',
     });

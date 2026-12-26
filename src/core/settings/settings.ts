@@ -1,15 +1,15 @@
-export const POINTER_MODES = ['all', 'nearest', 'off'] as const;
+export const GUIDE_MODES = ['all', 'nearest', 'off'] as const;
 export const TOUCH_STEERINGS = ['buttons', 'stick'] as const;
 export const CAMERA_DISTANCES = ['near', 'normal', 'far'] as const;
 
 /** Which off-screen targets the player is led to, besides the depot. */
-export type PointerMode = (typeof POINTER_MODES)[number];
+export type GuideMode = (typeof GUIDE_MODES)[number];
 /** What the left thumb steers with on a touch screen. */
 export type TouchSteering = (typeof TOUCH_STEERINGS)[number];
 export type CameraDistance = (typeof CAMERA_DISTANCES)[number];
 
 export interface Settings {
-  pointers: PointerMode;
+  guidedTargets: GuideMode;
   showDistances: boolean;
   camera: CameraDistance;
   showControls: boolean;
@@ -17,7 +17,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  pointers: 'all',
+  guidedTargets: 'all',
   showDistances: true,
   camera: 'normal',
   showControls: true,
@@ -31,7 +31,7 @@ export function parseSettings(saved: unknown): Settings {
   const fields: Partial<Record<keyof Settings, unknown>> =
     typeof saved === 'object' && saved !== null ? saved : {};
   return {
-    pointers: oneOf(POINTER_MODES, fields.pointers, DEFAULT_SETTINGS.pointers),
+    guidedTargets: oneOf(GUIDE_MODES, fields.guidedTargets, DEFAULT_SETTINGS.guidedTargets),
     showDistances: booleanOr(fields.showDistances, DEFAULT_SETTINGS.showDistances),
     camera: oneOf(CAMERA_DISTANCES, fields.camera, DEFAULT_SETTINGS.camera),
     showControls: booleanOr(fields.showControls, DEFAULT_SETTINGS.showControls),

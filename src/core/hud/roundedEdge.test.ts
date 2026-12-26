@@ -42,6 +42,13 @@ describe('RoundedEdge', () => {
     expect(Math.abs(x - centre.x)).toBeCloseTo(Math.abs(y - centre.y));
   });
 
+  it('takes a point a rounding error away from where the edge closes', () => {
+    const phone = new RoundedEdge({ x: 8, y: 8, width: 374, height: 648 }, 22);
+    const { x, y } = phone.pointAt(phone.distanceNearest({ x: 29.999999999999996, y: 8 }));
+    expect(x).toBeCloseTo(30);
+    expect(y).toBeCloseTo(8);
+  });
+
   it('has no gaps, also where it closes', () => {
     for (let at = -30; at < edge.length + 30; at += 5) {
       const from = edge.pointAt(at);

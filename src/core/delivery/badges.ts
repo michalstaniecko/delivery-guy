@@ -8,6 +8,7 @@ export interface BadgeRequest {
   /** Where the middle of the badge should be. */
   anchor: Vec2;
   size: Size;
+  isAtEdge: boolean;
 }
 
 /** A name badge, by its centre, with the direction of its arrow. */
@@ -16,25 +17,43 @@ export interface Badge extends Vec2 {
   /** Radians, clockwise from the screen's right. */
   angle: number;
   isNearest: boolean;
+  /** Beside a mark on the edge of the window rather than over the target. */
+  isAtEdge: boolean;
   /** How far down the badge was moved to make room for another; negative when moved up. */
   shiftY: number;
 }
 
 const BADGE_GAP = 18;
+/** Between the middle of a badge and an obstacle below it, with room for its arrow. */
+const ABOVE_OBSTACLE = 52;
 const SHOWN_METRES_STEP = 5;
 
-/** Puts badges as near to their anchors as fits inside `view` without covering one another. */
-export function layoutBadges(requests: readonly BadgeRequest[], view: ScreenRect): Badge[] {
+/**
+ * Puts badges as near to their anchors as fits inside `view` without covering one another
+ * or `obstacle`, which stands at the bottom of the window.
+ */
+export function layoutBadges(
+  requests: readonly BadgeRequest[],
+  view: ScreenRect,
+  obstacle?: ScreenRect,
+): Badge[] {
   const placed = requests.map((request): PlacedBadge => {
     const { anchor, size } = request;
     const x = clamp(anchor.x, view.x + size.width / 2, view.x + view.width - size.width / 2);
-    const y = clamp(anchor.y, view.y, view.y + view.height);
-    return { request, x, y, unshiftedY: y };
+    const isOverObstacle =
+      obstacle !== undefined &&
+      x + size.width / 2 + BADGE_GAP > obstacle.x &&
+      x - size.width / 2 - BADGE_GAP < obstacle.x + obstacle.width;
+    const viewBottom = view.y + view.height;
+    const bottom = isOverObstacle ? Math.min(viewBottom, obstacle.y - ABOVE_OBSTACLE) : viewBottom;
+    const y = clamp(anchor.y, view.y, bottom);
+    return { request, x, y, unshiftedY: y, bottom };
   });
-  return stackOverlapping(placed, view.y + view.height).map(({ request, x, y, unshiftedY }) => {
+  return stackOverlapping(placed).map(({ request, x, y, unshiftedY }) => {
     const { id, position, isNearest } = request.target;
     const angle = Math.atan2(position.y - y, position.x - x);
-    return { id, x, y, angle, isNearest, shiftY: y - unshiftedY };
+    const { isAtEdge } = request;
+    return { id, x, y, angle, isNearest, isAtEdge, shiftY: y - unshiftedY };
   });
 }
 
@@ -61,10 +80,12 @@ function clamp(value: number, min: number, max: number): number {
 interface PlacedBadge extends Vec2 {
   request: BadgeRequest;
   unshiftedY: number;
+  /** As low as it may go. */
+  bottom: number;
 }
 
-/** Moves badges down off those above them, then back up where that ran past `bottom`. */
-function stackOverlapping(badges: readonly PlacedBadge[], bottom: number): PlacedBadge[] {
+/** Moves badges down off those above them, then back up where that ran past their `bottom`. */
+function stackOverlapping(badges: readonly PlacedBadge[]): PlacedBadge[] {
   const downwards: PlacedBadge[] = [];
   for (const badge of [...badges].sort((a, b) => a.y - b.y)) {
     const lowestFree = downwards
@@ -77,7 +98,7 @@ function stackOverlapping(badges: readonly PlacedBadge[], bottom: number): Place
     const highestFree = upwards
       .filter((below) => shareColumn(below, badge))
       .map((below) => below.y - verticalSpacing(below, badge));
-    upwards.push({ ...badge, y: Math.min(badge.y, bottom, ...highestFree) });
+    upwards.push({ ...badge, y: Math.min(badge.y, badge.bottom, ...highestFree) });
   }
   return upwards;
 }
