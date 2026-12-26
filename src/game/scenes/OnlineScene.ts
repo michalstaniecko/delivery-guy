@@ -175,7 +175,12 @@ export class OnlineScene extends Phaser.Scene {
     this.serviceBar = new ServiceBar(this);
     this.speedHud = new SpeedHud(hudScene);
     this.speedHud.setControlsVisible(false);
-    this.guide = delivery && new TargetGuide(hudScene, this.cameras.main, map, delivery.places);
+    this.guide =
+      delivery &&
+      new TargetGuide(hudScene, this.cameras.main, map, delivery.places, {
+        // The tickets with the orders call the addresses by name.
+        hasNames: true,
+      });
     this.markers = delivery
       ? [delivery.places.depot, ...delivery.places.deliveries].map(
           (place) => new PlaceMarker(this, place),

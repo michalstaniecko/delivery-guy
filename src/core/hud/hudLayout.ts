@@ -30,8 +30,8 @@ const TOP_CORNERS_HEIGHT = 145;
 const BADGE_SIDE = 48;
 /** Small, to keep clear of the car in the middle; below the menu button there is room for an arrow. */
 const TOUCH_BADGE = { side: 34, top: TOP_CORNERS_HEIGHT + 25, scale: 0.78 } as const;
-/** Twice as wide as it is high, like every map in this projection. */
-const MINIMAP = { share: 0.25, minWidth: 230, maxWidth: 380, maxHeightShare: 0.3 } as const;
+/** Diameter of the circle, as a share of the shorter side of the window. */
+const MINIMAP = { share: 0.23, min: 120, max: 200 } as const;
 const OBJECTIVE_HEIGHT = 84;
 /** Narrower than this, the objective would wrap into a tall column. */
 const MIN_WIDTH_BETWEEN_PADS = 280;
@@ -70,11 +70,10 @@ function layoutWithoutPads({ width, height }: Size): HudLayout {
 }
 
 /** In the lower left corner, the only one that nothing else uses. */
-function placeMinimap(window: Size): ScreenRect {
-  const { share, minWidth, maxWidth, maxHeightShare } = MINIMAP;
-  const wanted = Math.min(Math.max(window.width * share, minWidth), maxWidth);
-  const height = Math.round(Math.min(wanted / 2, window.height * maxHeightShare));
-  return { x: MARGIN, y: window.height - MARGIN - height, width: 2 * height, height };
+function placeMinimap({ width, height }: Size): ScreenRect {
+  const { share, min, max } = MINIMAP;
+  const size = Math.round(Math.min(Math.max(Math.min(width, height) * share, min), max));
+  return { x: MARGIN, y: height - MARGIN - size, width: size, height: size };
 }
 
 function besideMinimap(
