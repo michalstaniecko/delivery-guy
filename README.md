@@ -39,11 +39,11 @@ docker compose up --build    # całość w Dockerze: http://localhost:8080
 npx tsx tools/load-test.ts ws://localhost:2567 20   # 20 pokoi po 3 graczy (serwer z JOINS_PER_MINUTE=1000)
 ```
 
-| Kontener | Zmienna            | Znaczenie                                                                                      |
-| -------- | ------------------ | ---------------------------------------------------------------------------------------------- |
-| `web`    | `GAME_SERVER_URL`  | Adres serwera gry dla przeglądarek, np. `wss://gra-ws.example.com`. Puste: ten sam host, 2567. |
-| `game`   | `MAX_ROOMS`        | Najwięcej pokoi naraz, domyślnie 20.                                                           |
-| `game`   | `JOINS_PER_MINUTE` | Ile razy na minutę jeden adres IP może wejść do pokoju, domyślnie 60.                          |
+| Kontener | Zmienna            | Znaczenie                                                                                                         |
+| -------- | ------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `web`    | `GAME_SERVER_URL`  | Adres serwera gry dla przeglądarek, np. `wss://gra-ws.example.com` (nie adres strony). Puste: ten sam host, 2567. |
+| `game`   | `MAX_ROOMS`        | Najwięcej pokoi naraz, domyślnie 20.                                                                              |
+| `game`   | `JOINS_PER_MINUTE` | Ile razy na minutę jeden adres IP może wejść do pokoju, domyślnie 60.                                             |
 
 Przed zamknięciem serwer czeka, aż skończą się trwające mecze (do ok. 5 minut), więc przy wdrożeniu daj mu na to czas.
 

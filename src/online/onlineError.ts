@@ -3,6 +3,7 @@ import { REFUSALS } from '../net/protocol';
 const MESSAGES = {
   unavailable: 'Gra online jest teraz niedostępna.',
   unreachable: 'Nie udało się połączyć z serwerem gry. Sprawdź internet i spróbuj ponownie.',
+  misconfigured: 'Ta strona ma ustawiony zły adres serwera gry (GAME_SERVER_URL).',
   noSuchRoom: 'Nie ma pokoju z takim kodem. Sprawdź cyfry albo poproś o nowy kod.',
   seatGone: 'Twoje miejsce w pokoju przepadło, ale możesz dołączyć jeszcze raz.',
   full: 'W tym pokoju nie ma już miejsca.',

@@ -169,3 +169,14 @@ test('a wrong code is explained', async ({ page }) => {
   await page.getByRole('button', { name: 'Wróć' }).click();
   await expect(page.getByRole('button', { name: 'Zacznij zmianę' })).toBeVisible();
 });
+
+test('the address of the page given as the game server is reported as a wrong setting', async ({
+  page,
+}) => {
+  await page.route('**/config.json', (route) =>
+    route.fulfill({ json: { gameServer: new URL(page.url()).host } }),
+  );
+  await openOnline(page);
+  await page.getByRole('button', { name: 'Utwórz pokój' }).click();
+  await expect(page.getByRole('alert')).toContainText('zły adres serwera gry');
+});
