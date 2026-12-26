@@ -15,7 +15,7 @@ COPY --from=build /app/public/assets/world/maps ./world/maps
 RUN echo '{"type":"module"}' > package.json
 USER node
 EXPOSE 2567
-HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
+HEALTHCHECK --interval=5s --timeout=3s --start-period=5s --retries=6 \
   CMD wget -qO- "http://127.0.0.1:${PORT}/__healthcheck" || exit 1
 # Without a shell or npm in between, Node gets the signal to finish the matches before it stops.
 CMD ["node", "main.js"]

@@ -47,6 +47,39 @@ npx tsx tools/load-test.ts ws://localhost:2567 20   # 20 pokoi po 3 graczy (serw
 
 Przed zamknięciem serwer czeka, aż skończą się trwające mecze (do ok. 5 minut), więc przy wdrożeniu daj mu na to czas.
 
+Coolify wdraża obie aplikacje po każdym scaleniu do `main`. Żeby zmiana testów lub dokumentacji niczego nie budowała, a zmiana samego wyglądu nie restartowała serwera gry, wpisz w **Watch Paths** (kolejność ma znaczenie):
+
+```text
+# web
+src/**
+public/**
+index.html
+package.json
+package-lock.json
+tsconfig.json
+vite.config.ts
+.dockerignore
+docker/web.Dockerfile
+docker/nginx.conf.template
+!src/server/**
+!**/*.test.ts
+!**/*.md
+
+# game
+src/core/**
+src/net/**
+src/server/**
+public/assets/world/**
+package.json
+package-lock.json
+tsconfig.json
+vite.server.config.ts
+.dockerignore
+docker/game.Dockerfile
+!**/*.test.ts
+!**/*.md
+```
+
 Panel dewelopera (**T** albo „Opcje”) zmienia tempo gry, kamerę (w tym jej wysokość i oddalanie przy prędkości, które można wyłączyć), gęstość ruchu ulicznego i parametry aut w trakcie jazdy. Zmiany zostają w tej przeglądarce do przywrócenia domyślnych i nie liczą się do rekordu, a „Kopiuj zmiany” daje listę wartości do wpisania na stałe. Suwaki są w `src/core/tuning/tuning.ts`.
 
 Opcje i rekord zapisują się w przeglądarce (`localStorage`).
