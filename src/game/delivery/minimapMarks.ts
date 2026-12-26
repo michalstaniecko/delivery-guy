@@ -1,5 +1,6 @@
 import type { Vec2 } from '../../core/iso';
 import { DELIVERY_COLOURS } from './deliveryStyle';
+import { traceRoundedRect } from './traceRoundedRect';
 
 export const INK = cssColour(DELIVERY_COLOURS.panel);
 const BORDER = 2;
@@ -18,7 +19,11 @@ export function drawDot(context: CanvasRenderingContext2D, { x, y }: Vec2, radiu
 export function drawDepot(context: CanvasRenderingContext2D, { x, y }: Vec2, radius: number): void {
   const half = radius - BORDER;
   context.beginPath();
-  context.roundRect(x - half, y - half, 2 * half, 2 * half, half * 0.45);
+  traceRoundedRect(
+    context,
+    { x: x - half, y: y - half, width: 2 * half, height: 2 * half },
+    half * 0.45,
+  );
   paintRaised(context, cssColour(DELIVERY_COLOURS.depot));
   context.beginPath();
   context.moveTo(x, y - half * 0.65);

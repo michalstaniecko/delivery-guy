@@ -1,5 +1,6 @@
 import { findCityBlocks, isRectangular } from '../../core/map/cityBlocks';
 import type { CityMap } from '../../core/map/cityMap';
+import { traceRoundedRect } from './traceRoundedRect';
 
 const PIXELS_PER_TILE = 16;
 /** In tiles. */
@@ -43,7 +44,7 @@ function roundCorners(context: CanvasRenderingContext2D, map: CityMap): void {
     context.save();
     context.globalCompositeOperation = 'destination-out';
     context.beginPath();
-    context.roundRect(left, top, cols, rows, BLOCK_CORNER_RADIUS);
+    traceRoundedRect(context, { x: left, y: top, width: cols, height: rows }, BLOCK_CORNER_RADIUS);
     context.fill();
     context.restore();
   }
