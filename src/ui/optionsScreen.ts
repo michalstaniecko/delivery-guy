@@ -1,10 +1,10 @@
 import {
-  CAMERA_DISTANCES,
   GUIDE_MODES,
+  SOUND_LEVELS,
   TOUCH_STEERINGS,
-  type CameraDistance,
   type GuideMode,
   type Settings,
+  type SoundLevel,
   type TouchSteering,
 } from '../core/settings/settings';
 import { button, el, withShortcut } from './dom';
@@ -19,10 +19,10 @@ const STEERING_LABELS: Record<TouchSteering, string> = {
   buttons: 'Przyciski',
   stick: 'Gałka',
 };
-const CAMERA_LABELS: Record<CameraDistance, string> = {
-  near: 'Blisko',
-  normal: 'Normalnie',
-  far: 'Daleko',
+const SOUND_LABELS: Record<SoundLevel, string> = {
+  off: 'Bez dźwięku',
+  quiet: 'Cicho',
+  normal: 'Głośno',
 };
 
 export function optionsScreen(
@@ -40,9 +40,7 @@ export function optionsScreen(
       settings.guidedTargets,
       (guidedTargets) => change({ guidedTargets }),
     ),
-    choice('Widok z kamery', CAMERA_DISTANCES, CAMERA_LABELS, settings.camera, (camera) =>
-      change({ camera }),
-    ),
+    choice('Dźwięk', SOUND_LEVELS, SOUND_LABELS, settings.sound, (sound) => change({ sound })),
     toggle('Odległość do adresu', settings.showDistances, (showDistances) =>
       change({ showDistances }),
     ),

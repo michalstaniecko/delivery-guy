@@ -1,5 +1,4 @@
 import { expect, test, type Page } from '@playwright/test';
-import { CAMERA_ZOOM } from '../src/core/settings/settings';
 import { openStartScreen, startGame } from './support/game';
 
 const HEADING_ALONG_COLS = -Math.PI / 4;
@@ -87,11 +86,9 @@ test('options change the game at once and survive a reload', async ({ page }) =>
   await expect.poll(() => targetsOutOfView(page)).toBe(1);
   await page.getByText('Wyłączone').click();
   await expect.poll(() => targetsOutOfView(page)).toBe(0);
-  await page.getByText('Daleko').click();
   await page.getByLabel('Podpowiedź sterowania').uncheck();
 
   await openStartScreen(page);
-  expect(await page.evaluate(() => window.__DG__!.getZoom())).toBe(CAMERA_ZOOM.far);
   await button(page, 'Opcje').click();
   await expect(page.getByLabel('Wyłączone')).toBeChecked();
   await expect(page.getByLabel('Podpowiedź sterowania')).not.toBeChecked();
@@ -121,8 +118,8 @@ test('the game works where the browser blocks storage', async ({ page }) => {
   });
   await openStartScreen(page);
   await button(page, 'Opcje').click();
-  await page.getByText('Daleko').click();
-  await expect.poll(() => page.evaluate(() => window.__DG__!.getZoom())).toBe(CAMERA_ZOOM.far);
+  await page.getByText('Najbliższy').click();
+  await expect.poll(() => targetsOutOfView(page)).toBe(1);
 });
 
 test('the full screen option follows what the browser really does', async ({ page }) => {
