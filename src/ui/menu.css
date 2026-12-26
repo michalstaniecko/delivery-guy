@@ -510,8 +510,8 @@ kbd {
   }
 }
 
-/* On a low screen the start button would wait below the fold. */
-@media (max-height: 600px) {
+/* On a small screen, or with a wide system font, the start button would wait below the fold. */
+@media (max-height: 600px), (max-width: 480px) {
   .menu[data-screen='start'] .actions {
     position: sticky;
     bottom: -20px;
