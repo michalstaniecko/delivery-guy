@@ -1,8 +1,20 @@
 .git
+.github
 node_modules
 dist
 dist-server
 playwright-report
 test-results
-tools/blender
+blob-report
+e2e
+tools
 *.log
+# Files that never reach the images, so changing them does not build the game again.
+*.md
+**/*.test.ts
+docker-compose.yml
+eslint.config.js
+playwright.config.ts
+vitest.config.ts
+.prettierrc.json
+.prettierignore
