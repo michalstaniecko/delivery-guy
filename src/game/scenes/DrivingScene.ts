@@ -1,9 +1,16 @@
 import Phaser from 'phaser';
-import { createCar, stepCar } from '../../core/car/carPhysics';
+import { createCar } from '../../core/car/carPhysics';
 import { SIMULATION } from '../../core/car/simulation';
 import { combineInputs, HANDS_OFF } from '../../core/car/input';
 import type { CarInput, CarState } from '../../core/car/types';
 import type { Vehicle, VehicleId } from '../../core/car/vehicles';
+import {
+  createCity,
+  resetCity,
+  stepCity,
+  withTrafficAround,
+  type City,
+} from '../../core/city/city';
 import { STILL_CAMERA, stepCameraMotion, zoomToFit } from '../../core/camera/cameraMotion';
 import { isNewBest, type BestResult } from '../../core/delivery/bestResult';
 import { scoreShift, type ShiftResult } from '../../core/delivery/score';
@@ -12,7 +19,6 @@ import { layoutHud } from '../../core/hud/hudLayout';
 import { tileCenterToWorld, worldToScreen, type Vec2 } from '../../core/iso';
 import type { Delivery, Level } from '../../core/map/level';
 import { carSilhouette } from '../../core/occlusion';
-import { createProps, stepProps, type StreetProp } from '../../core/props/streetProps';
 import { growRect, rectsOverlap } from '../../core/screenRect';
 import {
   CLEAN_RECORD,
@@ -21,13 +27,6 @@ import {
 } from '../../core/roadRules/drivingRecord';
 import { CAMERA_ZOOM, type Settings } from '../../core/settings/settings';
 import { isTuned, tunedGame, tunedVehicle, type Tuning } from '../../core/tuning/tuning';
-import {
-  createTraffic,
-  stepTraffic,
-  withDensity,
-  withPushedCars,
-  type Traffic,
-} from '../../core/traffic/traffic';
 import { GameMenu } from '../../ui/GameMenu';
 import { TouchControls } from '../../ui/TouchControls';
 import { TuningPanel } from '../../ui/TuningPanel';
@@ -54,8 +53,6 @@ import { createLevel, listMaps, preloadWorld, requestedMapName } from '../world/
 import { HudScene } from './HudScene';
 
 const CAMERA_LERP = 0.12;
-/** Traffic does not appear closer than this to the player's car. */
-const CLEAR_AROUND_PLAYER = 300;
 /** Far enough outside the window that a vehicle can appear or vanish unnoticed. */
 const OUT_OF_SIGHT_MARGIN = 200;
 
@@ -74,9 +71,8 @@ export class DrivingScene extends Phaser.Scene {
   private deliveryView: DeliveryView | undefined;
   private view!: CityMapView;
   private vehicleSprite!: VehicleSprite;
-  private traffic!: Traffic;
+  private city!: City;
   private trafficView!: TrafficView;
-  private props: readonly StreetProp[] = [];
   private propsView!: PropsView;
   /** Set by tests instead of the density from the tuning. */
   private trafficDensityOverride: number | undefined;
@@ -123,7 +119,7 @@ export class DrivingScene extends Phaser.Scene {
     hudScene.clear();
     this.level = level;
     this.best = loadBestResult(this.mapName, this.vehicle.id);
-    this.traffic = createTraffic(map);
+    this.city = createCity(level);
     this.beginShift();
 
     this.view = new CityMapView(this, map);
@@ -158,8 +154,8 @@ export class DrivingScene extends Phaser.Scene {
       placeCar: (tile, heading, speed = 0) => {
         this.car = { ...createCar(tileCenterToWorld(tile), heading), speed };
       },
-      getTraffic: () => this.traffic.vehicles,
-      getProps: () => this.props,
+      getTraffic: () => this.city.traffic.vehicles,
+      getProps: () => this.city.props,
       setTrafficDensity: (density) => {
         this.trafficDensityOverride = density;
         this.fillRoads();
@@ -270,17 +266,13 @@ export class DrivingScene extends Phaser.Scene {
     this.shift =
       delivery && createShift(delivery.places, delivery.goals, this.vehicle.parcelCapacity);
     this.drivingRecord = CLEAN_RECORD;
-    this.props = createProps(this.level.props);
-    this.traffic = { ...this.traffic, vehicles: [] };
+    this.city = resetCity(this.city, this.level);
     this.fillRoads();
   }
 
   private fillRoads(): void {
     const density = this.trafficDensityOverride ?? this.gameTuning.trafficDensity;
-    const { position } = this.car;
-    const isAwayFromPlayer = ({ x, y }: Vec2) =>
-      Math.hypot(x - position.x, y - position.y) > CLEAR_AROUND_PLAYER;
-    this.traffic = withDensity(this.traffic, density, Math.random, isAwayFromPlayer);
+    this.city = withTrafficAround(this.city, density, [this.car], Math.random);
   }
 
   private restart(): void {
@@ -319,8 +311,8 @@ export class DrivingScene extends Phaser.Scene {
     const { worldView } = this.cameras.main;
     const silhouette = carSilhouette(this.car, this.vehicle.spec);
     this.view.update(worldView, silhouette, dt);
-    this.trafficView.update(this.traffic.vehicles, worldView, silhouette);
-    this.propsView.update(this.props, worldView, silhouette, this.menu.freezesGame ? 0 : dt);
+    this.trafficView.update(this.city.traffic.vehicles, worldView, silhouette);
+    this.propsView.update(this.city.props, worldView, silhouette, this.menu.freezesGame ? 0 : dt);
     this.hud.showSpeed(this.car.speed);
   }
 
@@ -336,9 +328,7 @@ export class DrivingScene extends Phaser.Scene {
 
   private drive(dt: number): void {
     const input = this.shift?.phase === 'finished' ? HANDS_OFF : this.readInput();
-    this.car = stepCar(this.car, this.vehicle.spec, input, dt, this.level.map);
-    const hasCausedCrash = this.moveTraffic(dt);
-    this.moveProps(dt);
+    const hasCausedCrash = this.moveCity(input, dt);
     this.recordDriving(hasCausedCrash, dt);
     this.updateShift(input, dt);
     const { worldView } = this.cameras.main;
@@ -352,30 +342,21 @@ export class DrivingScene extends Phaser.Scene {
   }
 
   /** Returns whether the player has driven into someone. */
-  private moveTraffic(dt: number): boolean {
+  private moveCity(input: CarInput, dt: number): boolean {
     const { worldView } = this.cameras.main;
     const shownArea = growRect(worldView, OUT_OF_SIGHT_MARGIN);
     const isInSight = (point: Vec2) =>
       rectsOverlap(shownArea, { ...worldToScreen(point), width: 0, height: 0 });
-    const player = { car: this.car, spec: this.vehicle.spec };
-    const step = stepTraffic(this.traffic, player, dt, Math.random, isInSight);
-    this.traffic = step.traffic;
-    this.car = step.playerCar;
-    return step.hasPlayerCausedCrash;
-  }
-
-  private moveProps(dt: number): void {
-    const player = { car: this.car, spec: this.vehicle.spec };
-    const others = this.traffic.vehicles.map(({ car, kind }) => ({ car, spec: kind.spec }));
-    const step = stepProps(this.props, [...others, player], dt, this.level.map);
-    this.props = step.props;
-    this.car = step.cars.at(-1)!;
-    this.traffic = withPushedCars(this.traffic, step.cars.slice(0, -1));
+    const driver = { car: this.car, spec: this.vehicle.spec, input };
+    const step = stepCity(this.city, [driver], dt, Math.random, isInSight);
+    this.city = step.city;
+    this.car = step.cars[0]!;
+    return step.haveCausedCrash[0]!;
   }
 
   private recordDriving(hasCausedCrash: boolean, dt: number): void {
     if (this.shift?.phase !== 'driving') return;
-    const layout = { map: this.level.map, network: this.traffic.network };
+    const layout = { map: this.level.map, network: this.city.traffic.network };
     this.drivingRecord = stepDrivingRecord(
       this.drivingRecord,
       this.car,
