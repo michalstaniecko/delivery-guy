@@ -96,6 +96,19 @@ describe('Soundscape', () => {
     expect(last(bend.heard).skid.volume).toBe(0);
   });
 
+  it('answers the pedals and a slide within two frames', () => {
+    const soundscape = new Soundscape();
+    const { game, heard } = drive(soundscape, parked, HANDS_OFF, 1);
+    const started = drive(soundscape, game, THROTTLE, 2 * FRAME);
+    const settled = last(drive(soundscape, started.game, THROTTLE, 0.3).heard).engine.volume;
+    const idle = last(heard).engine.volume;
+    expect(last(started.heard).engine.volume - idle).toBeGreaterThan(0.5 * (settled - idle));
+
+    const sliding = { ...game, car: { ...game.car, speed: 200, sideSpeed: 260 } };
+    soundscape.listen(sliding, FRAME);
+    expect(soundscape.listen(sliding, FRAME).skid.volume).toBeGreaterThan(0.5);
+  });
+
   it('falls silent while a menu stops the game, without a sudden cut', () => {
     const soundscape = new Soundscape();
     const { game, heard } = drive(soundscape, parked, THROTTLE, 1);

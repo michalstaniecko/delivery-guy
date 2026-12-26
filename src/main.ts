@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { DrivingScene } from './game/scenes/DrivingScene';
 import { HudScene } from './game/scenes/HudScene';
 import { OnlineScene } from './game/scenes/OnlineScene';
+import { promptAudio } from './game/sound/audioContext';
 import { codeInAddress, rememberedSeat } from './online/seat';
 
 const isInvited = codeInAddress() !== undefined || rememberedSeat() !== undefined;
@@ -27,6 +28,7 @@ new Phaser.Game({
   },
   // Smoothed frame times make the car slow down and then race ahead after a longer frame.
   fps: { smoothStep: false },
+  audio: promptAudio(),
   callbacks: { postBoot: drawWithOneShader },
   // Phaser starts the first one. A link from a friend leads straight to their room.
   scene: isInvited ? [OnlineScene, DrivingScene, HudScene] : [DrivingScene, OnlineScene, HudScene],

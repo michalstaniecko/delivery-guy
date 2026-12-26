@@ -34,7 +34,8 @@ export interface Heard {
 }
 
 const SILENT: LoopMix = { volume: 0, rate: 1 };
-/** Fades in and out within a tenth of a second. */
+/** Loops start at once, only not so abruptly that they click, and fade within a tenth of a second. */
+const RISE_PER_SECOND = 40;
 const FADE_PER_SECOND = 10;
 /** A car that scrapes along a wall would otherwise rattle on every frame. */
 const SECONDS_BETWEEN_IMPACTS = 0.18;
@@ -95,7 +96,6 @@ export class Soundscape {
 
   /** Undefined `game` lets the loops fade out. */
   private mixLoops(game: HearableGame | undefined, dt: number): Pick<Heard, 'engine' | 'skid'> {
-    const fade = FADE_PER_SECOND * dt;
     const isEngineOn = game !== undefined && !game.progress?.ending;
     if (game) {
       const { car, vehicle, input } = game;
@@ -104,13 +104,17 @@ export class Soundscape {
     const engine = engineMix(this.engineState);
     this.engine = {
       rate: engine.rate,
-      volume: glide(this.engine.volume, isEngineOn ? engine.volume : 0, fade),
+      volume: follow(this.engine.volume, isEngineOn ? engine.volume : 0, dt),
     };
     const loudness = game?.isOnRoad ? skidLoudness(game.car, game.vehicle.spec, game.input) : 0;
     this.skid = {
       rate: 0.9 + 0.2 * this.skid.volume,
-      volume: glide(this.skid.volume, loudness, fade),
+      volume: follow(this.skid.volume, loudness, dt),
     };
     return { engine: this.engine, skid: this.skid };
   }
+}
+
+function follow(volume: number, wanted: number, dt: number): number {
+  return glide(volume, wanted, (wanted > volume ? RISE_PER_SECOND : FADE_PER_SECOND) * dt);
 }

@@ -7,8 +7,9 @@ export const ENGINE = {
   gearTops: [0.2, 0.4, 0.66, 1],
   idleRevs: 0.16,
   /** Shares of the full range per second. */
-  revsPerSecond: 3,
-  loadPerSecond: 5,
+  revsPerSecond: 6,
+  /** The throttle is heard as soon as the pedal goes down. */
+  loadPerSecond: 30,
 } as const;
 
 /** What the engine does, both from 0 to 1. */

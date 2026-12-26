@@ -9,6 +9,7 @@ async function tapSpeakers(page: Page): Promise<void> {
       if (target instanceof AudioDestinationNode) {
         const analyser = new AnalyserNode(this.context, { fftSize: 8192 });
         connect.call(this, analyser);
+        window.__gameAudio = this.context as AudioContext;
         window.__loudness = () => {
           const samples = new Float32Array(analyser.fftSize);
           analyser.getFloatTimeDomainData(samples);
@@ -23,6 +24,7 @@ async function tapSpeakers(page: Page): Promise<void> {
 declare global {
   interface Window {
     __loudness?: () => number;
+    __gameAudio?: AudioContext;
   }
 }
 
@@ -47,6 +49,18 @@ test('the engine is heard on the road, but not in a pause or with the sound off'
   await page.keyboard.down('ArrowUp');
   await expect.poll(() => page.evaluate(() => window.__DG__!.getCar().speed)).toBeGreaterThan(50);
   expect(await loudness(page)).toBe(0);
+});
+
+test('sounds reach the speakers sooner than the browser would send them by default', async ({
+  page,
+}) => {
+  await tapSpeakers(page);
+  await startGame(page);
+  const { game, usual } = await page.evaluate(() => ({
+    game: window.__gameAudio!.baseLatency,
+    usual: new AudioContext().baseLatency,
+  }));
+  expect(game).toBeLessThan(usual);
 });
 
 test('the game works without its sound files', async ({ page }) => {
