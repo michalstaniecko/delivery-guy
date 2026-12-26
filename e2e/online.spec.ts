@@ -1,7 +1,22 @@
-import { expect, test, type Browser, type Page, type WebSocketRoute } from '@playwright/test';
+import {
+  expect as baseExpect,
+  test as baseTest,
+  type Page,
+  type WebSocketRoute,
+} from '@playwright/test';
+
+/** The page of a second player, closed after the test, as a game left open slows down the next ones. */
+const test = baseTest.extend<{ friend: Page }>({
+  friend: async ({ browser }, use) => {
+    const context = await browser.newContext();
+    await use(await context.newPage());
+    await context.close();
+  },
+});
 
 /** Two players take turns loading the machine that runs the tests. */
 test.slow();
+const expect = baseExpect.configure({ timeout: 15_000 });
 
 async function openOnline(page: Page, address = '/'): Promise<void> {
   await page.goto(address);
@@ -17,14 +32,12 @@ async function createRoom(page: Page, name = 'Ola'): Promise<string> {
   return (await page.locator('.room-code').textContent())!;
 }
 
-async function joinWithCode(browser: Browser, code: string, name = 'Janek'): Promise<Page> {
-  const page = await (await browser.newContext()).newPage();
+async function joinWithCode(page: Page, code: string, name = 'Janek'): Promise<void> {
   await openOnline(page);
   await page.getByLabel('Twoje imię').fill(name);
   await page.getByLabel('Kod pokoju').fill(code);
   await page.getByRole('button', { name: 'Dołącz' }).click();
   await expect(page.getByRole('heading', { name: 'Poczekalnia' })).toBeVisible();
-  return page;
 }
 
 const phaseOf = (page: Page) => page.evaluate(() => window.__DG_ONLINE__!.getRoom()?.phase);
@@ -35,11 +48,11 @@ const hostCarOn = (page: Page) =>
 
 test('friends meet with a code, drive in one city and see the result', async ({
   page: host,
-  browser,
+  friend: guest,
 }) => {
   const code = await createRoom(host);
   expect(code).toMatch(/^\d{3} \d{3}$/);
-  const guest = await joinWithCode(browser, code);
+  await joinWithCode(guest, code);
   await expect(host.getByRole('listitem').filter({ hasText: 'Janek' })).toBeVisible();
   await expect(guest.getByRole('button', { name: 'Czekamy, aż Ola zacznie' })).toBeDisabled();
 
@@ -70,9 +83,11 @@ test('friends meet with a code, drive in one city and see the result', async ({
   await expect(guest.getByRole('heading', { name: 'Poczekalnia' })).toBeVisible();
 });
 
-test('a link leads to the room, and a reload keeps the seat', async ({ page: host, browser }) => {
+test('a link leads to the room, and a reload keeps the seat', async ({
+  page: host,
+  friend: guest,
+}) => {
   await createRoom(host);
-  const guest = await (await browser.newContext()).newPage();
   await openOnline(guest, host.url());
   await guest.getByRole('button', { name: 'Dołącz' }).click();
   const crew = guest.getByRole('listitem');
@@ -120,10 +135,9 @@ test('a broken connection is mended by itself', async ({ page }) => {
 
 test('a link to another room wins over the seat in the previous one', async ({
   page: host,
-  browser,
+  friend: wanderer,
 }) => {
   await createRoom(host);
-  const wanderer = await (await browser.newContext()).newPage();
   await createRoom(wanderer);
   await wanderer.goto(host.url());
   await expect(wanderer.getByRole('heading', { name: 'Graj online' })).toBeVisible();
@@ -133,12 +147,12 @@ test('a link to another room wins over the seat in the previous one', async ({
 
 test('news from the room do not move the focus onto the start button', async ({
   page: host,
-  browser,
+  friend,
 }) => {
   const code = await createRoom(host);
   const copy = host.getByRole('button', { name: 'Kopiuj link' });
   await copy.focus();
-  await joinWithCode(browser, code);
+  await joinWithCode(friend, code);
   await expect(host.getByRole('listitem')).toHaveCount(2);
   await expect(copy).toBeFocused();
 });
