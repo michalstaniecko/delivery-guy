@@ -24,6 +24,7 @@ Izometryczna gra 2D w przeglądarce: Phaser 4, TypeScript, Vite.
 
 ```bash
 npm run dev        # serwer deweloperski
+npm run dev:server # serwer gry online (port 2567), potrzebny do trybu online
 npm test           # testy jednostkowe (Vitest)
 npm run test:e2e   # testy w przeglądarce (Playwright, buduje i serwuje grę)
 npm run verify     # format + lint + typecheck + unit + build + e2e (to samo co CI)
@@ -33,8 +34,12 @@ npm run verify     # format + lint + typecheck + unit + build + e2e (to samo co 
 
 - `src/core/` – czysta logika gry bez importów z Phasera (fizyka, projekcja izometryczna, mapa, ruch uliczny, elementy uliczne). Deterministyczna, testowana jednostkowo.
 - `src/game/` – warstwa Phasera: sceny, renderowanie, wejście. Cienka, deleguje do `src/core`.
+- `src/server/` – serwer gry online (Node, Colyseus): pokoje i mecze na zasadach z `src/core/match`. Bez Phasera.
+- `src/net/` – stan pokoju i wiadomości wspólne dla gry i serwera. Zmiana, której starsza gra nie zrozumie, wymaga podniesienia `PROTOCOL_VERSION`.
+- `src/online/` – strona gracza: połączenie z pokojem i `OnlineCity`, czyli przewidywanie własnego auta i wygładzanie ruchu pozostałych (zasady w `src/core/netplay`).
+- `docker/` – obrazy `web` (nginx) i `game` (serwer gry), `docker-compose.yml` uruchamia całość lokalnie.
 - `src/ui/` – menu w HTML nad płótnem gry (start, pauza, wynik, pomoc, opcje). Stan menu i ustawienia są w `src/core`.
-- `window.__DG__` – hak testowy (stan auta, ruch uliczny, mapa) używany przez Playwright; nie używać w kodzie gry.
+- `window.__DG__` – hak testowy (stan auta, ruch uliczny, mapa) używany przez Playwright; nie używać w kodzie gry. Tryb online ma osobny: `window.__DG_ONLINE__`.
 - `public/assets/world/` – elementy świata (obrazki w grupach, katalog `elements.json`), niszczalne elementy uliczne (`props.json`) i mapy (`maps/*.json`), poza kodem gry. Instrukcja dodawania: `public/assets/world/README.md`.
 - Assety w `public/assets/`; źródła Blendera sprite'ów w `tools/blender/`.
 

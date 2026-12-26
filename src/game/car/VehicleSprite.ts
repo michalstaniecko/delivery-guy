@@ -22,6 +22,10 @@ export function preloadVehicle(scene: Phaser.Scene, id: VehicleId): void {
   });
 }
 
+export function isVehicleLoaded(scene: Phaser.Scene, id: VehicleId): boolean {
+  return scene.textures.exists(textureKey(id));
+}
+
 /** The pre-rendered car, kept in sync with a simulated `CarState`. */
 export class VehicleSprite extends Phaser.GameObjects.Sprite {
   constructor(scene: Phaser.Scene, id: VehicleId, car: CarState) {

@@ -1,6 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4173;
+/** Where a page opened over plain http looks for its game server. */
+const GAME_SERVER_PORT = 2567;
 
 export default defineConfig({
   testDir: 'e2e',
@@ -14,10 +16,18 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  webServer: {
-    command: `npm run build && npm run preview`,
-    port: PORT,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      command: `npm run build && npm run preview`,
+      port: PORT,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+    {
+      command: 'npx tsx src/server/main.ts',
+      port: GAME_SERVER_PORT,
+      reuseExistingServer: !process.env.CI,
+      env: { PORT: String(GAME_SERVER_PORT), MATCH_SECONDS: '6', JOINS_PER_MINUTE: '1000' },
+    },
+  ],
 });

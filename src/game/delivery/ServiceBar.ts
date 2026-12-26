@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { CarState } from '../../core/car/types';
-import type { ShiftState } from '../../core/delivery/shift';
+import type { Service } from '../../core/delivery/service';
 import { worldToScreen } from '../../core/iso';
 import { HUD_DEPTH } from '../hud/hudStyle';
 import { DELIVERY_COLOURS } from './deliveryStyle';
@@ -17,7 +17,7 @@ export class ServiceBar {
     this.bar = scene.add.graphics().setDepth(HUD_DEPTH - 1);
   }
 
-  show(service: ShiftState['service'], car: CarState): void {
+  show(service: Service | undefined, car: CarState): void {
     this.bar.clear();
     if (!service) return;
     const { x, y } = worldToScreen(car.position);

@@ -204,7 +204,7 @@
 }
 
 .menu[data-screen='start'] .actions {
-  grid-template-columns: 1fr auto auto;
+  grid-template-columns: 1fr 1fr;
 }
 
 .button {
@@ -471,14 +471,6 @@ kbd {
 
   .menu[data-screen='start'] .logo {
     font-size: 40px;
-  }
-
-  .menu[data-screen='start'] .actions {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .menu[data-screen='start'] .button--primary {
-    grid-column: 1 / -1;
   }
 
   .vehicle__card {

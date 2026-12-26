@@ -27,6 +27,26 @@ Sterowanie: **↑** gaz, **↓** hamulec / wsteczny, **← →** skręt, **spacj
 
 Na telefonie i tablecie: strzałki skrętu pod lewym kciukiem, **Gaz**, **Hamulec** i **Ręczny** pod prawym. W opcjach strzałki można zamienić na gałkę, która skręca auto tam, gdzie ją wychylisz. Przyciski są w `src/ui/TouchControls.ts`, a ich logika w `src/core/touch/`.
 
+## Gra online
+
+„Graj online” na ekranie startowym otwiera pokój dla 2–3 osób (limit każdej mapy to `maxPlayers` w `maps.json`). Znajomi dołączają sześciocyfrowym kodem, linkiem albo kodem QR, bez rejestracji. Są dwa tryby: **Wspólna zmiana** (punkty razem) i **Wyścig kurierów** (punkty osobno). W obu zlecenia spływają na bieżąco, każde z własnym czasem, a jazda bez wykroczeń daje premię.
+
+Miasto liczy serwer (`src/server/`, Node i [Colyseus](https://docs.colyseus.io)), a przeglądarka od razu przewiduje własne auto, więc sterowanie nie czeka na sieć.
+
+```bash
+npm run dev:server           # serwer gry na porcie 2567, obok `npm run dev`
+docker compose up --build    # całość w Dockerze: http://localhost:8080
+npx tsx tools/load-test.ts ws://localhost:2567 20   # 20 pokoi po 3 graczy (serwer z JOINS_PER_MINUTE=1000)
+```
+
+| Kontener | Zmienna            | Znaczenie                                                                                      |
+| -------- | ------------------ | ---------------------------------------------------------------------------------------------- |
+| `web`    | `GAME_SERVER_URL`  | Adres serwera gry dla przeglądarek, np. `wss://gra-ws.example.com`. Puste: ten sam host, 2567. |
+| `game`   | `MAX_ROOMS`        | Najwięcej pokoi naraz, domyślnie 20.                                                           |
+| `game`   | `JOINS_PER_MINUTE` | Ile razy na minutę jeden adres IP może wejść do pokoju, domyślnie 60.                          |
+
+Przed zamknięciem serwer czeka, aż skończą się trwające mecze (do ok. 5 minut), więc przy wdrożeniu daj mu na to czas.
+
 Panel dewelopera (**T** albo „Opcje”) zmienia tempo gry, kamerę, gęstość ruchu ulicznego i parametry aut w trakcie jazdy. Zmiany zostają w tej przeglądarce do przywrócenia domyślnych i nie liczą się do rekordu, a „Kopiuj zmiany” daje listę wartości do wpisania na stałe. Suwaki są w `src/core/tuning/tuning.ts`.
 
 Opcje i rekord zapisują się w przeglądarce (`localStorage`).

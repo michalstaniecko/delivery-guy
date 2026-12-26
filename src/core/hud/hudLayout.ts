@@ -40,6 +40,18 @@ export function layoutHud(window: Size, pads: TouchPads | undefined): HudLayout 
     : layoutAbovePads(window, pads);
 }
 
+/** Tickets of an online match stand in a row between the corners, or below them on a phone. */
+const ORDERS = { height: 64, narrowWindow: 720 } as const;
+
+/** Makes room for the tickets with the orders where they would cover the badges. */
+export function belowOrders(layout: HudLayout, { width, height: windowHeight }: Size): HudLayout {
+  const isUpright = windowHeight >= width;
+  if (width > ORDERS.narrowWindow || !isUpright) return layout;
+  const { x, y, width: badgesWidth, height } = layout.badges;
+  const badges = area(x, y + ORDERS.height, x + badgesWidth, y + height);
+  return { ...layout, badges };
+}
+
 function layoutWithoutPads({ width, height }: Size): HudLayout {
   return {
     objective: { x: width / 2, bottom: height - MARGIN, maxWidth: width - 2 * MARGIN },

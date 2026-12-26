@@ -87,10 +87,11 @@ export class DeliveryRoom extends Room<{ state: RoomState }> {
     }
   }
 
-  override async onDrop(client: Client): Promise<void> {
+  override onDrop(client: Client): void {
     this.state.players.get(client.sessionId)!.isConnected = false;
     this.inputQueues.get(client.sessionId)?.clear();
-    await this.allowReconnection(client, NET_RULES.reconnectSeconds);
+    // Not awaited, or Colyseus would log an error for everyone who does not come back.
+    void this.allowReconnection(client, NET_RULES.reconnectSeconds);
   }
 
   override onReconnect(client: Client): void {

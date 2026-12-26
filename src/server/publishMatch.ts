@@ -10,6 +10,7 @@ import {
   type PlayerState,
   type RoomState,
 } from '../net/roomState';
+import { writeCar, writeProp } from '../net/stateCodec';
 
 /** Copies the match into the state that Colyseus sends to the players. */
 export function publishMatch(match: Match, state: RoomState): void {
@@ -17,6 +18,8 @@ export function publishMatch(match: Match, state: RoomState): void {
   state.secondsUntilStart = Math.ceil(match.secondsUntilStart);
   state.secondsLeft = Math.ceil(match.secondsLeft);
   state.missedCount = match.orders.missedCount;
+  state.departedPoints = match.departed.points;
+  state.departedDeliveredCount = match.departed.deliveredCount;
   state.patienceSeconds = Math.ceil(match.pace.patienceSeconds);
   for (const player of match.players) {
     const shared = state.players.get(player.id);
@@ -34,13 +37,8 @@ export function clearMatch(state: RoomState): void {
 }
 
 function publishPlayer(player: MatchPlayer, shared: PlayerState): void {
-  const { car, drivingRecord, service, latestReward } = player;
-  shared.x = car.position.x;
-  shared.y = car.position.y;
-  shared.heading = car.heading;
-  shared.speed = car.speed;
-  shared.sideSpeed = car.sideSpeed;
-  shared.spin = car.spin;
+  const { drivingRecord, service, latestReward } = player;
+  writeCar(player.car, shared);
   shared.parcelsOnBoard = player.parcelsOnBoard;
   shared.servicePlace = service?.placeId ?? '';
   shared.servicePercent = Math.round((service?.progress ?? 0) * 100);
@@ -71,21 +69,15 @@ function publishTraffic(vehicles: readonly TrafficVehicle[], { traffic }: RoomSt
 }
 
 function publishProps(all: readonly StreetProp[], { props }: RoomState): void {
-  for (const { id, phase, body, yaw, tilt, altitude } of all) {
-    if (phase === 'placed') continue;
-    const key = String(id);
+  for (const prop of all) {
+    if (prop.phase === 'placed') continue;
+    const key = String(prop.id);
     let shared = props.get(key);
     if (!shared) {
       shared = new PropState();
       props.set(key, shared);
     }
-    shared.isMoving = phase === 'moving';
-    shared.x = body.position.x;
-    shared.y = body.position.y;
-    shared.heading = body.heading;
-    shared.yaw = yaw;
-    shared.tilt = tilt;
-    shared.altitude = altitude;
+    writeProp(prop, shared);
   }
 }
 

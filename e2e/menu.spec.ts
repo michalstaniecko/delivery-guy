@@ -33,6 +33,7 @@ test('the car stays parked until the player leaves the start screen', async ({ p
 test('the keyboard alone leads through the help and into the game', async ({ page }) => {
   await openStartScreen(page);
   await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(heading(page, 'Jak grać')).toBeVisible();
   await expect(heading(page, 'Punkty i gwiazdki')).toBeVisible();
