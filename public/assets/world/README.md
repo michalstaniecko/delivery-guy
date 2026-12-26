@@ -56,10 +56,10 @@ Pojedynczy element obok drogi sam staje przy krawężniku, przodem do jezdni. Ze
 
 Nowy element to wpis w `props.json`, bez zmian w kodzie:
 
-- `mass`: masa w kilogramach.
+- `mass`: masa w kilogramach. W zderzeniu gra liczy ją czterokrotnie (`FELT_MASS` w `src/core/props/propCatalogue.ts`), żeby przy mocnych silnikach w grze było czuć uderzenie.
 - `base`: długość i szerokość podstawy w metrach.
 - `round` (opcjonalnie): przewraca się w dowolną stronę, a nie tylko przez jeden z czterech boków.
-- `breakaway` (opcjonalnie): impuls w kg·m/s, który odrywa element od ziemi. Auto 2000 kg przy 15 km/h ma około 8300. Bez tego pola element stoi luzem.
+- `breakaway` (opcjonalnie): impuls w kg·m/s, który odrywa element od ziemi. Auto 2000 kg przy 30 km/h ma około 16 700. Bez tego pola element stoi luzem.
 - `leak: "water"` (opcjonalnie): po oderwaniu tryska woda.
 - `parts`: bryły w metrach: `box` (długość, szerokość, wysokość) albo `cylinder` (promień dołu, promień góry, wysokość) z liczbą boków `sides`. `at` to środek spodu bryły: do przodu, w lewo, w górę. `color`, a dla migającej lampy też `blinkColor`.
 

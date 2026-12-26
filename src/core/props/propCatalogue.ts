@@ -84,10 +84,17 @@ export function parseProps(file: PropsFile): PropCatalogue {
   return { kinds: [...kinds.values()], symbols: new Map(symbols) };
 }
 
+/**
+ * How many times heavier props feel to whatever hits them. Cars in the game accelerate several
+ * times harder than real ones, so they would win back a realistic loss of speed before anybody
+ * noticed it.
+ */
+const FELT_MASS = 4;
+
 /** How a prop behaves as a rigid body while it covers `length` × `width` of the ground. */
 export function bodySpecOf({ mass }: PropKind, length: number, width: number): BodySpec {
   return {
-    mass,
+    mass: mass * FELT_MASS,
     length,
     width,
     rotationalInertia: 1,

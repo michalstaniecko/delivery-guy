@@ -126,6 +126,40 @@ describe('an anchored prop', () => {
   });
 });
 
+describe('a driver who keeps the gas down', () => {
+  /** Speeds as a share of the speed just before the hit. */
+  function driveThrough(id: string, spec: CarSpec) {
+    const speed = spec.maxForwardSpeed;
+    const { car } = carBefore(spec, speed);
+    let slowest = 1;
+    let secondsSlowed = 0;
+    run({ props: createProps([placed(id)]), car }, spec, 4, {
+      input: gas,
+      onFrame: (scene) => {
+        const share = scene.car.speed / speed;
+        slowest = Math.min(slowest, share);
+        if (share < 0.95) secondsSlowed += FRAME;
+      },
+    });
+    return { slowest, secondsSlowed };
+  }
+
+  it.each([PICKUP, SPORT, VAN])('feels a lamp for a good while (car %#)', (spec) => {
+    const { slowest, secondsSlowed } = driveThrough('street-lamp', spec);
+    expect(slowest).toBeLessThan(0.7);
+    expect(slowest).toBeGreaterThan(0.2);
+    expect(secondsSlowed).toBeGreaterThan(0.4);
+  });
+
+  it('is slowed the more, the heavier the thing', () => {
+    const ids = ['cafe-chair', 'bench', 'planter', 'street-lamp'];
+    const slowest = ids.map((id) => driveThrough(id, PICKUP).slowest);
+    expect(slowest).toEqual([...slowest].sort((a, b) => b - a));
+    expect(slowest[0]).toBeGreaterThan(0.95);
+    expect(slowest[1]).toBeLessThan(0.93);
+  });
+});
+
 describe('a loose prop', () => {
   it('flies the farther, the faster the car', () => {
     const distances = [80, 200, 400].map((speed) =>
@@ -178,7 +212,7 @@ describe('a loose prop', () => {
     const step = stepProps([chair!], [{ car, spec }], 0, openWorld);
     const { velocity } = toBody(step.cars[0]!, spec);
     const hitProp = step.props[0]!;
-    expect(velocity.x * spec.mass + hitProp.body.velocity.x * hitProp.kind.mass).toBeCloseTo(
+    expect(velocity.x * spec.mass + hitProp.body.velocity.x * specOf(hitProp).mass).toBeCloseTo(
       300 * spec.mass,
       3,
     );
