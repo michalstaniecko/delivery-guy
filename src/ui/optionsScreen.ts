@@ -1,8 +1,6 @@
 import {
-  CAMERA_DISTANCES,
   GUIDE_MODES,
   TOUCH_STEERINGS,
-  type CameraDistance,
   type GuideMode,
   type Settings,
   type TouchSteering,
@@ -19,11 +17,6 @@ const STEERING_LABELS: Record<TouchSteering, string> = {
   buttons: 'Przyciski',
   stick: 'Gałka',
 };
-const CAMERA_LABELS: Record<CameraDistance, string> = {
-  near: 'Blisko',
-  normal: 'Normalnie',
-  far: 'Daleko',
-};
 
 export function optionsScreen(
   settings: Settings,
@@ -39,9 +32,6 @@ export function optionsScreen(
       GUIDE_LABELS,
       settings.guidedTargets,
       (guidedTargets) => change({ guidedTargets }),
-    ),
-    choice('Widok z kamery', CAMERA_DISTANCES, CAMERA_LABELS, settings.camera, (camera) =>
-      change({ camera }),
     ),
     toggle('Odległość do adresu', settings.showDistances, (showDistances) =>
       change({ showDistances }),
