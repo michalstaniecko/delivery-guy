@@ -10,7 +10,7 @@ import { TRAFFIC_RULES } from '../traffic/traffic';
 export interface GameTuning extends CameraFeel {
   /** How many times faster every car of the player drives the same lines, see `withPace`. */
   pace: number;
-  /** How far the camera hangs above the city, as a multiple of the view chosen in the options. */
+  /** How far the camera hangs above the city, as a multiple of its usual height. */
   cameraHeight: number;
   serviceSeconds: number;
   /** From 0 for empty roads to 1 for as many vehicles as the roads take. */
