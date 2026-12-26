@@ -47,7 +47,7 @@ npx tsx tools/load-test.ts ws://localhost:2567 20   # 20 pokoi po 3 graczy (serw
 
 Przed zamknięciem serwer czeka, aż skończą się trwające mecze (do ok. 5 minut), więc przy wdrożeniu daj mu na to czas.
 
-Panel dewelopera (**T** albo „Opcje”) zmienia tempo gry, kamerę, gęstość ruchu ulicznego i parametry aut w trakcie jazdy. Zmiany zostają w tej przeglądarce do przywrócenia domyślnych i nie liczą się do rekordu, a „Kopiuj zmiany” daje listę wartości do wpisania na stałe. Suwaki są w `src/core/tuning/tuning.ts`.
+Panel dewelopera (**T** albo „Opcje”) zmienia tempo gry, kamerę (w tym jej wysokość i oddalanie przy prędkości, które można wyłączyć), gęstość ruchu ulicznego i parametry aut w trakcie jazdy. Zmiany zostają w tej przeglądarce do przywrócenia domyślnych i nie liczą się do rekordu, a „Kopiuj zmiany” daje listę wartości do wpisania na stałe. Suwaki są w `src/core/tuning/tuning.ts`.
 
 Opcje i rekord zapisują się w przeglądarce (`localStorage`).
 

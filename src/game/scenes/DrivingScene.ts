@@ -258,7 +258,8 @@ export class DrivingScene extends Phaser.Scene {
   private applyZoom(): void {
     const { zoomFactor } = this.cameraMotion;
     const fittingZoom = zoomToFit(this.scale);
-    this.cameras.main.setZoom(CAMERA_ZOOM[this.settings.camera] * fittingZoom * zoomFactor);
+    const chosenZoom = CAMERA_ZOOM[this.settings.camera] / this.gameTuning.cameraHeight;
+    this.cameras.main.setZoom(chosenZoom * fittingZoom * zoomFactor);
   }
 
   private beginShift(): void {

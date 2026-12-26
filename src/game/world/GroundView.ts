@@ -12,7 +12,7 @@ const CHUNK_SIZE = 1024;
 /** Ground images are this much larger than a tile on each side so neighbours overlap without seams. */
 const GROUND_IMAGE_OVERLAP = 2;
 /** Wide enough to cover a whole screen pixel when the camera is zoomed out. */
-const CHUNK_OVERLAP = 2;
+const CHUNK_OVERLAP = 4;
 /** Far enough ahead that chunks are ready before they come into view, one per frame. */
 const BAKE_MARGIN = 512;
 /** Larger than BAKE_MARGIN, so driving back and forth does not bake the same chunk again. */

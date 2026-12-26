@@ -49,6 +49,7 @@ describe('tuning', () => {
 
   it('changes the game in the units of the simulation', () => {
     expect(tunedGame(set({}, 'game', 'speedZoomOut', 30)).speedZoomOut).toBeCloseTo(0.3);
+    expect(tunedGame(set({}, 'game', 'cameraHeight', 150)).cameraHeight).toBeCloseTo(1.5);
   });
 
   it('lists what differs from the defaults', () => {
