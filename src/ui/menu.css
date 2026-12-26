@@ -356,6 +356,15 @@ kbd {
   background: var(--served);
 }
 
+.edge-mark {
+  display: inline-block;
+  width: 44px;
+  height: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--address);
+}
+
 .badge {
   display: inline-block;
   padding: 3px 10px;

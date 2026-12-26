@@ -1,0 +1,35 @@
+import { devices, expect, test, type Page } from '@playwright/test';
+import { startGame } from './support/game';
+
+const MAP_WITH_MANY_ADDRESSES = '/?map=zakole';
+const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = devices['iPhone 13'];
+
+const readGuidance = (page: Page) => page.evaluate(() => window.__DG__!.getGuidance()!);
+
+test('a minimap replaces the badges of targets out of view', async ({ page }, testInfo) => {
+  await startGame(page, MAP_WITH_MANY_ADDRESSES);
+  await expect.poll(async () => (await readGuidance(page)).hasMinimap).toBe(true);
+  const { targets, badges, edgeMarks } = await readGuidance(page);
+  expect(targets).toHaveLength(9);
+  expect(edgeMarks).toHaveLength(0);
+  expect(badges.map(({ id }) => id)).toEqual(
+    targets.filter(({ isInView }) => isInView).map(({ id }) => id),
+  );
+  await testInfo.attach('minimap', { body: await page.screenshot(), contentType: 'image/png' });
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport, userAgent, deviceScaleFactor, isMobile, hasTouch });
+
+  test('the edge marks every target out of view and names only the nearest', async ({
+    page,
+  }, testInfo) => {
+    await startGame(page, MAP_WITH_MANY_ADDRESSES);
+    await expect.poll(async () => (await readGuidance(page)).edgeMarks.length).toBe(8);
+    const { targets, badges, hasMinimap } = await readGuidance(page);
+    expect(hasMinimap).toBe(false);
+    const named = targets.filter(({ isInView, isNearest }) => isInView || isNearest);
+    expect(badges.map(({ id }) => id).sort()).toEqual(named.map(({ id }) => id).sort());
+    await testInfo.attach('edge', { body: await page.screenshot(), contentType: 'image/png' });
+  });
+});

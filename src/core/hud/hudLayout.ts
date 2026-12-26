@@ -20,17 +20,25 @@ export interface HudLayout {
   /** Where the badges of the targets may be. */
   badges: ScreenRect;
   badgeScale: number;
+  /** Undefined on a touch screen, where the edge of the window leads to the targets instead. */
+  minimap: ScreenRect | undefined;
 }
 
 const MARGIN = 16;
 /** The speed, the menu button, the clock and the parcels. */
 const TOP_CORNERS_HEIGHT = 145;
 const BADGE_SIDE = 48;
-/** Keeps a badge at the edge of a phone from reaching the car in the middle. */
-const TOUCH_BADGE = { side: 34, scale: 0.78 } as const;
+/** Small, to keep clear of the car in the middle; below the menu button there is room for an arrow. */
+const TOUCH_BADGE = { side: 34, top: TOP_CORNERS_HEIGHT + 25, scale: 0.78 } as const;
+/** Twice as wide as it is high, like every map in this projection. */
+const MINIMAP = { share: 0.25, minWidth: 230, maxWidth: 380, maxHeightShare: 0.3 } as const;
+/** Between the middle of the lowest badge and the minimap, with room for its arrow. */
+const BADGE_ABOVE_MINIMAP = 52;
 const OBJECTIVE_HEIGHT = 84;
 /** Narrower than this, the objective would wrap into a tall column. */
 const MIN_WIDTH_BETWEEN_PADS = 280;
+/** Narrower than this, the objective moves aside from the middle to get more room. */
+const MIN_CENTRED_OBJECTIVE = 420;
 
 export function layoutHud(window: Size, pads: TouchPads | undefined): HudLayout {
   if (!pads) return layoutWithoutPads(window);
@@ -53,12 +61,38 @@ export function belowOrders(layout: HudLayout, { width, height: windowHeight }: 
 }
 
 function layoutWithoutPads({ width, height }: Size): HudLayout {
+  const minimap = placeMinimap({ width, height });
   return {
-    objective: { x: width / 2, bottom: height - MARGIN, maxWidth: width - 2 * MARGIN },
+    objective: { ...besideMinimap(width, minimap), bottom: height - MARGIN },
     warningTop: MARGIN,
-    badges: area(BADGE_SIDE, TOP_CORNERS_HEIGHT, width - BADGE_SIDE, height - 100),
+    badges: area(
+      BADGE_SIDE,
+      TOP_CORNERS_HEIGHT,
+      width - BADGE_SIDE,
+      minimap.y - BADGE_ABOVE_MINIMAP,
+    ),
     badgeScale: 1,
+    minimap,
   };
+}
+
+/** In the lower left corner, the only one that nothing else uses. */
+function placeMinimap(window: Size): ScreenRect {
+  const { share, minWidth, maxWidth, maxHeightShare } = MINIMAP;
+  const wanted = Math.min(Math.max(window.width * share, minWidth), maxWidth);
+  const height = Math.round(Math.min(wanted / 2, window.height * maxHeightShare));
+  return { x: MARGIN, y: window.height - MARGIN - height, width: 2 * height, height };
+}
+
+function besideMinimap(
+  windowWidth: number,
+  { x, width }: ScreenRect,
+): { x: number; maxWidth: number } {
+  const left = x + width + MARGIN;
+  const centredWidth = windowWidth - 2 * left;
+  if (centredWidth >= MIN_CENTRED_OBJECTIVE) return { x: windowWidth / 2, maxWidth: centredWidth };
+  const right = windowWidth - MARGIN;
+  return { x: (left + right) / 2, maxWidth: Math.max(1, right - left) };
 }
 
 /** A phone held sideways: too low to leave whole rows free, but with room in the middle. */
@@ -73,6 +107,7 @@ function layoutBetweenPads({ height }: Size, { left }: TouchPads, between: numbe
       height - OBJECTIVE_HEIGHT,
     ),
     badgeScale: TOUCH_BADGE.scale,
+    minimap: undefined,
   };
 }
 
@@ -83,11 +118,12 @@ function layoutAbovePads({ width, height }: Size, { left, right }: TouchPads): H
     warningTop: TOP_CORNERS_HEIGHT,
     badges: area(
       TOUCH_BADGE.side,
-      TOP_CORNERS_HEIGHT,
+      TOUCH_BADGE.top,
       width - TOUCH_BADGE.side,
       bottom - OBJECTIVE_HEIGHT,
     ),
     badgeScale: TOUCH_BADGE.scale,
+    minimap: undefined,
   };
 }
 

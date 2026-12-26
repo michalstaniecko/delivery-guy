@@ -45,7 +45,7 @@ import { readKeys } from '../car/keyboard';
 import { isVehicleLoaded, preloadVehicle } from '../car/VehicleSprite';
 import { PlaceMarker } from '../delivery/PlaceMarker';
 import { ServiceBar } from '../delivery/ServiceBar';
-import { TargetPointers } from '../delivery/TargetPointers';
+import { TargetGuide } from '../delivery/TargetGuide';
 import { showLoadError } from '../hud/loadError';
 import { SpeedHud } from '../hud/SpeedHud';
 import { CrewView } from '../online/CrewView';
@@ -101,7 +101,7 @@ export class OnlineScene extends Phaser.Scene {
   private propsView!: PropsView;
   private speedHud!: SpeedHud;
   private markers: readonly PlaceMarker[] = [];
-  private pointers: TargetPointers | undefined;
+  private guide: TargetGuide | undefined;
   private serviceBar!: ServiceBar;
   private cameraTarget!: Phaser.GameObjects.Zone;
   private cameraMotion = STILL_CAMERA;
@@ -171,7 +171,7 @@ export class OnlineScene extends Phaser.Scene {
     this.serviceBar = new ServiceBar(this);
     this.speedHud = new SpeedHud(hudScene);
     this.speedHud.setControlsVisible(false);
-    this.pointers = delivery && new TargetPointers(hudScene, this.cameras.main, delivery.places);
+    this.guide = delivery && new TargetGuide(hudScene, this.cameras.main, map, delivery.places);
     this.markers = delivery
       ? [delivery.places.depot, ...delivery.places.deliveries].map(
           (place) => new PlaceMarker(this, place),
@@ -442,7 +442,7 @@ export class OnlineScene extends Phaser.Scene {
       const status = marker.place === places.depot ? 'depot' : 'address';
       marker.show(isTarget ? status : 'idle');
     }
-    this.pointers?.show(targets, myCar, this.settings, layout, dt);
+    this.guide?.show(targets, myCar, this.settings, layout, dt);
     this.serviceBar.show(serviceOf(me), myCar);
     this.speedHud.showSpeed(myCar.speed);
     if (state.phase === 'finished') {

@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
-import { pointAroundBox, type Size, type Waypoint } from '../../core/delivery/waypoints';
+import { pointAroundBox, type Badge } from '../../core/delivery/badges';
+import type { Size } from '../../core/delivery/targets';
 import { HUD_DEPTH, HUD_TEXT_STYLE, recolourText } from '../hud/hudStyle';
 import { DELIVERY_COLOURS } from './deliveryStyle';
 
@@ -69,23 +70,23 @@ export class TargetBadge {
     this.redraw();
   }
 
-  show(waypoint: Waypoint | undefined, dt: number): void {
+  show(badge: Badge | undefined, dt: number): void {
     const wasVisible = this.container.visible;
-    this.container.setVisible(waypoint !== undefined);
-    if (!waypoint) return;
-    if (waypoint.isNearest !== this.isNearest) {
-      this.isNearest = waypoint.isNearest;
+    this.container.setVisible(badge !== undefined);
+    if (!badge) return;
+    if (badge.isNearest !== this.isNearest) {
+      this.isNearest = badge.isNearest;
       this.setScale(this.scale);
       this.container.setDepth(HUD_DEPTH + Number(this.isNearest));
       this.redraw();
     }
-    this.moveTo(waypoint, wasVisible ? 1 - Math.exp(-SLIDE_RATE * dt) : 1);
-    const arrow = pointAroundBox({ width: this.width, height: HEIGHT }, waypoint.angle, ARROW_GAP);
-    this.arrow.setPosition(arrow.x, arrow.y).setRotation(waypoint.angle);
+    this.moveTo(badge, wasVisible ? 1 - Math.exp(-SLIDE_RATE * dt) : 1);
+    const arrow = pointAroundBox({ width: this.width, height: HEIGHT }, badge.angle, ARROW_GAP);
+    this.arrow.setPosition(arrow.x, arrow.y).setRotation(badge.angle);
   }
 
   /** Follows the target at once, but slides when only the neighbouring badges moved. */
-  private moveTo({ x, y, shiftY }: Waypoint, fraction: number): void {
+  private moveTo({ x, y, shiftY }: Badge, fraction: number): void {
     this.shownShiftY += (shiftY - this.shownShiftY) * fraction;
     this.container.setPosition(x, y - shiftY + this.shownShiftY);
   }

@@ -1,0 +1,42 @@
+import type Phaser from 'phaser';
+import type { EdgeMark } from '../../core/delivery/edgeMarks';
+import type { Vec2 } from '../../core/iso';
+import { HUD_DEPTH } from '../hud/hudStyle';
+import { DELIVERY_COLOURS } from './deliveryStyle';
+
+const THICKNESS = { nearest: 12, other: 8 } as const;
+const OUTLINE = 2;
+
+/** Coloured stretches of the window's edge towards targets outside it. */
+export class EdgeMarks {
+  private readonly graphics: Phaser.GameObjects.Graphics;
+
+  constructor(
+    scene: Phaser.Scene,
+    private readonly depotId: string,
+  ) {
+    this.graphics = scene.add.graphics().setDepth(HUD_DEPTH - 1);
+  }
+
+  show(marks: readonly EdgeMark[]): void {
+    this.graphics.clear();
+    for (const { id, isNearest, path } of marks) {
+      const thickness = isNearest ? THICKNESS.nearest : THICKNESS.other;
+      const outline = isNearest ? DELIVERY_COLOURS.light : DELIVERY_COLOURS.panel;
+      const colour = id === this.depotId ? DELIVERY_COLOURS.depot : DELIVERY_COLOURS.address;
+      this.drawStroke(path, thickness + 2 * OUTLINE, outline);
+      this.drawStroke(path, thickness, colour);
+    }
+  }
+
+  private drawStroke(path: readonly Vec2[], thickness: number, colour: number): void {
+    this.graphics.lineStyle(thickness, colour, 1).fillStyle(colour, 1);
+    const [first, ...rest] = path as [Vec2, ...Vec2[]];
+    this.graphics.beginPath().moveTo(first.x, first.y);
+    for (const { x, y } of rest) this.graphics.lineTo(x, y);
+    this.graphics.strokePath();
+    for (const end of [first, path.at(-1)!]) {
+      this.graphics.fillCircle(end.x, end.y, thickness / 2);
+    }
+  }
+}

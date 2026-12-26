@@ -1,14 +1,8 @@
 import { parseVehicleId, type VehicleId } from '../core/car/vehicles';
 import { parseBestResult, type BestResult } from '../core/delivery/bestResult';
-import {
-  DEFAULT_SETTINGS,
-  DEFAULT_TOUCH_SETTINGS,
-  parseSettings,
-  type Settings,
-} from '../core/settings/settings';
+import { parseSettings, type Settings } from '../core/settings/settings';
 import { parseTuning, type Tuning } from '../core/tuning/tuning';
 import { MAX_NAME_LENGTH } from '../net/protocol';
-import { isTouchInUse } from '../ui/touchDevice';
 
 const SETTINGS_KEY = 'delivery-guy:settings';
 const VEHICLE_KEY = 'delivery-guy:vehicle';
@@ -19,8 +13,7 @@ const bestResultKey = (mapName: string, vehicle: VehicleId) =>
 /** Where records were kept when the pickup was the only car. */
 const pickupOnlyResultKey = (mapName: string) => `delivery-guy:best:${mapName}`;
 
-export const loadSettings = (): Settings =>
-  parseSettings(load(SETTINGS_KEY), isTouchInUse() ? DEFAULT_TOUCH_SETTINGS : DEFAULT_SETTINGS);
+export const loadSettings = (): Settings => parseSettings(load(SETTINGS_KEY));
 export const saveSettings = (settings: Settings): void => save(SETTINGS_KEY, settings);
 
 export const loadVehicleId = (): VehicleId => parseVehicleId(load(VEHICLE_KEY));

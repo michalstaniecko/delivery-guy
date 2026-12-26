@@ -33,13 +33,13 @@ export function optionsScreen(
 ): HTMLElement[] {
   return [
     el('h2', {}, 'Opcje'),
-    choice('Strzałki do adresów', POINTER_MODES, POINTER_LABELS, settings.pointers, (pointers) =>
+    choice('Wskazywane adresy', POINTER_MODES, POINTER_LABELS, settings.pointers, (pointers) =>
       change({ pointers }),
     ),
     choice('Widok z kamery', CAMERA_DISTANCES, CAMERA_LABELS, settings.camera, (camera) =>
       change({ camera }),
     ),
-    toggle('Odległość przy strzałkach', settings.showDistances, (showDistances) =>
+    toggle('Odległość do adresu', settings.showDistances, (showDistances) =>
       change({ showDistances }),
     ),
     isTouchInUse()

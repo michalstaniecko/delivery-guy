@@ -132,7 +132,7 @@ export class DrivingScene extends Phaser.Scene {
     const keyboard = this.input.keyboard!;
     this.cursors = keyboard.createCursorKeys();
     keyboard.on(`${Phaser.Input.Keyboard.Events.KEY_DOWN}R`, () => this.restart());
-    this.deliveryView = delivery && new DeliveryView(this, hudScene, delivery.places);
+    this.deliveryView = delivery && new DeliveryView(this, hudScene, map, delivery.places);
 
     const { x, y, width, height } = this.view.cameraBounds;
     this.cameras.main
@@ -166,7 +166,7 @@ export class DrivingScene extends Phaser.Scene {
         this.view.tallObjects.find(({ tile }) => tile.col === col && tile.row === row)?.image.alpha,
       getShift: () => this.shift,
       getDrivingRecord: () => this.drivingRecord,
-      getWaypoints: () => this.deliveryView?.waypoints ?? [],
+      getGuidance: () => this.deliveryView?.guidance,
       getZoom: () => this.cameras.main.zoom,
       places: delivery?.places,
       map,

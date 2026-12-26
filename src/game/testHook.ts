@@ -2,11 +2,11 @@ import type { CarState } from '../core/car/types';
 import type { TileCoord } from '../core/iso';
 import type { Places } from '../core/delivery/places';
 import type { ShiftState } from '../core/delivery/shift';
-import type { Waypoint } from '../core/delivery/waypoints';
 import type { CityMap } from '../core/map/cityMap';
 import type { DrivingRecord } from '../core/roadRules/drivingRecord';
 import type { StreetProp } from '../core/props/streetProps';
 import type { TrafficVehicle } from '../core/traffic/trafficVehicle';
+import type { Guidance } from './delivery/TargetGuide';
 
 /** View and minimal control of the running game for Playwright tests (`window.__DG__`). */
 export interface TestHook {
@@ -25,8 +25,8 @@ export interface TestHook {
   getShift(): ShiftState | undefined;
   /** Distance in lane and offences of the shift in progress. */
   getDrivingRecord(): DrivingRecord;
-  /** Name badges now leading to the targets. */
-  getWaypoints(): readonly Waypoint[];
+  /** What now leads to the targets, or undefined on a map without places. */
+  getGuidance(): Guidance | undefined;
   /** Magnification of the driving camera. */
   getZoom(): number;
   places: Places | undefined;
