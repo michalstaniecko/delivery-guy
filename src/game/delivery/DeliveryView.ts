@@ -40,7 +40,10 @@ export class DeliveryView {
   ) {
     const all = [places.depot, ...places.deliveries];
     this.markers = all.map((place) => new PlaceMarker(scene, place));
-    this.guide = new TargetGuide(hudScene, scene.cameras.main, map, places);
+    this.guide = new TargetGuide(hudScene, scene.cameras.main, map, places, {
+      // Any parcel fits any address, so the names would only take up room.
+      hasNames: false,
+    });
     this.serviceBar = new ServiceBar(scene);
     this.hud = new ShiftHud(hudScene);
     this.conductHud = new ConductHud(hudScene);

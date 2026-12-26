@@ -50,6 +50,7 @@ export class TargetGuide {
     private readonly worldCamera: Phaser.Cameras.Scene2D.Camera,
     map: CityMap,
     private readonly places: Places,
+    { hasNames }: { hasNames: boolean },
   ) {
     const { depot, deliveries } = places;
     this.badges = new Map([
@@ -59,7 +60,7 @@ export class TargetGuide {
       // Last, so that no other badge covers its arrow.
       [depot.id, new TargetBadge(hudScene, depot.name, DELIVERY_COLOURS.depot)],
     ]);
-    this.minimap = new Minimap(hudScene, map, places);
+    this.minimap = new Minimap(hudScene, map, places, hasNames);
     this.edgeMarks = new EdgeMarks(hudScene, depot.id);
   }
 
@@ -86,7 +87,11 @@ export class TargetGuide {
       badge.setScale(badgeScale);
       badge.setMetres(showDistances ? shownMetres(distance) : undefined);
     }
-    const badges = layoutBadges(this.requestBadges(targets, edgeMarks), badgeArea, minimap);
+    const badges = layoutBadges(
+      this.requestBadges(targets, edgeMarks),
+      badgeArea,
+      minimap && Minimap.areaWithLabels(minimap),
+    );
     for (const [id, view] of this.badges) {
       view.show(
         badges.find((badge) => badge.id === id),
@@ -95,7 +100,7 @@ export class TargetGuide {
     }
     this.edgeMarks.show(edgeMarks);
     if (minimap) {
-      this.minimap.show(minimap, targets, car, this.worldCamera.worldView, showDistances);
+      this.minimap.show(minimap, targets, car, showDistances);
     } else {
       this.minimap.hide();
     }
