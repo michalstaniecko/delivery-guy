@@ -12,7 +12,7 @@ import { hornCues, propCues, type WaitingDriver } from './street';
 export interface HearableGame {
   /** Changes when the player starts anew, as what came before then has nothing to do with it. */
   round: number;
-  /** False while a menu stops the game. */
+  /** False while a menu or a broken connection stops the game. */
   isRunning: boolean;
   car: CarState;
   vehicle: Vehicle;
@@ -51,14 +51,18 @@ export class Soundscape {
 
   /** Call once per frame. */
   listen(game: HearableGame, dt: number): Heard {
-    if (this.before?.round !== game.round) {
+    if (this.before && this.before.round !== game.round) {
       this.before = undefined;
       this.engineState = IDLING;
     }
     const { before } = this;
     this.sinceImpact += dt;
     this.sinceHorn += dt;
-    if (!game.isRunning) return { cues: [], ...this.mixLoops(undefined, dt) };
+    if (!game.isRunning) {
+      // An online game goes on without the player, who would hear a jump of the car as a crash.
+      this.before = undefined;
+      return { cues: [], ...this.mixLoops(undefined, dt) };
+    }
     this.before = game;
     return { cues: this.cuesOf(before, game), ...this.mixLoops(game, dt) };
   }

@@ -104,7 +104,7 @@ export class GameSounds {
   }
 
   private play({ effect, volume, pan, rate }: Cue): void {
-    if (!isSoundLoaded(this.scene, effect)) return;
+    if (!isSoundLoaded(this.scene, effect) || !this.canBeHeardNow(effect)) return;
     const detune = VARIED_EFFECTS.has(effect) ? (Math.random() * 2 - 1) * VARIATION : 0;
     this.scene.sound.play(soundKey(effect), {
       volume: volume * LOUDNESS[effect],
@@ -112,6 +112,12 @@ export class GameSounds {
       rate,
       detune,
     });
+  }
+
+  /** Sounds started while the browser holds the audio back would all burst out together later. */
+  private canBeHeardNow(effect: Effect): boolean {
+    // The first click is what lets the audio start.
+    return document.hasFocus() && (!this.scene.sound.locked || effect === 'click');
   }
 
   private playEngine(vehicle: VehicleId, mix: LoopMix): void {

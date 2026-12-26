@@ -121,6 +121,13 @@ describe('Soundscape', () => {
     expect(game.car.speed).toBeGreaterThan(300);
   });
 
+  it('does not take a car that moved on during a broken connection for a crash', () => {
+    const soundscape = new Soundscape();
+    const { game } = drive(soundscape, parked, THROTTLE, 2);
+    soundscape.listen({ ...game, isRunning: false }, FRAME);
+    expect(soundscape.listen(parked, FRAME).cues).toEqual([]);
+  });
+
   it('switches the engine off at the end of the shift', () => {
     const progress: Progress = {
       ending: 'complete',

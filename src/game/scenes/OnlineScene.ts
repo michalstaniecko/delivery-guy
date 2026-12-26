@@ -90,6 +90,8 @@ export class OnlineScene extends Phaser.Scene {
   private mode: MatchMode = 'coop';
   private problem: string | undefined;
   private isConnecting = false;
+  /** From a broken connection until the server tells about the city again. */
+  private isCutOff = false;
   /** Counts attempts to enter a room, to drop one that the player no longer waits for. */
   private attempt = 0;
   private qrImage: string | undefined;
@@ -318,8 +320,13 @@ export class OnlineScene extends Phaser.Scene {
     this.code = room.roomId;
     showCodeInAddress(room.roomId);
     rememberSeat(room.reconnectionToken);
-    room.onStateChange((state) => this.city?.receive(state, secondsNow()));
+    this.isCutOff = false;
+    room.onStateChange((state) => {
+      this.isCutOff = false;
+      this.city?.receive(state, secondsNow());
+    });
     room.onDrop(() => {
+      this.isCutOff = true;
       this.city?.interrupt();
       this.menu.setConnected(false);
     });
@@ -400,7 +407,7 @@ export class OnlineScene extends Phaser.Scene {
     this.sounds.update(
       {
         round: state.round,
-        isRunning: true,
+        isRunning: !this.isCutOff,
         car,
         vehicle: VEHICLES[parseVehicleId(me.vehicle)],
         input: this.readInput(car),
