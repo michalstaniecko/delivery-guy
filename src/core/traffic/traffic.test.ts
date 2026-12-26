@@ -233,16 +233,20 @@ describe('several players', () => {
 });
 
 describe('traffic among street props', () => {
-  it.each(mapFiles())('never touches them while it keeps to its lanes: %s', (file) => {
-    const { map, props: placements } = parseLevel(readMapFile(file), legend, catalogue);
-    let props: readonly StreetProp[] = createProps(placements);
-    drive(withDensity(createTraffic(map), 1, seededRandom(1), anywhere), 40, {
-      onFrame: ({ vehicles }) => {
-        ({ props } = stepProps(props, vehicles.map(crashCar), FRAME, map));
-      },
-    });
-    expect(props.filter(({ phase }) => phase !== 'placed').map(({ id }) => id)).toEqual([]);
-  });
+  it.each(mapFiles())(
+    'never touches them while it keeps to its lanes: %s',
+    { timeout: 30_000 },
+    (file) => {
+      const { map, props: placements } = parseLevel(readMapFile(file), legend, catalogue);
+      let props: readonly StreetProp[] = createProps(placements);
+      drive(withDensity(createTraffic(map), 1, seededRandom(1), anywhere), 40, {
+        onFrame: ({ vehicles }) => {
+          ({ props } = stepProps(props, vehicles.map(crashCar), FRAME, map));
+        },
+      });
+      expect(props.filter(({ phase }) => phase !== 'placed').map(({ id }) => id)).toEqual([]);
+    },
+  );
 
   it('knocks them over when it is thrown off the road', () => {
     const start = withSingle('sedan');

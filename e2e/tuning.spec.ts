@@ -86,3 +86,48 @@ test('the camera moves back at speed and returns when the car stops', async ({ p
   await expect.poll(readZoom).toBeLessThan(CAMERA_ZOOM.normal * 0.97);
   await expect.poll(readZoom, { timeout: 30_000 }).toBeCloseTo(CAMERA_ZOOM.normal, 2);
 });
+
+test('the camera hangs as high as it is set', async ({ page }, testInfo) => {
+  await startGame(page);
+  const readZoom = () => page.evaluate(() => window.__DG__!.getZoom());
+  await page.keyboard.press('t');
+  await setField(page, 'Wysokość kamery', 200);
+  await expect.poll(readZoom).toBeCloseTo(CAMERA_ZOOM.normal / 2);
+  await testInfo.attach('high camera', { body: await page.screenshot(), contentType: 'image/png' });
+  await setField(page, 'Wysokość kamery', 50);
+  await expect.poll(readZoom).toBeCloseTo(CAMERA_ZOOM.normal * 2);
+});
+
+test('the camera stays at its height at speed once that is switched off', async ({ page }) => {
+  test.setTimeout(60_000);
+  await startGame(page);
+  await page.keyboard.press('t');
+  const zoomOutSwitch = panel(page).getByRole('switch', { name: 'Oddalenie przy prędkości' });
+  await setField(page, 'Oddalenie przy prędkości', 30);
+  await zoomOutSwitch.uncheck();
+  await expect(field(page, 'Oddalenie przy prędkości')).toHaveValue('0');
+
+  const lowestZoom = await page.evaluate(async (heading) => {
+    const game = window.__DG__!;
+    game.placeCar({ col: 5, row: 16 }, heading, 400);
+    let lowest = game.getZoom();
+    const end = performance.now() + 1500;
+    while (performance.now() < end) {
+      await new Promise(requestAnimationFrame);
+      lowest = Math.min(lowest, game.getZoom());
+    }
+    return lowest;
+  }, HEADING_ALONG_COLS);
+  expect(lowestZoom).toBe(CAMERA_ZOOM.normal);
+
+  await panel(page).getByRole('button', { name: 'Sportowe' }).click();
+  await zoomOutSwitch.check();
+  await expect(field(page, 'Oddalenie przy prędkości')).toHaveValue('30');
+  await expect(zoomOutSwitch).not.toBeFocused();
+
+  await field(page, 'Kamera wyprzedza auto o').focus();
+  for (let i = 0; i < 2; i++) await page.keyboard.press('Tab');
+  await expect(zoomOutSwitch).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(zoomOutSwitch).not.toBeChecked();
+});

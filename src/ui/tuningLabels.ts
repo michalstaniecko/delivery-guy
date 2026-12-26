@@ -9,6 +9,7 @@ import { VEHICLE_LABELS } from './vehicleLabels';
 
 export const KNOB_LABELS: Record<KnobKey, string> = {
   pace: 'Tempo jazdy',
+  cameraHeight: 'Wysokość kamery',
   leadSeconds: 'Kamera wyprzedza auto o',
   speedZoomOut: 'Oddalenie przy prędkości',
   serviceSeconds: 'Postój przy paczce',

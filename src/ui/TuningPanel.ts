@@ -30,6 +30,8 @@ export class TuningPanel {
   private drivenVehicle: VehicleId;
   private editedVehicle: VehicleId;
   private isOpen: boolean;
+  /** What a switch brings back when it is turned on again. */
+  private readonly valuesBeforeSwitchOff = new Map<Knob, number>();
   private readonly listeners = new AbortController();
   private readonly gameKnobs = el('div', { class: 'tuning__knobs' });
   private readonly vehicleTabs = el('div', { class: 'tuning__tabs' });
@@ -71,6 +73,8 @@ export class TuningPanel {
     window.addEventListener('keydown', (event) => this.handleKey(event), { signal });
     window.addEventListener('pointerdown', (event) => this.releaseFocus(event), { signal });
     this.panel.addEventListener('keydown', keepTypingFromGame);
+    this.panel.addEventListener('keydown', keepSwitchingFromGame);
+    this.panel.addEventListener('keyup', keepSwitchingFromGame);
     this.renderKnobs();
     this.showVisibility();
   }
@@ -149,10 +153,12 @@ export class TuningPanel {
     const undo = button('↺', () => set(defaultValue(group, knob)));
     undo.title = `Domyślnie ${defaultValue(group, knob)} ${knob.unit}`;
     undo.setAttribute('aria-label', `${label}: przywróć domyślne`);
+    const onSwitch = el('input', { type: 'checkbox', role: 'switch' });
     const showValue = () => {
       const value = currentValue(this.tuning, group, knob);
       slider.value = String(value);
       field.value = String(value);
+      onSwitch.checked = value !== 0;
       undo.classList.toggle('tuning__undo--idle', value === defaultValue(group, knob));
     };
     const set = (value: number) => {
@@ -161,11 +167,23 @@ export class TuningPanel {
     };
     slider.addEventListener('input', () => set(slider.valueAsNumber));
     field.addEventListener('change', () => set(field.valueAsNumber));
+    onSwitch.addEventListener('change', () => {
+      if (onSwitch.checked) {
+        set(this.valuesBeforeSwitchOff.get(knob) ?? defaultValue(group, knob));
+      } else {
+        this.valuesBeforeSwitchOff.set(knob, currentValue(this.tuning, group, knob));
+        set(0);
+      }
+      // After a click the space bar is the handbrake again, not a second click.
+      if (!onSwitch.matches(':focus-visible')) onSwitch.blur();
+    });
     showValue();
     return el(
       'div',
       { class: 'tuning__knob' },
-      el('span', { class: 'tuning__label' }, label),
+      knob.canBeSwitchedOff
+        ? el('label', { class: 'tuning__label tuning__label--switch' }, onSwitch, label)
+        : el('span', { class: 'tuning__label' }, label),
       field,
       el('span', { class: 'tuning__unit' }, knob.unit),
       slider,
@@ -223,4 +241,11 @@ function keepTypingFromGame(event: KeyboardEvent): void {
   event.stopPropagation();
   // Waits for the field to report its new value.
   if (key === 'Enter') setTimeout(() => target.blur());
+}
+
+/** The game would take the space bar for the handbrake, and a switch turns when it is released. */
+function keepSwitchingFromGame(event: KeyboardEvent): void {
+  const { target, key } = event;
+  const isSwitch = target instanceof HTMLInputElement && target.type === 'checkbox';
+  if (isSwitch && key === ' ') event.stopPropagation();
 }

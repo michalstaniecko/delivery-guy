@@ -66,6 +66,21 @@
   font-weight: 600;
 }
 
+.tuning__label--switch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.tuning__label--switch input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--address);
+}
+
 .tuning__knob input[type='number'] {
   box-sizing: border-box;
   width: 100%;
