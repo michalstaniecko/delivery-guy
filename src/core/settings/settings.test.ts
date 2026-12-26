@@ -9,6 +9,7 @@ describe('parseSettings', () => {
       camera: 'far',
       showControls: false,
       touchSteering: 'stick',
+      sound: 'quiet',
     };
     expect(parseSettings(JSON.parse(JSON.stringify(saved)))).toEqual(saved);
   });

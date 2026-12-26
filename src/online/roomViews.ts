@@ -5,6 +5,7 @@ import type { Vec2 } from '../core/iso';
 import { placesServing } from '../core/match/match';
 import { parseMatchMode, type MatchMode } from '../core/match/matchModes';
 import { teamPoints } from '../core/match/matchScore';
+import type { Progress } from '../core/sound/progress';
 import type { PlayerState, RoomState } from '../net/roomState';
 import type { MatchHudView } from '../ui/online/MatchHud';
 import type { LobbyPlayer } from '../ui/online/lobbyScreen';
@@ -81,6 +82,18 @@ export function targetsOf(state: RoomState, me: PlayerState, places: Places): re
     placeId: order.placeId,
   }));
   return placesServing({ parcelsOnBoard: me.parcelsOnBoard, vehicle }, { open }, places);
+}
+
+export function progressIn(state: RoomState, me: PlayerState): Progress {
+  const { phase, secondsLeft, secondsUntilStart } = state;
+  return {
+    ending: phase === 'finished' ? 'complete' : undefined,
+    parcelsOnBoard: me.parcelsOnBoard,
+    deliveredCount: me.deliveredCount,
+    offenceCount: me.offenceCount,
+    secondsLeft,
+    secondsUntilStart: phase === 'countdown' ? secondsUntilStart : undefined,
+  };
 }
 
 export function serviceOf({ servicePlace, servicePercent }: PlayerState): Service | undefined {

@@ -1,0 +1,112 @@
+import type { CarInput, CarState } from '../car/types';
+import type { Vehicle } from '../car/vehicles';
+import type { StreetProp } from '../props/streetProps';
+import { engineMix, IDLING, stepEngine } from './engine';
+import { impactCue, impactSpeed } from './impact';
+import { progressCues, type Progress } from './progress';
+import { skidLoudness } from './skid';
+import { glide, type Cue, type LoopMix } from './sounds';
+import { hornCues, propCues, type WaitingDriver } from './street';
+
+/** Everything in the game that can be heard. */
+export interface HearableGame {
+  /** Changes when the player starts anew, as what came before then has nothing to do with it. */
+  round: number;
+  /** False while a menu stops the game. */
+  isRunning: boolean;
+  car: CarState;
+  vehicle: Vehicle;
+  input: CarInput;
+  /** Tyres squeal only on a hard surface. */
+  isOnRoad: boolean;
+  /** Longest time that the car may have moved since the last frame. */
+  carSeconds: number;
+  props: readonly StreetProp[];
+  drivers: readonly WaitingDriver[];
+  /** Undefined on a map without places. */
+  progress: Progress | undefined;
+}
+
+export interface Heard {
+  cues: readonly Cue[];
+  engine: LoopMix;
+  skid: LoopMix;
+}
+
+const SILENT: LoopMix = { volume: 0, rate: 1 };
+/** Fades in and out within a tenth of a second. */
+const FADE_PER_SECOND = 10;
+/** A car that scrapes along a wall would otherwise rattle on every frame. */
+const SECONDS_BETWEEN_IMPACTS = 0.18;
+const SECONDS_BETWEEN_HORNS = 0.6;
+
+/** Decides what is heard, by what changed in the game since the last frame. */
+export class Soundscape {
+  private before: HearableGame | undefined;
+  private engineState = IDLING;
+  private engine = SILENT;
+  private skid = SILENT;
+  private sinceImpact = Infinity;
+  private sinceHorn = Infinity;
+
+  /** Call once per frame. */
+  listen(game: HearableGame, dt: number): Heard {
+    if (this.before?.round !== game.round) {
+      this.before = undefined;
+      this.engineState = IDLING;
+    }
+    const { before } = this;
+    this.sinceImpact += dt;
+    this.sinceHorn += dt;
+    if (!game.isRunning) return { cues: [], ...this.mixLoops(undefined, dt) };
+    this.before = game;
+    return { cues: this.cuesOf(before, game), ...this.mixLoops(game, dt) };
+  }
+
+  private cuesOf(before: HearableGame | undefined, now: HearableGame): Cue[] {
+    const progress = now.progress ? progressCues(before?.progress, now.progress) : [];
+    if (!before) return progress;
+    const { position } = now.car;
+    return [
+      ...progress,
+      ...this.impactCues(before, now),
+      ...propCues(before.props, now.props, position),
+      ...this.oneHorn(hornCues(before.drivers, now.drivers, position)),
+    ];
+  }
+
+  private impactCues(before: HearableGame, { car, vehicle, carSeconds }: HearableGame): Cue[] {
+    if (this.sinceImpact < SECONDS_BETWEEN_IMPACTS) return [];
+    const impact = impactCue(impactSpeed(before.car, car, vehicle.spec, carSeconds));
+    if (!impact) return [];
+    this.sinceImpact = 0;
+    return [impact];
+  }
+
+  private oneHorn([horn]: readonly Cue[]): Cue[] {
+    if (!horn || this.sinceHorn < SECONDS_BETWEEN_HORNS) return [];
+    this.sinceHorn = 0;
+    return [horn];
+  }
+
+  /** Undefined `game` lets the loops fade out. */
+  private mixLoops(game: HearableGame | undefined, dt: number): Pick<Heard, 'engine' | 'skid'> {
+    const fade = FADE_PER_SECOND * dt;
+    const isEngineOn = game !== undefined && !game.progress?.ending;
+    if (game) {
+      const { car, vehicle, input } = game;
+      this.engineState = stepEngine(this.engineState, car, vehicle.spec, input, dt);
+    }
+    const engine = engineMix(this.engineState);
+    this.engine = {
+      rate: engine.rate,
+      volume: glide(this.engine.volume, isEngineOn ? engine.volume : 0, fade),
+    };
+    const loudness = game?.isOnRoad ? skidLoudness(game.car, game.vehicle.spec, game.input) : 0;
+    this.skid = {
+      rate: 0.9 + 0.2 * this.skid.volume,
+      volume: glide(this.skid.volume, loudness, fade),
+    };
+    return { engine: this.engine, skid: this.skid };
+  }
+}
