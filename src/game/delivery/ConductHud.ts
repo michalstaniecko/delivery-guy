@@ -1,13 +1,11 @@
 import type Phaser from 'phaser';
 import { SCORE_RULES } from '../../core/delivery/score';
-import type { DrivingRecord } from '../../core/roadRules/drivingRecord';
+import { imminentOffence, type DrivingRecord } from '../../core/roadRules/drivingRecord';
 import { OFFENCE_LABELS } from '../../ui/offenceLabels';
 import { HUD_DEPTH, HUD_TEXT_STYLE } from '../hud/hudStyle';
 
 const PENALTY_BACKGROUND = 'rgba(150, 38, 38, 0.92)';
 const PENALTY_SECONDS = 1.6;
-/** Spares a driver who only cuts a corner the warning. */
-const WARNING_AFTER_SECONDS = 0.5;
 
 /** Warns at the top of the screen before an offence costs points, and tells when it did. */
 export class ConductHud {
@@ -32,12 +30,11 @@ export class ConductHud {
   }
 }
 
-function messageFor({ latest, ongoing }: DrivingRecord): string | undefined {
+function messageFor(record: DrivingRecord): string | undefined {
+  const { latest } = record;
   if (latest && latest.secondsAgo < PENALTY_SECONDS) {
     return `−${SCORE_RULES.penalties[latest.offence]}  ${OFFENCE_LABELS[latest.offence].name}`;
   }
-  if (ongoing && ongoing.seconds >= WARNING_AFTER_SECONDS) {
-    return OFFENCE_LABELS[ongoing.offence].warning;
-  }
-  return undefined;
+  const warning = imminentOffence(record);
+  return warning && OFFENCE_LABELS[warning].warning;
 }
