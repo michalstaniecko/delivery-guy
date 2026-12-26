@@ -4,7 +4,7 @@
       "mass": 90,
       "base": [0.45, 0.45],
       "round": true,
-      "breakaway": 7000,
+      "breakaway": 14000,
       "leak": "water",
       "parts": [
         { "cylinder": [0.26, 0.26, 0.12], "color": "#b93423" },
@@ -19,7 +19,7 @@
       "mass": 110,
       "base": [0.36, 0.36],
       "round": true,
-      "breakaway": 8000,
+      "breakaway": 16000,
       "parts": [
         { "cylinder": [0.2, 0.16, 0.6], "sides": 6, "color": "#3f4a56" },
         { "cylinder": [0.08, 0.06, 4.0], "sides": 6, "at": [0, 0, 0.6], "color": "#3f4a56" },
@@ -32,7 +32,7 @@
       "mass": 120,
       "base": [0.4, 0.4],
       "round": true,
-      "breakaway": 8000,
+      "breakaway": 16000,
       "parts": [
         { "cylinder": [0.2, 0.17, 0.4], "sides": 6, "color": "#4b5563" },
         { "cylinder": [0.08, 0.07, 2.3], "sides": 6, "at": [0, 0, 0.4], "color": "#4b5563" },
@@ -59,7 +59,7 @@
       "mass": 25,
       "base": [0.2, 0.2],
       "round": true,
-      "breakaway": 2500,
+      "breakaway": 5000,
       "parts": [
         { "cylinder": [0.05, 0.05, 2.0], "sides": 6, "color": "#9aa3ad" },
         { "box": [0.06, 0.8, 0.8], "at": [0, 0, 1.75], "color": "#2f6fc4" },
@@ -89,7 +89,7 @@
     "mailbox": {
       "mass": 60,
       "base": [0.45, 0.55],
-      "breakaway": 3500,
+      "breakaway": 7000,
       "parts": [
         { "box": [0.2, 0.2, 0.45], "color": "#3f4a56" },
         { "box": [0.45, 0.6, 0.8], "at": [0, 0, 0.45], "color": "#d63a2f" },
@@ -101,7 +101,7 @@
       "mass": 35,
       "base": [0.24, 0.24],
       "round": true,
-      "breakaway": 5000,
+      "breakaway": 10000,
       "parts": [
         { "cylinder": [0.13, 0.12, 0.62], "color": "#3f4a56" },
         { "cylinder": [0.135, 0.135, 0.12], "at": [0, 0, 0.62], "color": "#f5f7fa" },
