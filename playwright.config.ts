@@ -10,6 +10,10 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['blob']] : 'list',
+  // The game slows down when a machine without a GPU draws under 20 frames per second, so what
+  // takes 2 s on a computer can take over 5 s in CI. Longer waits cost nothing when a test passes.
+  timeout: 60_000,
+  expect: { timeout: 15_000 },
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: 'retain-on-failure',
