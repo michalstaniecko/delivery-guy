@@ -1,12 +1,14 @@
 import Phaser from 'phaser';
 import { createCar, stepCar } from '../../core/car/carPhysics';
 import { SIMULATION } from '../../core/car/simulation';
+import { combineInputs, HANDS_OFF } from '../../core/car/input';
 import type { CarInput, CarState } from '../../core/car/types';
 import type { Vehicle, VehicleId } from '../../core/car/vehicles';
-import { STILL_CAMERA, stepCameraMotion } from '../../core/camera/cameraMotion';
+import { STILL_CAMERA, stepCameraMotion, zoomToFit } from '../../core/camera/cameraMotion';
 import { isNewBest, type BestResult } from '../../core/delivery/bestResult';
 import { scoreShift, type ShiftResult } from '../../core/delivery/score';
 import { createShift, startShift, stepShift, type ShiftState } from '../../core/delivery/shift';
+import { layoutHud } from '../../core/hud/hudLayout';
 import { tileCenterToWorld, worldToScreen, type Vec2 } from '../../core/iso';
 import type { Delivery, Level } from '../../core/map/level';
 import { carSilhouette } from '../../core/occlusion';
@@ -20,6 +22,7 @@ import { CAMERA_ZOOM, type Settings } from '../../core/settings/settings';
 import { isTuned, tunedGame, tunedVehicle, type Tuning } from '../../core/tuning/tuning';
 import { createTraffic, stepTraffic, withDensity, type Traffic } from '../../core/traffic/traffic';
 import { GameMenu } from '../../ui/GameMenu';
+import { TouchControls } from '../../ui/TouchControls';
 import { TuningPanel } from '../../ui/TuningPanel';
 import { preloadVehicle, VehicleSprite } from '../car/VehicleSprite';
 import { DeliveryView } from '../delivery/DeliveryView';
@@ -47,13 +50,6 @@ const CAMERA_LERP = 0.12;
 const CLEAR_AROUND_PLAYER = 300;
 /** Far enough outside the window that a vehicle can appear or vanish unnoticed. */
 const OUT_OF_SIGHT_MARGIN = 200;
-const HANDS_OFF: CarInput = {
-  accelerate: false,
-  brakeOrReverse: false,
-  handbrake: false,
-  steerLeft: false,
-  steerRight: false,
-};
 
 export class DrivingScene extends Phaser.Scene {
   private mapName = requestedMapName();
@@ -77,6 +73,7 @@ export class DrivingScene extends Phaser.Scene {
   private hud!: SpeedHud;
   private cameraMotion = STILL_CAMERA;
   private menu!: GameMenu;
+  private touchControls!: TouchControls;
   private tuningPanel!: TuningPanel;
   private isTuningPanelOpen = false;
   /** Driven at least partly with changed values, so it cannot set a record. */
@@ -132,10 +129,12 @@ export class DrivingScene extends Phaser.Scene {
     this.cameras.main
       .setBounds(x, y, width, height)
       .startFollow(this.vehicleSprite, true, CAMERA_LERP, CAMERA_LERP);
+    this.touchControls = new TouchControls(this.settings.touchSteering);
     this.tuningPanel = this.createTuningPanel();
     this.menu = this.createMenu();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.menu.destroy();
+      this.touchControls.destroy();
       this.tuningPanel.destroy();
     });
     this.applySettings(this.settings);
@@ -180,7 +179,7 @@ export class DrivingScene extends Phaser.Scene {
       },
       onRestart: () => this.restart(),
       onOpenTuning: () => this.tuningPanel.open(),
-      onToggle: (isOpen) => this.handKeyboardTo(isOpen ? 'menu' : 'car'),
+      onToggle: (isOpen) => this.handControlsTo(isOpen ? 'menu' : 'car'),
     });
   }
 
@@ -225,22 +224,30 @@ export class DrivingScene extends Phaser.Scene {
   private applySettings(settings: Settings): void {
     this.settings = settings;
     this.applyZoom();
-    this.hud.setControlsVisible(settings.showControls);
+    this.touchControls.setSteering(settings.touchSteering);
+    this.showKeyboardHint();
+  }
+
+  private showKeyboardHint(): void {
+    this.hud.setControlsVisible(this.settings.showControls && !this.touchControls.pads);
   }
 
   /** Phaser swallows the arrows and space wherever they are pressed, so the menu needs them back. */
-  private handKeyboardTo(owner: 'menu' | 'car'): void {
+  private handControlsTo(owner: 'menu' | 'car'): void {
     const keyboard = this.input.keyboard!;
     keyboard.resetKeys();
     keyboard.enabled = owner === 'car';
     if (owner === 'car') keyboard.enableGlobalCapture();
     else keyboard.disableGlobalCapture();
     this.scene.setVisible(owner === 'car', HudScene.KEY);
+    this.touchControls.setVisible(owner === 'car');
+    this.showKeyboardHint();
   }
 
   private applyZoom(): void {
     const { zoomFactor } = this.cameraMotion;
-    this.cameras.main.setZoom(CAMERA_ZOOM[this.settings.camera] * zoomFactor);
+    const fittingZoom = zoomToFit(this.scale);
+    this.cameras.main.setZoom(CAMERA_ZOOM[this.settings.camera] * fittingZoom * zoomFactor);
   }
 
   private beginShift(): void {
@@ -308,7 +315,9 @@ export class DrivingScene extends Phaser.Scene {
     if (!this.shift || !delivery) return;
     const { points } = this.score(this.shift, delivery);
     const progress = { shift: this.shift, drivingRecord: this.drivingRecord, points };
-    this.deliveryView?.update(progress, this.car, this.settings, dt);
+    const { pads } = this.touchControls;
+    const hud = { layout: layoutHud(this.scale, pads), hasTouchButtons: pads !== undefined };
+    this.deliveryView?.update(progress, this.car, this.settings, hud, dt);
   }
 
   private drive(dt: number): void {
@@ -381,6 +390,10 @@ export class DrivingScene extends Phaser.Scene {
   }
 
   private readInput(): CarInput {
+    return combineInputs(this.readKeyboard(), this.touchControls.readInput(this.car));
+  }
+
+  private readKeyboard(): CarInput {
     return {
       accelerate: this.cursors.up.isDown,
       brakeOrReverse: this.cursors.down.isDown,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createCar } from '../car/carPhysics';
 import type { CarState } from '../car/types';
-import { STILL_CAMERA, stepCameraMotion, type CameraFeel } from './cameraMotion';
+import { STILL_CAMERA, stepCameraMotion, zoomToFit, type CameraFeel } from './cameraMotion';
 
 const FEEL: CameraFeel = { leadSeconds: 0.5, speedZoomOut: 0.2 };
 const VIEW = { width: 1600, height: 900 };
@@ -50,5 +50,16 @@ describe('stepCameraMotion', () => {
 
   it('can be turned off', () => {
     expect(settle(driving(600), { leadSeconds: 0, speedZoomOut: 0 })).toEqual(STILL_CAMERA);
+  });
+});
+
+describe('zoomToFit', () => {
+  it.each([
+    ['leaves a desktop window alone', { width: 1280, height: 720 }, 1],
+    ['shows more on an upright phone', { width: 392, height: 800 }, 0.7],
+    ['shows as much on a phone held sideways', { width: 800, height: 392 }, 0.7],
+    ['keeps cars readable on the smallest phone', { width: 320, height: 500 }, 0.7],
+  ])('%s', (_what, window, zoom) => {
+    expect(zoomToFit(window)).toBeCloseTo(zoom);
   });
 });

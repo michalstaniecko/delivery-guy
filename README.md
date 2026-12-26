@@ -23,6 +23,8 @@ Po mieście jeździ też ruch uliczny: dziesięć rodzajów pojazdów, od małyc
 
 Sterowanie: **↑** gaz, **↓** hamulec / wsteczny, **← →** skręt, **spacja** hamulec ręczny (zarzuca tyłem w zakręcie), **R** od nowa, **Esc** pauza i menu. Zasady są też w grze, na ekranie „Jak grać”.
 
+Na telefonie i tablecie: strzałki skrętu pod lewym kciukiem, **Gaz**, **Hamulec** i **Ręczny** pod prawym. W opcjach strzałki można zamienić na gałkę, która skręca auto tam, gdzie ją wychylisz. Przyciski są w `src/ui/TouchControls.ts`, a ich logika w `src/core/touch/`.
+
 Panel dewelopera (**T** albo „Opcje”) zmienia tempo gry, kamerę, gęstość ruchu ulicznego i parametry aut w trakcie jazdy. Zmiany zostają w tej przeglądarce do przywrócenia domyślnych i nie liczą się do rekordu, a „Kopiuj zmiany” daje listę wartości do wpisania na stałe. Suwaki są w `src/core/tuning/tuning.ts`.
 
 Opcje i rekord zapisują się w przeglądarce (`localStorage`).

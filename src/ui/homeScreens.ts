@@ -3,7 +3,7 @@ import { formatClock } from '../core/delivery/clock';
 import { parcelsForFirstStar, type ScoreBreakdown, type ShiftResult } from '../core/delivery/score';
 import type { ShiftGoals } from '../core/delivery/shift';
 import { OFFENCES } from '../core/roadRules/drivingRecord';
-import { actionList, button, el, field, stars } from './dom';
+import { actionList, button, el, field, stars, withShortcut } from './dom';
 import { OFFENCE_LABELS } from './offenceLabels';
 import { parcels } from './plural';
 
@@ -55,7 +55,7 @@ export function resultScreen(
     scoreBreakdown(breakdown),
     el('p', {}, nextGoal(result, goals)),
     actionList(
-      button('Jeszcze raz (R)', actions.restart, 'primary'),
+      withShortcut(button('Jeszcze raz', actions.restart, 'primary'), 'R'),
       button('Zmień auto lub mapę', actions.quitToStart),
     ),
   ];
