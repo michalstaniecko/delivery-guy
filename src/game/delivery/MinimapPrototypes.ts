@@ -75,7 +75,7 @@ export class MinimapPrototypes {
     this.places = new Map([depot, ...deliveries].map((place) => [place.id, place]));
     this.canvas.style.cssText = 'position:fixed;left:16px;bottom:16px;pointer-events:none';
     this.canvas.className = 'minimap-prototype';
-    this.switcher.style.cssText = `position:fixed;right:16px;bottom:16px;display:flex;gap:6px;align-items:center;padding:8px 10px;border-radius:10px;background:rgba(29,42,31,.88);color:#f1e4c8;font:600 14px ${FONT}`;
+    this.switcher.style.cssText = `position:fixed;right:16px;bottom:76px;display:flex;gap:6px;align-items:center;padding:8px 10px;border-radius:10px;background:rgba(29,42,31,.88);color:#f1e4c8;font:600 14px ${FONT}`;
     this.switcher.append('Minimapa');
     ['Nawigacja', 'Plan miasta', 'Radar'].forEach((name, index) => {
       const button = document.createElement('button');
