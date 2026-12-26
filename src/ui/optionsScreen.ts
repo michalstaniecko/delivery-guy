@@ -1,16 +1,23 @@
 import {
   CAMERA_DISTANCES,
   POINTER_MODES,
+  TOUCH_STEERINGS,
   type CameraDistance,
   type PointerMode,
   type Settings,
+  type TouchSteering,
 } from '../core/settings/settings';
-import { button, el } from './dom';
+import { button, el, withShortcut } from './dom';
+import { isTouchInUse } from './touchDevice';
 
 const POINTER_LABELS: Record<PointerMode, string> = {
   all: 'Wszystkie',
   nearest: 'Najbliższy',
   off: 'Wyłączone',
+};
+const STEERING_LABELS: Record<TouchSteering, string> = {
+  buttons: 'Przyciski',
+  stick: 'Gałka',
 };
 const CAMERA_LABELS: Record<CameraDistance, string> = {
   near: 'Blisko',
@@ -35,16 +42,20 @@ export function optionsScreen(
     toggle('Odległość przy strzałkach', settings.showDistances, (showDistances) =>
       change({ showDistances }),
     ),
-    toggle('Podpowiedź sterowania', settings.showControls, (showControls) =>
-      change({ showControls }),
-    ),
+    isTouchInUse()
+      ? choice('Skręcanie', TOUCH_STEERINGS, STEERING_LABELS, settings.touchSteering, (steering) =>
+          change({ touchSteering: steering }),
+        )
+      : toggle('Podpowiedź sterowania', settings.showControls, (showControls) =>
+          change({ showControls }),
+        ),
     // An embedded game may not be allowed to go full screen.
     ...(document.fullscreenEnabled ? [fullscreenToggle()] : []),
     el(
       'div',
       { class: 'actions' },
       button('Wróć', goBack, 'primary'),
-      button('Panel dewelopera (T)', openTuning),
+      withShortcut(button('Panel dewelopera', openTuning), 'T'),
     ),
   ];
 }

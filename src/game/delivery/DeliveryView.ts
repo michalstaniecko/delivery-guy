@@ -3,6 +3,7 @@ import type { CarState } from '../../core/car/types';
 import type { Places } from '../../core/delivery/places';
 import { currentTargets, type ShiftState } from '../../core/delivery/shift';
 import type { Waypoint } from '../../core/delivery/waypoints';
+import type { HudLayout } from '../../core/hud/hudLayout';
 import type { Settings } from '../../core/settings/settings';
 import type { DrivingRecord } from '../../core/roadRules/drivingRecord';
 import { ConductHud } from './ConductHud';
@@ -16,6 +17,11 @@ export interface ShiftProgress {
   drivingRecord: DrivingRecord;
   /** Earned so far. */
   points: number;
+}
+
+export interface HudConditions {
+  layout: HudLayout;
+  hasTouchButtons: boolean;
 }
 
 /** Everything the player sees of a delivery shift; draws a `ShiftState` and holds no rules. */
@@ -47,14 +53,15 @@ export class DeliveryView {
     { shift, drivingRecord, points }: ShiftProgress,
     car: CarState,
     settings: Settings,
+    { layout, hasTouchButtons }: HudConditions,
     dt: number,
   ): void {
     const targets = currentTargets(shift, this.places);
     for (const marker of this.markers) marker.show(this.statusOf(marker.place.id, shift, targets));
-    this.pointers.show(targets, car, settings, dt);
+    this.pointers.show(targets, car, settings, layout, dt);
     this.serviceBar.show(shift.service, car);
-    this.hud.show(shift, points, this.places);
-    this.conductHud.show(drivingRecord);
+    this.hud.show(shift, points, this.places, layout.objective, hasTouchButtons);
+    this.conductHud.show(drivingRecord, layout.warningTop);
   }
 
   private statusOf(

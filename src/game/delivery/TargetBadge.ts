@@ -28,6 +28,7 @@ export class TargetBadge {
   private metres: number | undefined;
   private isNearest = false;
   private width = 0;
+  private scale = 1;
   private shownShiftY = 0;
 
   constructor(
@@ -53,7 +54,12 @@ export class TargetBadge {
   }
 
   get size(): Size {
-    return { width: this.width, height: HEIGHT };
+    return { width: this.width * this.scale, height: HEIGHT * this.scale };
+  }
+
+  setScale(scale: number): void {
+    this.scale = scale;
+    this.container.setScale(scale * (this.isNearest ? NEAREST_SCALE : 1));
   }
 
   setMetres(metres: number | undefined): void {
@@ -69,12 +75,12 @@ export class TargetBadge {
     if (!waypoint) return;
     if (waypoint.isNearest !== this.isNearest) {
       this.isNearest = waypoint.isNearest;
-      this.container.setScale(this.isNearest ? NEAREST_SCALE : 1);
+      this.setScale(this.scale);
       this.container.setDepth(HUD_DEPTH + Number(this.isNearest));
       this.redraw();
     }
     this.moveTo(waypoint, wasVisible ? 1 - Math.exp(-SLIDE_RATE * dt) : 1);
-    const arrow = pointAroundBox(this.size, waypoint.angle, ARROW_GAP);
+    const arrow = pointAroundBox({ width: this.width, height: HEIGHT }, waypoint.angle, ARROW_GAP);
     this.arrow.setPosition(arrow.x, arrow.y).setRotation(waypoint.angle);
   }
 

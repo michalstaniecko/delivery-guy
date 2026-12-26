@@ -143,3 +143,13 @@
   bottom: 16px;
   background: var(--paper);
 }
+
+/* The pedals take the corner on a touch screen. */
+@media (pointer: coarse) {
+  .tuning-reminder {
+    top: 140px;
+    right: auto;
+    bottom: auto;
+    left: 16px;
+  }
+}

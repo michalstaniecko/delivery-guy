@@ -5,6 +5,7 @@ import { ROAD_RULES } from '../core/roadRules/drivingRecord';
 import type { Delivery } from '../core/map/level';
 import { button, el, stars } from './dom';
 import { parcels } from './plural';
+import { isTouchInUse } from './touchDevice';
 
 /** Leaves the delivery rules out on a map without places, where `delivery` is undefined. */
 export function helpScreen(
@@ -26,7 +27,7 @@ export function helpScreen(
       el(
         'div',
         { class: 'help__column' },
-        section('Sterowanie', controls()),
+        section('Sterowanie', isTouchInUse() ? touchControls() : controls()),
         ...(delivery ? [section('Punkty i gwiazdki', scoring(delivery))] : []),
         section('Rady na trasę', tips()),
       ),
@@ -70,6 +71,19 @@ function controls(): HTMLElement {
     ...pair([key('Spacja')], 'hamulec ręczny'),
     ...pair([key('Esc')], 'pauza i menu'),
     ...pair([key('R')], 'zmiana od nowa'),
+  );
+}
+
+function touchControls(): HTMLElement {
+  return el(
+    'dl',
+    { class: 'pairs' },
+    ...pair([key('◀\uFE0E'), key('▶\uFE0E')], 'skręt'),
+    ...pair([key('Gaz')], 'gaz'),
+    ...pair([key('Hamulec')], 'hamulec, a po zatrzymaniu wsteczny'),
+    ...pair([key('Ręczny')], 'hamulec ręczny'),
+    ...pair([key('Menu')], 'pauza i menu'),
+    ...pair(['Gałka'], 'do wyboru w opcjach zamiast strzałek: auto skręca tam, gdzie ją wychylisz'),
   );
 }
 

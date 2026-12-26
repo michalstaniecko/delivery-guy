@@ -8,12 +8,11 @@ import {
   type WaypointTarget,
 } from '../../core/delivery/waypoints';
 import { TILE_HEIGHT, tileCenterToWorld, worldToScreen } from '../../core/iso';
+import type { HudLayout } from '../../core/hud/hudLayout';
 import type { Settings } from '../../core/settings/settings';
 import { TargetBadge } from './TargetBadge';
 import { DELIVERY_COLOURS } from './deliveryStyle';
 
-/** Room between the badges and the window's edge, clear of the rest of the HUD. */
-const INSET = { side: 48, top: 145, bottom: 100 } as const;
 /** From the middle of a place to its badge: up to the top of its area, then clear of the arrow. */
 const ANCHOR_LIFT = { world: TILE_HEIGHT, window: 38 } as const;
 
@@ -45,17 +44,12 @@ export class TargetPointers {
     targets: readonly Place[],
     car: CarState,
     { pointers, showDistances }: Settings,
+    { badges, badgeScale }: Pick<HudLayout, 'badges' | 'badgeScale'>,
     dt: number,
   ): void {
-    const { width, height } = this.worldCamera;
-    const view = {
-      x: INSET.side,
-      y: INSET.top,
-      width: Math.max(1, width - 2 * INSET.side),
-      height: Math.max(1, height - INSET.top - INSET.bottom),
-    };
+    for (const badge of this.badges.values()) badge.setScale(badgeScale);
     const seen = targets.map((place) => this.seeTarget(place, car, showDistances));
-    this.shown = layoutWaypoints(seen, view, pointers);
+    this.shown = layoutWaypoints(seen, badges, pointers);
     for (const [id, badge] of this.badges) {
       badge.show(
         this.shown.find((waypoint) => waypoint.id === id),
