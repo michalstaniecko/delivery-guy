@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
-import { pointAroundBox, type Size, type Waypoint } from '../../core/delivery/waypoints';
+import { pointAroundBox, type Badge } from '../../core/delivery/badges';
+import type { Size } from '../../core/delivery/targets';
 import { HUD_DEPTH, HUD_TEXT_STYLE, recolourText } from '../hud/hudStyle';
 import { DELIVERY_COLOURS } from './deliveryStyle';
 
@@ -30,6 +31,9 @@ export class TargetBadge {
   private width = 0;
   private scale = 1;
   private shownShiftY = 0;
+  private isAtEdge = false;
+  /** Left over from the jump between the edge of the window and the target, on its way to zero. */
+  private lag = { x: 0, y: 0 };
 
   constructor(
     scene: Phaser.Scene,
@@ -69,25 +73,31 @@ export class TargetBadge {
     this.redraw();
   }
 
-  show(waypoint: Waypoint | undefined, dt: number): void {
+  show(badge: Badge | undefined, dt: number): void {
     const wasVisible = this.container.visible;
-    this.container.setVisible(waypoint !== undefined);
-    if (!waypoint) return;
-    if (waypoint.isNearest !== this.isNearest) {
-      this.isNearest = waypoint.isNearest;
+    this.container.setVisible(badge !== undefined);
+    if (!badge) return;
+    if (badge.isNearest !== this.isNearest) {
+      this.isNearest = badge.isNearest;
       this.setScale(this.scale);
       this.container.setDepth(HUD_DEPTH + Number(this.isNearest));
       this.redraw();
     }
-    this.moveTo(waypoint, wasVisible ? 1 - Math.exp(-SLIDE_RATE * dt) : 1);
-    const arrow = pointAroundBox({ width: this.width, height: HEIGHT }, waypoint.angle, ARROW_GAP);
-    this.arrow.setPosition(arrow.x, arrow.y).setRotation(waypoint.angle);
+    this.moveTo(badge, wasVisible ? 1 - Math.exp(-SLIDE_RATE * dt) : 1);
+    const arrow = pointAroundBox({ width: this.width, height: HEIGHT }, badge.angle, ARROW_GAP);
+    this.arrow.setPosition(arrow.x, arrow.y).setRotation(badge.angle);
   }
 
-  /** Follows the target at once, but slides when only the neighbouring badges moved. */
-  private moveTo({ x, y, shiftY }: Waypoint, fraction: number): void {
+  /** Follows the target at once, but slides when neighbouring badges moved or it left the edge. */
+  private moveTo({ x, y, shiftY, isAtEdge }: Badge, fraction: number): void {
+    if (isAtEdge !== this.isAtEdge) {
+      this.isAtEdge = isAtEdge;
+      this.shownShiftY = shiftY;
+      this.lag = { x: this.container.x - x, y: this.container.y - y };
+    }
     this.shownShiftY += (shiftY - this.shownShiftY) * fraction;
-    this.container.setPosition(x, y - shiftY + this.shownShiftY);
+    this.lag = { x: this.lag.x * (1 - fraction), y: this.lag.y * (1 - fraction) };
+    this.container.setPosition(x + this.lag.x, y - shiftY + this.shownShiftY + this.lag.y);
   }
 
   private redraw(): void {

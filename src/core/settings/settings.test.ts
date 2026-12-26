@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, DEFAULT_TOUCH_SETTINGS, parseSettings, type Settings } from './settings';
+import { DEFAULT_SETTINGS, parseSettings, type Settings } from './settings';
 
 describe('parseSettings', () => {
   it('keeps valid saved settings', () => {
     const saved: Settings = {
-      pointers: 'nearest',
+      guidedTargets: 'nearest',
       showDistances: false,
       camera: 'far',
       showControls: false,
@@ -17,15 +17,12 @@ describe('parseSettings', () => {
     expect(parseSettings(saved)).toEqual(DEFAULT_SETTINGS);
   });
 
-  it('fills gaps with the defaults of the device', () => {
-    expect(parseSettings({ camera: 'far' }, DEFAULT_TOUCH_SETTINGS)).toEqual({
-      ...DEFAULT_TOUCH_SETTINGS,
-      camera: 'far',
-    });
+  it('ignores the old choice of arrows, which a phone saved without being asked', () => {
+    expect(parseSettings({ pointers: 'nearest' })).toEqual(DEFAULT_SETTINGS);
   });
 
   it('replaces only the fields it does not understand', () => {
-    expect(parseSettings({ pointers: 'laser', camera: 'near', showDistances: 'no' })).toEqual({
+    expect(parseSettings({ guidedTargets: 'laser', camera: 'near', showDistances: 'no' })).toEqual({
       ...DEFAULT_SETTINGS,
       camera: 'near',
     });

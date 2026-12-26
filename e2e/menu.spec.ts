@@ -6,8 +6,10 @@ const HEADING_ALONG_COLS = -Math.PI / 4;
 
 const shiftPhase = (page: Page) => page.evaluate(() => window.__DG__!.getShift()!.phase);
 const secondsLeft = (page: Page) => page.evaluate(() => window.__DG__!.getShift()!.secondsLeft);
-const edgeWaypoints = (page: Page) =>
-  page.evaluate(() => window.__DG__!.getWaypoints().filter(({ isAtEdge }) => isAtEdge).length);
+const targetsOutOfView = (page: Page) =>
+  page.evaluate(
+    () => window.__DG__!.getGuidance()!.targets.filter(({ isInView }) => !isInView).length,
+  );
 const button = (page: Page, name: string) => page.getByRole('button', { name });
 const heading = (page: Page, name: string) => page.getByRole('heading', { name, exact: true });
 
@@ -79,12 +81,12 @@ test('a handbrake still held when a menu opens does not press its button', async
 
 test('options change the game at once and survive a reload', async ({ page }) => {
   await openStartScreen(page);
-  await expect.poll(() => edgeWaypoints(page)).toBeGreaterThan(1);
+  await expect.poll(() => targetsOutOfView(page)).toBeGreaterThan(1);
   await button(page, 'Opcje').click();
   await page.getByText('Najbliższy').click();
-  await expect.poll(() => edgeWaypoints(page)).toBe(1);
+  await expect.poll(() => targetsOutOfView(page)).toBe(1);
   await page.getByText('Wyłączone').click();
-  await expect.poll(() => edgeWaypoints(page)).toBe(0);
+  await expect.poll(() => targetsOutOfView(page)).toBe(0);
   await page.getByText('Daleko').click();
   await page.getByLabel('Podpowiedź sterowania').uncheck();
 
@@ -102,8 +104,8 @@ test('the badge of an address in view hangs over it and points down', async ({ p
     window.__DG__!.placeCar({ col, row: row + 4 }, carHeading);
   }, HEADING_ALONG_COLS);
   const readBadge = () =>
-    page.evaluate(() => window.__DG__!.getWaypoints().find(({ id }) => id === 'C')!);
-  await expect.poll(async () => (await readBadge()).isAtEdge).toBe(false);
+    page.evaluate(() => window.__DG__!.getGuidance()!.badges.find(({ id }) => id === 'C')!);
+  await expect.poll(readBadge).toBeDefined();
   const badge = await readBadge();
   expect(badge.angle).toBeCloseTo(Math.PI / 2);
   expect(badge.isNearest).toBe(true);

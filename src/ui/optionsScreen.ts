@@ -1,16 +1,16 @@
 import {
   CAMERA_DISTANCES,
-  POINTER_MODES,
+  GUIDE_MODES,
   TOUCH_STEERINGS,
   type CameraDistance,
-  type PointerMode,
+  type GuideMode,
   type Settings,
   type TouchSteering,
 } from '../core/settings/settings';
 import { button, el, withShortcut } from './dom';
 import { isTouchInUse } from './touchDevice';
 
-const POINTER_LABELS: Record<PointerMode, string> = {
+const GUIDE_LABELS: Record<GuideMode, string> = {
   all: 'Wszystkie',
   nearest: 'Najbliższy',
   off: 'Wyłączone',
@@ -33,13 +33,17 @@ export function optionsScreen(
 ): HTMLElement[] {
   return [
     el('h2', {}, 'Opcje'),
-    choice('Strzałki do adresów', POINTER_MODES, POINTER_LABELS, settings.pointers, (pointers) =>
-      change({ pointers }),
+    choice(
+      'Wskazywane adresy',
+      GUIDE_MODES,
+      GUIDE_LABELS,
+      settings.guidedTargets,
+      (guidedTargets) => change({ guidedTargets }),
     ),
     choice('Widok z kamery', CAMERA_DISTANCES, CAMERA_LABELS, settings.camera, (camera) =>
       change({ camera }),
     ),
-    toggle('Odległość przy strzałkach', settings.showDistances, (showDistances) =>
+    toggle('Odległość do adresu', settings.showDistances, (showDistances) =>
       change({ showDistances }),
     ),
     isTouchInUse()

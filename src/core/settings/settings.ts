@@ -1,15 +1,15 @@
-export const POINTER_MODES = ['all', 'nearest', 'off'] as const;
+export const GUIDE_MODES = ['all', 'nearest', 'off'] as const;
 export const TOUCH_STEERINGS = ['buttons', 'stick'] as const;
 export const CAMERA_DISTANCES = ['near', 'normal', 'far'] as const;
 
-/** Which off-screen targets get an arrow at the edge of the window. */
-export type PointerMode = (typeof POINTER_MODES)[number];
+/** Which off-screen targets the player is led to, besides the depot. */
+export type GuideMode = (typeof GUIDE_MODES)[number];
 /** What the left thumb steers with on a touch screen. */
 export type TouchSteering = (typeof TOUCH_STEERINGS)[number];
 export type CameraDistance = (typeof CAMERA_DISTANCES)[number];
 
 export interface Settings {
-  pointers: PointerMode;
+  guidedTargets: GuideMode;
   showDistances: boolean;
   camera: CameraDistance;
   showControls: boolean;
@@ -17,28 +17,25 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  pointers: 'all',
+  guidedTargets: 'all',
   showDistances: true,
   camera: 'normal',
   showControls: true,
   touchSteering: 'buttons',
 };
 
-/** A phone has no room for a badge of every address. */
-export const DEFAULT_TOUCH_SETTINGS: Settings = { ...DEFAULT_SETTINGS, pointers: 'nearest' };
-
 export const CAMERA_ZOOM: Record<CameraDistance, number> = { near: 1.3, normal: 1, far: 0.75 };
 
 /** Reads saved settings, falling back to the default for anything missing or unknown. */
-export function parseSettings(saved: unknown, defaults = DEFAULT_SETTINGS): Settings {
+export function parseSettings(saved: unknown): Settings {
   const fields: Partial<Record<keyof Settings, unknown>> =
     typeof saved === 'object' && saved !== null ? saved : {};
   return {
-    pointers: oneOf(POINTER_MODES, fields.pointers, defaults.pointers),
-    showDistances: booleanOr(fields.showDistances, defaults.showDistances),
-    camera: oneOf(CAMERA_DISTANCES, fields.camera, defaults.camera),
-    showControls: booleanOr(fields.showControls, defaults.showControls),
-    touchSteering: oneOf(TOUCH_STEERINGS, fields.touchSteering, defaults.touchSteering),
+    guidedTargets: oneOf(GUIDE_MODES, fields.guidedTargets, DEFAULT_SETTINGS.guidedTargets),
+    showDistances: booleanOr(fields.showDistances, DEFAULT_SETTINGS.showDistances),
+    camera: oneOf(CAMERA_DISTANCES, fields.camera, DEFAULT_SETTINGS.camera),
+    showControls: booleanOr(fields.showControls, DEFAULT_SETTINGS.showControls),
+    touchSteering: oneOf(TOUCH_STEERINGS, fields.touchSteering, DEFAULT_SETTINGS.touchSteering),
   };
 }
 

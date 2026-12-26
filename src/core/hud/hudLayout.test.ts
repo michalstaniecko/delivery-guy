@@ -7,11 +7,27 @@ const pads = { left: { width: 180, height: 110 }, right: { width: 190, height: 1
 describe('layoutHud', () => {
   it('uses the whole window without touch buttons', () => {
     expect(layoutHud({ width: 1280, height: 720 }, undefined)).toEqual({
-      objective: { x: 640, bottom: 704, maxWidth: 1248 },
+      objective: { x: 640, bottom: 704, maxWidth: 576 },
       warningTop: 16,
       badges: { x: 48, y: 145, width: 1184, height: 475 },
       badgeScale: 1,
+      minimap: { x: 16, y: 544, width: 320, height: 160 },
     });
+  });
+
+  it.each([
+    { width: 1920, height: 1080 },
+    { width: 820, height: 560 },
+    { width: 640, height: 360 },
+  ])('keeps the objective beside the minimap in a window of %o', (window) => {
+    const { objective, minimap } = layoutHud(window, undefined);
+    const left = objective.x - objective.maxWidth / 2;
+    expect(left).toBeGreaterThan(minimap!.x + minimap!.width);
+    expect(left + objective.maxWidth).toBeLessThan(window.width);
+  });
+
+  it('has no minimap on a touch screen', () => {
+    expect(layoutHud({ width: 390, height: 664 }, pads).minimap).toBeUndefined();
   });
 
   it.each([

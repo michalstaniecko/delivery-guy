@@ -22,7 +22,7 @@ export function helpScreen(
         'div',
         { class: 'help__column' },
         ...(delivery ? [section('Twoja zmiana', shiftSteps(delivery, vehicle))] : []),
-        section('Strzałki i pola', legend()),
+        section('Mapa i pola', legend()),
       ),
       el(
         'div',
@@ -96,12 +96,18 @@ function legend(): HTMLElement {
     ...pair([swatch('served')], 'adres już obsłużony'),
     ...pair(
       [el('span', { class: 'badge' }, 'Szkoła ', el('b', {}, '85 m'))],
-      'kierunek i odległość w linii prostej',
+      'nazwa adresu i odległość w linii prostej',
     ),
     ...pair(
       [el('span', { class: 'badge badge--nearest' }, 'Szkoła')],
       'najbliższy adres, a przy pustym aucie magazyn',
     ),
+    ...(isTouchInUse()
+      ? pair(
+          [el('span', { class: 'edge-mark' })],
+          'pasek na krawędzi ekranu: w tę stronę jest adres, a im dłuższy pasek, tym bliżej',
+        )
+      : pair(['Mapa'], 'w rogu ekranu: Twoje auto, magazyn i adresy w całym mieście')),
   );
 }
 
