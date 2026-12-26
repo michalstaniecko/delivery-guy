@@ -109,7 +109,7 @@ function legend(): HTMLElement {
         )
       : pair(
           ['Mapa'],
-          'okolica z góry w rogu ekranu, z Twoim autem na środku. Strzałki na brzegu prowadzą do dalszych celów: różowe do adresów, niebieska do magazynu',
+          'ulice wokół Twojego auta, w rogu ekranu. Różowe kropki to adresy, największa to najbliższy, a niebieski domek to magazyn. Dalsze cele są na brzegu',
         )),
   );
 }

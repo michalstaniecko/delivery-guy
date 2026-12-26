@@ -31,7 +31,7 @@ const BADGE_SIDE = 48;
 /** Small, to keep clear of the car in the middle; below the menu button there is room for an arrow. */
 const TOUCH_BADGE = { side: 34, top: TOP_CORNERS_HEIGHT + 25, scale: 0.78 } as const;
 /** Diameter of the circle, as a share of the shorter side of the window. */
-const MINIMAP = { share: 0.23, min: 120, max: 200 } as const;
+const MINIMAP = { share: 0.29, min: 140, max: 250 } as const;
 const OBJECTIVE_HEIGHT = 84;
 /** Narrower than this, the objective would wrap into a tall column. */
 const MIN_WIDTH_BETWEEN_PADS = 280;

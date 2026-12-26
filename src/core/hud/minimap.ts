@@ -4,19 +4,16 @@ import { growRect, rectsOverlap, type ScreenRect } from '../screenRect';
 import { spreadAlong, type Stretch } from './spreadAlong';
 
 /** From the middle of the minimap to its edge. */
-const RANGE_METRES = 90;
-const MARK_INSET = 14;
-/** Room for each mark along the edge. */
-const MARK_WIDTH = 17;
-/** The nearer a target beyond the minimap, the larger its mark. */
-const MARK_SIZE = { near: 10, far: 7, farMetres: 260 } as const;
+const RANGE_METRES = 105;
+/** From the edge to the marks of targets beyond it. */
+const MARK_INSET = 11;
+const MARK_GAP = 1;
 
-/** Where the minimap shows a target. */
-export interface MinimapMark {
-  at: Vec2;
-  /** Direction to a target beyond the minimap, in radians clockwise from the screen's right. */
-  beyond: number | undefined;
-  size: number;
+export interface MinimapTarget {
+  id: string;
+  position: Vec2;
+  /** Of its mark. */
+  radius: number;
 }
 
 /**
@@ -45,43 +42,25 @@ export class MinimapProjection {
     };
   }
 
-  /** Keeps the marks of targets beyond the minimap at its edge, side by side. */
-  marks(targets: ReadonlyMap<string, Vec2>): Map<string, MinimapMark> {
-    const marks = new Map<string, MinimapMark>();
-    const beyond: (Stretch & { id: string; angle: number; size: number })[] = [];
+  /** Middles of the marks; for targets beyond the minimap they are at its edge, side by side. */
+  marks(targets: readonly MinimapTarget[]): Map<string, Vec2> {
+    const marks = new Map<string, Vec2>();
+    const beyond: (Stretch & { id: string })[] = [];
     const reach = this.radius - MARK_INSET;
-    for (const [id, target] of targets) {
-      const at = this.fromWorld(target);
+    for (const { id, position, radius } of targets) {
+      const at = this.fromWorld(position);
       const dx = at.x - this.centre.x;
       const dy = at.y - this.centre.y;
-      const distance = Math.hypot(dx, dy);
-      if (distance <= reach) {
-        marks.set(id, { at, beyond: undefined, size: MARK_SIZE.near });
-        continue;
-      }
-      const angle = Math.atan2(dy, dx);
-      const size = this.sizeBeyond(distance);
-      beyond.push({ id, angle, size, at: angle * reach, length: MARK_WIDTH });
+      if (Math.hypot(dx, dy) <= reach) marks.set(id, at);
+      else beyond.push({ id, at: Math.atan2(dy, dx) * reach, length: 2 * radius });
     }
-    for (const { id, angle, size, at } of spreadAlong(2 * Math.PI * reach, beyond, 0)) {
-      const turn = at / reach;
+    for (const { id, at } of spreadAlong(2 * Math.PI * reach, beyond, MARK_GAP)) {
       marks.set(id, {
-        at: {
-          x: this.centre.x + Math.cos(turn) * reach,
-          y: this.centre.y + Math.sin(turn) * reach,
-        },
-        beyond: angle,
-        size,
+        x: this.centre.x + Math.cos(at / reach) * reach,
+        y: this.centre.y + Math.sin(at / reach) * reach,
       });
     }
     return marks;
-  }
-
-  private sizeBeyond(distance: number): number {
-    const { near, far, farMetres } = MARK_SIZE;
-    const metres = distance / this.scale / SIMULATION.pixelsPerMetre;
-    const farness = (metres - RANGE_METRES) / (farMetres - RANGE_METRES);
-    return near + (far - near) * Math.min(Math.max(farness, 0), 1);
   }
 }
 

@@ -22,33 +22,28 @@ describe('MinimapProjection', () => {
     expect(y - 580).toBeCloseTo(x - 100);
   });
 
-  const mark = (target: Vec2) => projection.marks(new Map([['A', target]])).get('A')!;
+  const target = (id: string, position: Vec2) => ({ id, position, radius: 7 });
 
   it('marks a near target where it is', () => {
-    const target = metresAway(-30, 10);
-    expect(mark(target)).toMatchObject({
-      at: projection.fromWorld(target),
-      beyond: undefined,
-    });
+    const position = metresAway(-30, 10);
+    expect(projection.marks([target('A', position)]).get('A')).toEqual(
+      projection.fromWorld(position),
+    );
   });
 
-  it('marks a far target at the edge, smaller the farther it is', () => {
-    const far = mark(metresAway(0, 150));
-    expect(far.beyond).toBeCloseTo(Math.PI / 2);
-    expect(far.at.x).toBeCloseTo(100);
-    expect(far.at.y).toBeGreaterThan(580 + 60);
-    expect(far.at.y).toBeLessThan(660);
-    const farther = mark(metresAway(0, 5000));
-    expect(farther.at.y).toBeCloseTo(far.at.y);
-    expect(farther.size).toBeLessThan(far.size);
+  it('marks a far target at the edge, in its direction', () => {
+    const { x, y } = projection.marks([target('A', metresAway(0, 150))]).get('A')!;
+    expect(x).toBeCloseTo(100);
+    expect(y).toBeGreaterThan(580 + 60);
+    expect(y).toBeLessThan(660);
   });
 
   it('puts marks of far targets in one direction side by side', () => {
-    const targets = [150, 220, 300].map((x, i) => [`${i}`, metresAway(x, i)] as const);
-    const rows = [...projection.marks(new Map(targets)).values()].map(({ at }) => at.y);
+    const targets = [150, 220, 300].map((x, i) => target(`${i}`, metresAway(x, i)));
+    const rows = [...projection.marks(targets).values()].map(({ y }) => y);
     const [top, middle, bottom] = rows.sort((a, b) => a - b);
-    expect(middle! - top!).toBeGreaterThan(14);
-    expect(bottom! - middle!).toBeGreaterThan(14);
+    expect(middle! - top!).toBeGreaterThan(13);
+    expect(bottom! - middle!).toBeGreaterThan(13);
   });
 });
 
