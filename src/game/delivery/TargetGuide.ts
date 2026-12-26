@@ -16,6 +16,7 @@ import { growRect } from '../../core/screenRect';
 import type { Settings } from '../../core/settings/settings';
 import { EdgeMarks } from './EdgeMarks';
 import { Minimap } from './Minimap';
+import { MinimapPrototypes } from './MinimapPrototypes';
 import { TargetBadge } from './TargetBadge';
 import { DELIVERY_COLOURS } from './deliveryStyle';
 
@@ -41,7 +42,7 @@ export interface Guidance {
  */
 export class TargetGuide {
   private readonly badges: ReadonlyMap<string, TargetBadge>;
-  private readonly minimap: Minimap;
+  private readonly minimap: MinimapPrototypes;
   private readonly edgeMarks: EdgeMarks;
   private shown: Guidance = { targets: [], badges: [], edgeMarks: [], hasMinimap: false };
 
@@ -60,7 +61,7 @@ export class TargetGuide {
       // Last, so that no other badge covers its arrow.
       [depot.id, new TargetBadge(hudScene, depot.name, DELIVERY_COLOURS.depot)],
     ]);
-    this.minimap = new Minimap(hudScene, map, places, hasNames);
+    this.minimap = new MinimapPrototypes(hudScene, map, places, hasNames);
     this.edgeMarks = new EdgeMarks(hudScene, depot.id);
   }
 
@@ -100,7 +101,7 @@ export class TargetGuide {
     }
     this.edgeMarks.show(edgeMarks);
     if (minimap) {
-      this.minimap.show(minimap, targets, car, showDistances);
+      this.minimap.show(targets, car, showDistances);
     } else {
       this.minimap.hide();
     }
