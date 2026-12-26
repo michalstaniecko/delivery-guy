@@ -3,68 +3,60 @@ import type { CarState } from '../../core/car/types';
 import { shownMetres } from '../../core/delivery/badges';
 import { placeCentre, type Place, type Places } from '../../core/delivery/places';
 import type { GuidedTarget } from '../../core/delivery/targets';
-import {
-  placeLabels,
-  projectMinimap,
-  type MinimapProjection,
-  type Pin,
-} from '../../core/hud/minimap';
-import { headingToVector, tileCenterToWorld, worldToScreen } from '../../core/iso';
+import { MinimapProjection, placeLabels, type MinimapMark, type Pin } from '../../core/hud/minimap';
+import { tileCenterToWorld } from '../../core/iso';
 import type { CityMap } from '../../core/map/cityMap';
-import { growRect, type ScreenRect } from '../../core/screenRect';
+import type { ScreenRect } from '../../core/screenRect';
 import { HUD_DEPTH, HUD_TEXT_STYLE, recolourText } from '../hud/hudStyle';
-import { drawMinimapGround } from './minimapGround';
+import { drawMinimapGround, type MinimapGround } from './minimapGround';
 import { DELIVERY_COLOURS } from './deliveryStyle';
 
 const TEXTURE_KEY = 'minimap';
-const PADDING = 8;
-const CORNER_RADIUS = 8;
-const PIN = { nearest: 6.5, other: 4.5, outline: 2 } as const;
-const CAR_LENGTH = 9;
+/** The ground is drawn larger than shown, to stay smooth while it moves by parts of a pixel. */
+const GROUND_OVERSAMPLING = 2;
+const RIM = { width: 3, outline: 6 } as const;
+const MARK_OUTLINE = 2;
+const NEAREST_SCALE = 1.3;
+const CAR_LENGTH = 10;
+/** Room beside the circle for names of targets at its edge. */
+const LABEL_MARGIN = { top: 16, side: 100 } as const;
+const LABEL_BACKGROUND = 'rgba(29, 42, 31, 0.85)';
 const LABEL_COLOURS = { nearest: '#f4d27a', other: HUD_TEXT_STYLE.color } as const;
 
-/** The whole city in a corner of the window, with the targets, the car and what the camera sees. */
+/** The surroundings of the car from above, in a circle, with targets farther away on its edge. */
 export class Minimap {
-  private readonly panel: Phaser.GameObjects.Graphics;
   private readonly texture: Phaser.Textures.CanvasTexture;
-  private readonly ground: Phaser.GameObjects.Image;
-  private readonly pins: Phaser.GameObjects.Graphics;
-  /** Above the labels, as the player looks for it most often. */
-  private readonly car: Phaser.GameObjects.Graphics;
+  private readonly image: Phaser.GameObjects.Image;
   private readonly labels: ReadonlyMap<string, Phaser.GameObjects.Text>;
   private readonly places: ReadonlyMap<string, Place>;
-  private drawnArea: ScreenRect | undefined;
-  private projection!: MinimapProjection;
+  private ground: MinimapGround | undefined;
 
   constructor(
     scene: Phaser.Scene,
     private readonly map: CityMap,
     { depot, deliveries }: Places,
+    hasNames: boolean,
   ) {
     const { textures } = scene;
     if (textures.exists(TEXTURE_KEY)) textures.remove(TEXTURE_KEY);
     this.texture = textures.createCanvas(TEXTURE_KEY, 1, 1)!;
     this.places = new Map([depot, ...deliveries].map((place) => [place.id, place]));
-    this.panel = scene.add.graphics().setDepth(HUD_DEPTH);
-    this.ground = scene.add.image(0, 0, TEXTURE_KEY).setOrigin(0).setDepth(HUD_DEPTH);
-    this.pins = scene.add.graphics().setDepth(HUD_DEPTH + 1);
-    this.car = scene.add.graphics().setDepth(HUD_DEPTH + 3);
+    this.image = scene.add.image(0, 0, TEXTURE_KEY).setOrigin(0).setDepth(HUD_DEPTH);
     this.labels = new Map(
-      [...this.places.values()].map(({ id, name }) => [
+      (hasNames ? deliveries : []).map(({ id, name }) => [
         id,
         scene.add
-          .text(0, 0, name, { ...HUD_TEXT_STYLE, strokeThickness: 3, fontSize: '12px' })
+          .text(0, 0, name, { ...HUD_TEXT_STYLE, strokeThickness: 0, fontSize: '13px' })
+          .setBackgroundColor(LABEL_BACKGROUND)
+          .setPadding(5, 2)
           .setOrigin(0.5)
-          .setDepth(HUD_DEPTH + 2),
+          .setDepth(HUD_DEPTH + 1),
       ]),
     );
   }
 
   hide(): void {
-    this.panel.setVisible(false);
-    this.ground.setVisible(false);
-    this.pins.setVisible(false);
-    this.car.setVisible(false);
+    this.image.setVisible(false);
     for (const label of this.labels.values()) label.setVisible(false);
   }
 
@@ -72,108 +64,93 @@ export class Minimap {
     area: ScreenRect,
     targets: readonly GuidedTarget[],
     car: CarState,
-    cameraView: ScreenRect,
     showDistance: boolean,
   ): void {
-    this.fitInto(area);
-    for (const shown of [this.panel, this.ground, this.pins, this.car]) shown.setVisible(true);
-    this.pins.clear();
-    this.drawCameraView(cameraView, area);
-    // The nearest is drawn last, over the others, but is the first to choose room for its label.
-    const byImportance = [...targets].sort(
-      (a, b) =>
-        Number(b.isNearest) - Number(a.isNearest) ||
-        Number(b.isPermanent) - Number(a.isPermanent) ||
-        a.distance - b.distance,
-    );
-    for (const target of [...byImportance].reverse()) this.drawPin(target);
-    this.drawCar(car);
-    this.showLabels(byImportance, area, showDistance);
-  }
-
-  private fitInto(area: ScreenRect): void {
-    const { drawnArea } = this;
-    const isSame =
-      drawnArea?.x === area.x &&
-      drawnArea.y === area.y &&
-      drawnArea.width === area.width &&
-      drawnArea.height === area.height;
-    if (isSame) return;
-    this.drawnArea = area;
-    this.projection = projectMinimap(this.map, growRect(area, -PADDING));
-    this.panel
-      .clear()
-      .fillStyle(DELIVERY_COLOURS.panel, 0.88)
-      .fillRoundedRect(area.x, area.y, area.width, area.height, CORNER_RADIUS)
-      .lineStyle(2, DELIVERY_COLOURS.light, 0.9)
-      .strokeRoundedRect(area.x, area.y, area.width, area.height, CORNER_RADIUS);
-    this.ground.setPosition(area.x, area.y);
-    this.texture.setSize(area.width, area.height);
-    drawMinimapGround(this.texture.context, this.map, this.projection, area);
-    this.texture.refresh();
-    this.ground.setTexture(TEXTURE_KEY);
-  }
-
-  private drawCameraView(view: ScreenRect, area: ScreenRect): void {
-    const from = this.projection.fromMap(view);
-    const to = this.projection.fromMap({ x: view.x + view.width, y: view.y + view.height });
-    const left = Math.max(from.x, area.x);
-    const top = Math.max(from.y, area.y);
-    const right = Math.min(to.x, area.x + area.width);
-    const bottom = Math.min(to.y, area.y + area.height);
-    this.pins
-      .lineStyle(1.5, DELIVERY_COLOURS.light, 0.75)
-      .strokeRect(left, top, right - left, bottom - top);
-  }
-
-  private drawPin({ id, isNearest, isPermanent }: GuidedTarget): void {
-    const { x, y } = this.positionOf(id);
-    const radius = isNearest ? PIN.nearest : PIN.other;
-    const layers = [
-      [radius + PIN.outline, DELIVERY_COLOURS.light],
-      [radius, isPermanent ? DELIVERY_COLOURS.depot : DELIVERY_COLOURS.address],
-    ] as const;
-    for (const [size, colour] of layers) {
-      this.pins.fillStyle(colour, 1);
-      if (isPermanent) this.pins.fillRect(x - size, y - size, 2 * size, 2 * size);
-      else this.pins.fillCircle(x, y, size);
+    if (this.texture.width !== area.width) {
+      this.texture.setSize(area.width, area.height);
+      this.image.setTexture(TEXTURE_KEY);
     }
+    this.image.setPosition(area.x, area.y).setVisible(true);
+    const inTexture = { ...area, x: 0, y: 0 };
+    const projection = new MinimapProjection(inTexture, car.position);
+    const { context } = this.texture;
+    context.clearRect(0, 0, area.width, area.height);
+    this.drawGround(context, projection);
+    // The nearest is drawn last, over the others, but is the first to choose room for its name.
+    const byImportance = [...targets].sort(
+      (a, b) => Number(b.isNearest) - Number(a.isNearest) || a.distance - b.distance,
+    );
+    const marks = new Map(byImportance.map(({ id }) => [id, projection.mark(this.centreOf(id))]));
+    for (const target of [...byImportance].reverse()) {
+      drawMark(context, marks.get(target.id)!, target);
+    }
+    drawCar(context, projection.centre, car.heading);
+    this.texture.refresh();
+    this.showLabels(byImportance, marks, area, showDistance);
   }
 
-  private drawCar({ position, heading }: CarState): void {
-    const { x, y } = this.projection.fromWorld(position);
-    const ahead = worldToScreen(headingToVector(heading));
-    const angle = Math.atan2(ahead.y, ahead.x);
-    const corner = (turn: number, reach: number) => ({
-      x: x + Math.cos(angle + turn) * reach,
-      y: y + Math.sin(angle + turn) * reach,
-    });
-    const [tip, left, right] = [
-      corner(0, CAR_LENGTH),
-      corner(2.5, CAR_LENGTH * 0.85),
-      corner(-2.5, CAR_LENGTH * 0.85),
-    ];
-    this.car
-      .clear()
-      .fillStyle(DELIVERY_COLOURS.star, 1)
-      .fillTriangle(tip.x, tip.y, left.x, left.y, right.x, right.y)
-      .lineStyle(2, DELIVERY_COLOURS.panel, 1)
-      .strokeTriangle(tip.x, tip.y, left.x, left.y, right.x, right.y);
+  private drawGround(context: CanvasRenderingContext2D, projection: MinimapProjection): void {
+    const { centre, radius, scale } = projection;
+    const groundScale = scale * GROUND_OVERSAMPLING;
+    if (this.ground?.scale !== groundScale) {
+      this.ground = drawMinimapGround(this.map, groundScale);
+    }
+    const { image, origin } = this.ground;
+    const corner = projection.fromWorld(origin);
+    context.save();
+    context.beginPath();
+    context.arc(centre.x, centre.y, radius - RIM.outline / 2, 0, 2 * Math.PI);
+    context.fillStyle = cssColour(DELIVERY_COLOURS.panel);
+    context.fill();
+    context.clip();
+    context.drawImage(
+      image,
+      corner.x,
+      corner.y,
+      image.width / GROUND_OVERSAMPLING,
+      image.height / GROUND_OVERSAMPLING,
+    );
+    context.restore();
+    for (const [width, colour] of [
+      [RIM.outline, DELIVERY_COLOURS.panel],
+      [RIM.width, DELIVERY_COLOURS.light],
+    ] as const) {
+      context.lineWidth = width;
+      context.strokeStyle = cssColour(colour);
+      context.stroke();
+    }
   }
 
   private showLabels(
     targets: readonly GuidedTarget[],
+    marks: ReadonlyMap<string, MinimapMark>,
     area: ScreenRect,
     showDistance: boolean,
   ): void {
-    const pins = targets.map(({ id, isNearest, distance }): Pin => {
-      const label = this.labels.get(id)!;
+    if (this.labels.size === 0) return;
+    const pins = targets.flatMap(({ id, isNearest, distance }): Pin[] => {
+      const label = this.labels.get(id);
+      if (!label) return [];
       const { name } = this.places.get(id)!;
       label.setText(isNearest && showDistance ? `${name} ${shownMetres(distance)} m` : name);
       recolourText(label, isNearest ? LABEL_COLOURS.nearest : LABEL_COLOURS.other);
-      return { id, at: this.positionOf(id), labelSize: { width: label.width, height: 13 } };
+      const { at } = marks.get(id)!;
+      return [
+        {
+          id,
+          at: { x: area.x + at.x, y: area.y + at.y },
+          labelSize: { width: label.width, height: label.height },
+        },
+      ];
     });
-    const spots = placeLabels(pins, area);
+    const { top, side } = LABEL_MARGIN;
+    const room = {
+      x: 0,
+      y: area.y - top,
+      width: area.x + area.width + side,
+      height: area.height + 2 * top,
+    };
+    const spots = placeLabels(pins, room);
     for (const [id, label] of this.labels) {
       const spot = spots.get(id);
       label.setVisible(spot !== undefined);
@@ -181,7 +158,70 @@ export class Minimap {
     }
   }
 
-  private positionOf(id: string) {
-    return this.projection.fromWorld(tileCenterToWorld(placeCentre(this.places.get(id)!)));
+  private centreOf(id: string) {
+    return tileCenterToWorld(placeCentre(this.places.get(id)!));
   }
+}
+
+function drawMark(
+  context: CanvasRenderingContext2D,
+  { at, beyond, size }: MinimapMark,
+  { isNearest, isPermanent }: GuidedTarget,
+): void {
+  const reach = isNearest ? size * NEAREST_SCALE : size;
+  context.save();
+  context.translate(at.x, at.y);
+  context.beginPath();
+  if (beyond !== undefined) {
+    context.rotate(beyond);
+    traceArrow(context, reach);
+  } else if (isPermanent) {
+    context.rect(-reach * 0.7, -reach * 0.7, reach * 1.4, reach * 1.4);
+  } else {
+    context.arc(0, 0, reach * 0.75, 0, 2 * Math.PI);
+  }
+  context.closePath();
+  context.lineJoin = 'round';
+  context.lineWidth = 2 * MARK_OUTLINE;
+  context.strokeStyle = cssColour(isNearest ? DELIVERY_COLOURS.light : DELIVERY_COLOURS.panel);
+  context.stroke();
+  context.fillStyle = cssColour(isPermanent ? DELIVERY_COLOURS.depot : DELIVERY_COLOURS.address);
+  context.fill();
+  context.restore();
+}
+
+function drawCar(
+  context: CanvasRenderingContext2D,
+  { x, y }: { x: number; y: number },
+  heading: number,
+) {
+  context.save();
+  context.translate(x, y);
+  // Headings turn counter-clockwise on screen, and canvas angles clockwise.
+  context.rotate(-heading);
+  context.beginPath();
+  context.moveTo(CAR_LENGTH, 0);
+  context.lineTo(-CAR_LENGTH * 0.75, CAR_LENGTH * 0.7);
+  context.lineTo(-CAR_LENGTH * 0.35, 0);
+  context.lineTo(-CAR_LENGTH * 0.75, -CAR_LENGTH * 0.7);
+  context.closePath();
+  context.lineJoin = 'round';
+  context.lineWidth = 4;
+  context.strokeStyle = cssColour(DELIVERY_COLOURS.panel);
+  context.stroke();
+  context.fillStyle = cssColour(DELIVERY_COLOURS.star);
+  context.fill();
+  context.restore();
+}
+
+/** An arrowhead that points to the right. */
+function traceArrow(context: CanvasRenderingContext2D, reach: number): void {
+  context.moveTo(reach, 0);
+  context.lineTo(-reach * 0.8, reach * 0.75);
+  context.lineTo(-reach * 0.4, 0);
+  context.lineTo(-reach * 0.8, -reach * 0.75);
+}
+
+function cssColour(colour: number): string {
+  return `#${colour.toString(16).padStart(6, '0')}`;
 }

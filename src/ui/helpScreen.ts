@@ -107,7 +107,10 @@ function legend(): HTMLElement {
           [el('span', { class: 'edge-mark' })],
           'pasek na krawędzi ekranu: w tę stronę jest adres, a im dłuższy pasek, tym bliżej',
         )
-      : pair(['Mapa'], 'w rogu ekranu: Twoje auto, magazyn i adresy w całym mieście')),
+      : pair(
+          ['Mapa'],
+          'okolica z góry w rogu ekranu, z Twoim autem na środku. Strzałki na brzegu prowadzą do dalszych celów: różowe do adresów, niebieska do magazynu',
+        )),
   );
 }
 

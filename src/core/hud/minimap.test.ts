@@ -1,23 +1,43 @@
 import { describe, expect, it } from 'vitest';
-import { tileCenterToWorld } from '../iso';
+import { SIMULATION } from '../car/simulation';
 import { rectsOverlap } from '../screenRect';
-import { placeLabels, projectMinimap, type Pin } from './minimap';
+import { MinimapProjection, placeLabels, type Pin } from './minimap';
 
 const AREA = { x: 20, y: 500, width: 280, height: 140 };
 
-describe('projectMinimap', () => {
-  it('fits the whole map, keeping what is up on screen up', () => {
-    const { fromWorld } = projectMinimap({ cols: 80, rows: 60 }, AREA);
-    const corner = (col: number, row: number) => fromWorld(tileCenterToWorld({ col, row }));
-    expect(corner(-0.5, -0.5).y).toBeCloseTo(AREA.y);
-    expect(corner(79.5, 59.5).y).toBeCloseTo(AREA.y + AREA.height);
-    expect(corner(-0.5, 59.5).x).toBeCloseTo(AREA.x);
-    expect(corner(79.5, -0.5).x).toBeCloseTo(AREA.x + AREA.width);
+describe('MinimapProjection', () => {
+  const car = { x: 5000, y: -300 };
+  const circle = { x: 20, y: 500, width: 160, height: 160 };
+  const projection = new MinimapProjection(circle, car);
+  const metresAway = (x: number, y: number) => ({
+    x: car.x + x * SIMULATION.pixelsPerMetre,
+    y: car.y + y * SIMULATION.pixelsPerMetre,
   });
 
-  it('centres the map in an area of another shape', () => {
-    const { fromWorld } = projectMinimap({ cols: 10, rows: 10 }, { ...AREA, height: 240 });
-    expect(fromWorld(tileCenterToWorld({ col: 4.5, row: 4.5 }))).toEqual({ x: 160, y: 620 });
+  it('keeps the car in the middle and directions as they are on the ground', () => {
+    expect(projection.fromWorld(car)).toEqual({ x: 100, y: 580 });
+    const { x, y } = projection.fromWorld(metresAway(20, 20));
+    expect(x - 100).toBeGreaterThan(0);
+    expect(y - 580).toBeCloseTo(x - 100);
+  });
+
+  it('marks a near target where it is', () => {
+    const target = metresAway(-30, 10);
+    expect(projection.mark(target)).toMatchObject({
+      at: projection.fromWorld(target),
+      beyond: undefined,
+    });
+  });
+
+  it('marks a far target at the edge, smaller the farther it is', () => {
+    const far = projection.mark(metresAway(0, 150));
+    expect(far.beyond).toBeCloseTo(Math.PI / 2);
+    expect(far.at.x).toBeCloseTo(100);
+    expect(far.at.y).toBeGreaterThan(580 + 60);
+    expect(far.at.y).toBeLessThan(660);
+    const farther = projection.mark(metresAway(0, 5000));
+    expect(farther.at.y).toBeCloseTo(far.at.y);
+    expect(farther.size).toBeLessThan(far.size);
   });
 });
 

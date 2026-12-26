@@ -1,29 +1,66 @@
-import { worldToScreen, type Vec2 } from '../iso';
-import { mapScreenBounds, type CityMap } from '../map/cityMap';
+import { SIMULATION } from '../car/simulation';
+import type { Vec2 } from '../iso';
 import { growRect, rectsOverlap, type ScreenRect } from '../screenRect';
 
-export interface MinimapProjection {
-  /** Minimap pixels per pixel of the full-size map. */
-  scale: number;
-  /** From the full-size map, as drawn on screen, to the minimap. */
-  fromMap(point: Vec2): Vec2;
-  fromWorld(point: Vec2): Vec2;
+/** From the middle of the minimap to its edge. */
+const RANGE_METRES = 90;
+const MARK_INSET = 14;
+/** The nearer a target beyond the minimap, the larger its mark. */
+const MARK_SIZE = { near: 10, far: 7, farMetres: 260 } as const;
+
+/** Where the minimap shows a target. */
+export interface MinimapMark {
+  at: Vec2;
+  /** Direction to a target beyond the minimap, in radians clockwise from the screen's right. */
+  beyond: number | undefined;
+  size: number;
 }
 
-/** Fits the whole map in the middle of `area`, seen from the same side as in the game. */
-export function projectMinimap(
-  map: Pick<CityMap, 'cols' | 'rows'>,
-  area: ScreenRect,
-): MinimapProjection {
-  const bounds = mapScreenBounds(map);
-  const scale = Math.min(area.width / bounds.width, area.height / bounds.height);
-  const left = area.x + (area.width - bounds.width * scale) / 2;
-  const top = area.y + (area.height - bounds.height * scale) / 2;
-  const fromMap = ({ x, y }: Vec2) => ({
-    x: left + (x - bounds.x) * scale,
-    y: top + (y - bounds.y) * scale,
-  });
-  return { scale, fromMap, fromWorld: (point) => fromMap(worldToScreen(point)) };
+/**
+ * The surroundings of the car in a circle, seen straight from above but turned like the game's
+ * view, so that a street that runs up and right on screen does so here too.
+ */
+export class MinimapProjection {
+  readonly centre: Vec2;
+  readonly radius: number;
+  /** Minimap pixels per world pixel. */
+  readonly scale: number;
+
+  constructor(
+    area: ScreenRect,
+    private readonly car: Vec2,
+  ) {
+    this.radius = Math.min(area.width, area.height) / 2;
+    this.centre = { x: area.x + area.width / 2, y: area.y + area.height / 2 };
+    this.scale = this.radius / (RANGE_METRES * SIMULATION.pixelsPerMetre);
+  }
+
+  fromWorld({ x, y }: Vec2): Vec2 {
+    return {
+      x: this.centre.x + (x - this.car.x) * this.scale,
+      y: this.centre.y + (y - this.car.y) * this.scale,
+    };
+  }
+
+  /** Keeps the mark of a target beyond the minimap at its edge. */
+  mark(target: Vec2): MinimapMark {
+    const at = this.fromWorld(target);
+    const dx = at.x - this.centre.x;
+    const dy = at.y - this.centre.y;
+    const distance = Math.hypot(dx, dy);
+    const reach = this.radius - MARK_INSET;
+    if (distance <= reach) return { at, beyond: undefined, size: MARK_SIZE.near };
+    const metres = distance / this.scale / SIMULATION.pixelsPerMetre;
+    const farness = Math.min((metres - RANGE_METRES) / (MARK_SIZE.farMetres - RANGE_METRES), 1);
+    return {
+      at: {
+        x: this.centre.x + (dx / distance) * reach,
+        y: this.centre.y + (dy / distance) * reach,
+      },
+      beyond: Math.atan2(dy, dx),
+      size: MARK_SIZE.near + (MARK_SIZE.far - MARK_SIZE.near) * Math.max(farness, 0),
+    };
+  }
 }
 
 export interface Pin {
