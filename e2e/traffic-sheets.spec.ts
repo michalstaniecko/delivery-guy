@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { TRAFFIC_KIND_IDS } from '../src/core/traffic/trafficKinds';
 
-const DIRECTIONS = 64;
-const COLUMNS = 8;
+const DIRECTIONS = 128;
+const COLUMNS = 16;
 /** The shadow is softer than this, and unlike the vehicle it always falls the same way. */
 const SOLID_ALPHA = 230;
 /** The cab of the excavator is off its middle, so even its right frames do not match exactly. */
