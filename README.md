@@ -21,6 +21,8 @@ Punkty są za dostawy (100 za paczkę), za czas (5 za sekundę zapasu po komplec
 
 Po mieście jeździ też ruch uliczny: dziesięć rodzajów pojazdów, od małych osobowych po wywrotkę i koparkę. Trzymają się prawej strony, przepuszczają się na skrzyżowaniach i hamują przed przeszkodą. Uderzone odlatują tym dalej, im są lżejsze (od 0,95 do 18 t), a gdy się zatrzymają, wracają na swój pas. Ich wymiary, masy i prędkości są w `src/core/traffic/trafficKinds.ts`, a modele w `tools/blender/ruch_uliczny.py`.
 
+Na chodnikach stoją elementy, które można zniszczyć: hydranty, latarnie, sygnalizacja, znaki, ławki, kosze, skrzynki pocztowe, donice i ogródki restauracyjne. Liczy się masa i prędkość tego, co uderza, więc działają tak samo pod autem gracza, pod potrąconym pojazdem z ruchu i pod innym odrzuconym elementem. To, co jest zakotwione w ziemi, zatrzymuje powolne auto, a szybkiemu zabiera część pędu i odrywa się. Fizyka jest w `src/core/props/`, a wygląd, masy i wytrzymałość w `public/assets/world/props.json`. „Od nowa” stawia wszystko z powrotem.
+
 Sterowanie: **↑** gaz, **↓** hamulec / wsteczny, **← →** skręt, **spacja** hamulec ręczny (zarzuca tyłem w zakręcie), **R** od nowa, **Esc** pauza i menu. Zasady są też w grze, na ekranie „Jak grać”.
 
 Na telefonie i tablecie: strzałki skrętu pod lewym kciukiem, **Gaz**, **Hamulec** i **Ręczny** pod prawym. W opcjach strzałki można zamienić na gałkę, która skręca auto tam, gdzie ją wychylisz. Przyciski są w `src/ui/TouchControls.ts`, a ich logika w `src/core/touch/`.

@@ -9,7 +9,7 @@ import {
   type CarBody,
   type CarPose,
 } from './carBody';
-import type { CarSpec } from './carSpec';
+import type { BodySpec } from './carSpec';
 import { findContacts, type Contact } from './contacts';
 import { SIMULATION } from './simulation';
 import type { CollisionWorld } from './types';
@@ -27,7 +27,7 @@ const CLEARANCE = 0.01;
 export function resolveCollisions(
   before: CarBody,
   moved: CarBody,
-  spec: CarSpec,
+  spec: BodySpec,
   world: CollisionWorld,
 ): CarBody {
   const contacts = findContacts(moved, spec, world);
@@ -36,7 +36,7 @@ export function resolveCollisions(
   return pushClear(bounced, spec, world) ?? { ...bounced, ...poseOf(before) };
 }
 
-function bounceOff(car: CarBody, spec: CarSpec, contacts: readonly Contact[]): CarBody {
+function bounceOff(car: CarBody, spec: BodySpec, contacts: readonly Contact[]): CarBody {
   const hits = contacts.map((contact) => ({
     ...contact,
     reboundSpeed: reboundSpeed(spec, -dot(velocityAt(car, contact.point), contact.normal)),
@@ -64,11 +64,11 @@ function bounceOff(car: CarBody, spec: CarSpec, contacts: readonly Contact[]): C
   return body;
 }
 
-function reboundSpeed(spec: CarSpec, impactSpeed: number): number {
+function reboundSpeed(spec: BodySpec, impactSpeed: number): number {
   return impactSpeed > SIMULATION.minBounceSpeed ? impactSpeed * spec.collisionBounce : 0;
 }
 
-function pushClear(car: CarBody, spec: CarSpec, world: CollisionWorld): CarBody | undefined {
+function pushClear(car: CarBody, spec: BodySpec, world: CollisionWorld): CarBody | undefined {
   let body = car;
   for (let push = 0; push < MAX_PUSHES; push++) {
     const deepest = findContacts(body, spec, world).sort((a, b) => b.depth - a.depth)[0];

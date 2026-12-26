@@ -67,9 +67,41 @@ export interface Separation {
 }
 
 export function separationOf(a: ConvexPolygon, b: ConvexPolygon): Separation {
+  return shallowest(separationsOf(a, b));
+}
+
+/**
+ * The way `b` came into `a`, given its velocity relative to `a`. The shortest way out misleads
+ * for something small and fast, which may be nearer to the far side after a single step.
+ * Overlaps that would have taken longer than `maxSeconds` to build up are not from this motion.
+ */
+export function entrySeparation(
+  a: ConvexPolygon,
+  b: ConvexPolygon,
+  velocity: Vec2,
+  maxSeconds: number,
+): Separation {
+  const separations = separationsOf(a, b);
+  const least = shallowest(separations);
+  if (least.depth <= 0) return least;
+  const secondsSinceEntry = ({ normal, depth }: Separation) => {
+    const closing = -distanceAlong(normal, velocity);
+    return closing > 0 ? depth / closing : Infinity;
+  };
+  const latest = separations.reduce((a, b) =>
+    secondsSinceEntry(b) < secondsSinceEntry(a) ? b : a,
+  );
+  return secondsSinceEntry(latest) <= maxSeconds ? latest : least;
+}
+
+function shallowest(separations: readonly Separation[]): Separation {
+  return separations.reduce((least, next) => (next.depth < least.depth ? next : least));
+}
+
+function separationsOf(a: ConvexPolygon, b: ConvexPolygon): Separation[] {
   const depthOf = (face: Face, other: ConvexPolygon) =>
     Math.max(...other.map((point) => depthBehind(face, point)));
-  const separations = [
+  return [
     ...facesOf(a).map((face) => ({ normal: face.normal, depth: depthOf(face, b), face })),
     ...facesOf(b).map((face) => ({
       normal: { x: -face.normal.x, y: -face.normal.y },
@@ -77,7 +109,6 @@ export function separationOf(a: ConvexPolygon, b: ConvexPolygon): Separation {
       face,
     })),
   ];
-  return separations.reduce((least, next) => (next.depth < least.depth ? next : least));
 }
 
 /** Corners of the area two convex polygons share; empty when they do not overlap. */

@@ -1,0 +1,207 @@
+{
+  "props": {
+    "hydrant": {
+      "mass": 90,
+      "base": [0.45, 0.45],
+      "round": true,
+      "breakaway": 7000,
+      "leak": "water",
+      "parts": [
+        { "cylinder": [0.26, 0.26, 0.12], "color": "#b93423" },
+        { "cylinder": [0.18, 0.17, 0.62], "at": [0, 0, 0.12], "color": "#d8432f" },
+        { "box": [0.2, 0.62, 0.18], "at": [0, 0, 0.46], "color": "#e9c46a" },
+        { "box": [0.56, 0.2, 0.18], "at": [0, 0, 0.46], "color": "#e9c46a" },
+        { "cylinder": [0.23, 0.2, 0.08], "at": [0, 0, 0.74], "color": "#b93423" },
+        { "cylinder": [0.19, 0.06, 0.18], "at": [0, 0, 0.82], "color": "#d8432f" }
+      ]
+    },
+    "street-lamp": {
+      "mass": 110,
+      "base": [0.36, 0.36],
+      "round": true,
+      "breakaway": 8000,
+      "parts": [
+        { "cylinder": [0.2, 0.16, 0.6], "sides": 6, "color": "#3f4a56" },
+        { "cylinder": [0.08, 0.06, 4.0], "sides": 6, "at": [0, 0, 0.6], "color": "#3f4a56" },
+        { "box": [1.0, 0.1, 0.1], "at": [0.4, 0, 4.6], "color": "#3f4a56" },
+        { "box": [0.75, 0.32, 0.14], "at": [0.75, 0, 4.48], "color": "#566270" },
+        { "box": [0.6, 0.24, 0.07], "at": [0.75, 0, 4.41], "color": "#fff1b8" }
+      ]
+    },
+    "traffic-light": {
+      "mass": 120,
+      "base": [0.4, 0.4],
+      "round": true,
+      "breakaway": 8000,
+      "parts": [
+        { "cylinder": [0.2, 0.17, 0.4], "sides": 6, "color": "#4b5563" },
+        { "cylinder": [0.08, 0.07, 2.3], "sides": 6, "at": [0, 0, 0.4], "color": "#4b5563" },
+        { "box": [0.36, 0.5, 1.35], "at": [0, 0, 2.7], "color": "#20262d" },
+        { "box": [0.04, 0.3, 0.3], "at": [0.2, 0, 3.68], "color": "#7a2a24" },
+        {
+          "box": [0.04, 0.3, 0.3],
+          "at": [0.2, 0, 3.24],
+          "color": "#7a5a18",
+          "blinkColor": "#ffb91d"
+        },
+        { "box": [0.04, 0.3, 0.3], "at": [0.2, 0, 2.8], "color": "#215a35" },
+        { "box": [0.04, 0.3, 0.3], "at": [-0.2, 0, 3.68], "color": "#7a2a24" },
+        {
+          "box": [0.04, 0.3, 0.3],
+          "at": [-0.2, 0, 3.24],
+          "color": "#7a5a18",
+          "blinkColor": "#ffb91d"
+        },
+        { "box": [0.04, 0.3, 0.3], "at": [-0.2, 0, 2.8], "color": "#215a35" }
+      ]
+    },
+    "road-sign": {
+      "mass": 25,
+      "base": [0.2, 0.2],
+      "round": true,
+      "breakaway": 2500,
+      "parts": [
+        { "cylinder": [0.05, 0.05, 2.0], "sides": 6, "color": "#9aa3ad" },
+        { "box": [0.06, 0.8, 0.8], "at": [0, 0, 1.75], "color": "#2f6fc4" },
+        { "box": [0.08, 0.36, 0.36], "at": [0, 0, 1.97], "color": "#f5f7fa" }
+      ]
+    },
+    "bench": {
+      "mass": 45,
+      "base": [0.6, 1.8],
+      "parts": [
+        { "box": [0.5, 0.1, 0.42], "at": [0, 0.7, 0], "color": "#3f4a56" },
+        { "box": [0.5, 0.1, 0.42], "at": [0, -0.7, 0], "color": "#3f4a56" },
+        { "box": [0.55, 1.8, 0.08], "at": [0, 0, 0.42], "color": "#b9793f" },
+        { "box": [0.08, 1.8, 0.36], "at": [-0.26, 0, 0.56], "color": "#b9793f" }
+      ]
+    },
+    "litter-bin": {
+      "mass": 22,
+      "base": [0.5, 0.5],
+      "round": true,
+      "parts": [
+        { "cylinder": [0.22, 0.27, 0.75], "color": "#2f7d55" },
+        { "cylinder": [0.29, 0.29, 0.08], "at": [0, 0, 0.75], "color": "#24613f" },
+        { "cylinder": [0.29, 0.12, 0.14], "at": [0, 0, 0.83], "color": "#2f7d55" }
+      ]
+    },
+    "mailbox": {
+      "mass": 60,
+      "base": [0.45, 0.55],
+      "breakaway": 3500,
+      "parts": [
+        { "box": [0.2, 0.2, 0.45], "color": "#3f4a56" },
+        { "box": [0.45, 0.6, 0.8], "at": [0, 0, 0.45], "color": "#d63a2f" },
+        { "box": [0.03, 0.4, 0.08], "at": [0.235, 0, 1.02], "color": "#ffffff" },
+        { "box": [0.52, 0.66, 0.08], "at": [0, 0, 1.25], "color": "#a82a22" }
+      ]
+    },
+    "bollard": {
+      "mass": 35,
+      "base": [0.24, 0.24],
+      "round": true,
+      "breakaway": 5000,
+      "parts": [
+        { "cylinder": [0.13, 0.12, 0.62], "color": "#3f4a56" },
+        { "cylinder": [0.135, 0.135, 0.12], "at": [0, 0, 0.62], "color": "#f5f7fa" },
+        { "cylinder": [0.12, 0.05, 0.1], "at": [0, 0, 0.74], "color": "#3f4a56" }
+      ]
+    },
+    "planter": {
+      "mass": 160,
+      "base": [0.7, 0.7],
+      "parts": [
+        { "box": [0.7, 0.7, 0.5], "color": "#a86b4c" },
+        { "cylinder": [0.32, 0.3, 0.22], "at": [0, 0, 0.5], "color": "#4f9c4c" },
+        { "cylinder": [0.24, 0.1, 0.2], "at": [0, 0, 0.72], "color": "#5fae58" },
+        { "box": [0.12, 0.12, 0.1], "at": [0.2, 0.12, 0.68], "color": "#e85d75" },
+        { "box": [0.12, 0.12, 0.1], "at": [0.1, -0.2, 0.7], "color": "#f6c945" },
+        { "box": [0.12, 0.12, 0.1], "at": [-0.12, 0.14, 0.78], "color": "#e85d75" }
+      ]
+    },
+    "hedge-box": {
+      "mass": 90,
+      "base": [0.4, 1.6],
+      "parts": [
+        { "box": [0.4, 1.6, 0.4], "color": "#8a5a3c" },
+        { "box": [0.34, 1.5, 0.4], "at": [0, 0, 0.4], "color": "#4f9c4c" }
+      ]
+    },
+    "cafe-parasol": {
+      "mass": 38,
+      "base": [0.9, 0.9],
+      "round": true,
+      "parts": [
+        { "cylinder": [0.3, 0.26, 0.1], "color": "#6b7280" },
+        { "cylinder": [0.04, 0.04, 0.62], "sides": 6, "at": [0, 0, 0.1], "color": "#e5e0d5" },
+        { "cylinder": [0.48, 0.48, 0.06], "sides": 10, "at": [0, 0, 0.72], "color": "#f3ede0" },
+        { "cylinder": [0.04, 0.04, 1.35], "sides": 6, "at": [0, 0, 0.78], "color": "#e5e0d5" },
+        { "cylinder": [1.25, 1.2, 0.12], "at": [0, 0, 2.05], "color": "#f7f1e3" },
+        { "cylinder": [1.2, 0.05, 0.5], "at": [0, 0, 2.17], "color": "#d9503f" }
+      ]
+    },
+    "cafe-chair": {
+      "mass": 6,
+      "base": [0.46, 0.46],
+      "parts": [
+        { "box": [0.05, 0.05, 0.44], "at": [0.18, 0.18, 0], "color": "#3f4a56" },
+        { "box": [0.05, 0.05, 0.44], "at": [0.18, -0.18, 0], "color": "#3f4a56" },
+        { "box": [0.05, 0.05, 0.44], "at": [-0.18, 0.18, 0], "color": "#3f4a56" },
+        { "box": [0.05, 0.05, 0.44], "at": [-0.18, -0.18, 0], "color": "#3f4a56" },
+        { "box": [0.46, 0.46, 0.07], "at": [0, 0, 0.44], "color": "#d99a4e" },
+        { "box": [0.06, 0.46, 0.45], "at": [-0.2, 0, 0.51], "color": "#c5853b" }
+      ]
+    },
+    "menu-board": {
+      "mass": 9,
+      "base": [0.5, 0.6],
+      "parts": [
+        { "box": [0.36, 0.62, 0.08], "color": "#b9793f" },
+        { "box": [0.14, 0.62, 0.95], "at": [0, 0, 0.08], "color": "#b9793f" },
+        { "box": [0.03, 0.48, 0.72], "at": [0.085, 0, 0.2], "color": "#26332d" },
+        { "box": [0.02, 0.3, 0.06], "at": [0.11, 0, 0.74], "color": "#f5f7fa" },
+        { "box": [0.02, 0.34, 0.05], "at": [0.11, 0, 0.56], "color": "#f6c945" },
+        { "box": [0.02, 0.26, 0.05], "at": [0.11, 0, 0.42], "color": "#f5f7fa" }
+      ]
+    }
+  },
+  "sets": {
+    "cafe-garden": [
+      { "prop": "cafe-parasol", "at": [0, 0] },
+      { "prop": "cafe-chair", "at": [-0.17, 0], "facing": "+col" },
+      { "prop": "cafe-chair", "at": [0.17, 0], "facing": "-col" },
+      { "prop": "cafe-chair", "at": [0, -0.17], "facing": "+row" },
+      { "prop": "cafe-chair", "at": [0, 0.17], "facing": "-row" },
+      { "prop": "hedge-box", "at": [-0.4, -0.22], "facing": "+col" },
+      { "prop": "hedge-box", "at": [-0.4, 0.22], "facing": "+col" }
+    ],
+    "cafe-corner": [
+      { "prop": "cafe-parasol", "at": [-0.08, -0.08] },
+      { "prop": "cafe-chair", "at": [-0.25, -0.08], "facing": "+col" },
+      { "prop": "cafe-chair", "at": [0.09, -0.08], "facing": "-col" },
+      { "prop": "cafe-chair", "at": [-0.08, 0.09], "facing": "-row" },
+      { "prop": "menu-board", "at": [0.36, 0.3], "facing": "+row" },
+      { "prop": "planter", "at": [-0.36, 0.36] }
+    ],
+    "rest-area": [
+      { "prop": "bench", "at": [0, -0.2], "facing": "+row" },
+      { "prop": "litter-bin", "at": [0.3, -0.2] },
+      { "prop": "planter", "at": [-0.32, -0.2] }
+    ]
+  },
+  "symbols": {
+    "H": "hydrant",
+    "L": "street-lamp",
+    "S": "traffic-light",
+    "Z": "road-sign",
+    "B": "bench",
+    "K": "litter-bin",
+    "P": "mailbox",
+    "O": "bollard",
+    "D": "planter",
+    "G": "cafe-garden",
+    "M": "cafe-corner",
+    "R": "rest-area"
+  }
+}

@@ -5,6 +5,7 @@ import type { ShiftState } from '../core/delivery/shift';
 import type { Waypoint } from '../core/delivery/waypoints';
 import type { CityMap } from '../core/map/cityMap';
 import type { DrivingRecord } from '../core/roadRules/drivingRecord';
+import type { StreetProp } from '../core/props/streetProps';
 import type { TrafficVehicle } from '../core/traffic/trafficVehicle';
 
 /** View and minimal control of the running game for Playwright tests (`window.__DG__`). */
@@ -14,6 +15,8 @@ export interface TestHook {
   placeCar(tile: TileCoord, heading: number, speed?: number): void;
   /** Everyone else on the roads. */
   getTraffic(): readonly TrafficVehicle[];
+  /** Hydrants, lamps, café tables and the like, standing or knocked over. */
+  getProps(): readonly StreetProp[];
   /** Overrides the density from the settings, from 0 to 1, until the page is reloaded. */
   setTrafficDensity(density: number): void;
   /** Alpha of the building or tree on a tile, or undefined when there is none. */

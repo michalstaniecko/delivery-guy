@@ -229,3 +229,21 @@ function spawn(
   const mode = startDriving(node, TILE_SIDE / 2);
   return { id, kind, car: poseOnRoute(mode, kind, kind.cruiseSpeed / 2), mode };
 }
+
+/**
+ * Takes over how the vehicles move after they ran into something light, e.g. a lamp post, given
+ * in the order of the vehicles. A driver on a lane only slows down, unless the hit was hard.
+ */
+export function withPushedCars(traffic: Traffic, cars: readonly CarState[]): Traffic {
+  if (traffic.vehicles.every(({ car }, i) => car === cars[i])) return traffic;
+  const vehicles = traffic.vehicles.map((vehicle, i) => pushVehicle(vehicle, cars[i]!));
+  return { ...traffic, vehicles };
+}
+
+function pushVehicle(vehicle: TrafficVehicle, car: CarState): TrafficVehicle {
+  if (car === vehicle.car) return vehicle;
+  if (!isDriving(vehicle)) return { ...vehicle, car };
+  const speedChange = Math.hypot(car.speed - vehicle.car.speed, car.sideSpeed);
+  if (speedChange > TRAFFIC_RULES.harmlessImpactSpeed) return knock(vehicle, car);
+  return { ...vehicle, car: { ...vehicle.car, speed: Math.max(0, car.speed) } };
+}
