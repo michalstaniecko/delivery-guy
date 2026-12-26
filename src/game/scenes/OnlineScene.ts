@@ -14,10 +14,11 @@ import { tileCenterToWorld, worldToScreen, type Vec2 } from '../../core/iso';
 import type { Level } from '../../core/map/level';
 import type { MatchMode } from '../../core/match/matchModes';
 import { encodeInput } from '../../core/netplay/inputCodec';
+import { TICK_SECONDS } from '../../core/netplay/netRules';
 import { parseRoomCode } from '../../core/netplay/roomCode';
 import { carSilhouette } from '../../core/occlusion';
 import { DEFAULT_GAME_TUNING } from '../../core/tuning/tuning';
-import type { PlayerState } from '../../net/roomState';
+import type { PlayerState, RoomState } from '../../net/roomState';
 import { Notices } from '../../online/notices';
 import { OnlineCity, type CityFrame } from '../../online/OnlineCity';
 import { OnlineError } from '../../online/onlineError';
@@ -29,6 +30,7 @@ import {
   modeOf,
   objectiveOf,
   ordersIn,
+  progressIn,
   scoresIn,
   serviceOf,
   targetsOf,
@@ -62,6 +64,7 @@ import {
   saveVehicleId,
 } from '../playerData';
 import { PropsView } from '../props/PropsView';
+import { GameSounds, preloadSounds } from '../sound/GameSounds';
 import { TrafficView } from '../traffic/TrafficView';
 import { preloadTraffic } from '../traffic/trafficSheets';
 import { CityMapView } from '../world/CityMapView';
@@ -87,6 +90,8 @@ export class OnlineScene extends Phaser.Scene {
   private mode: MatchMode = 'coop';
   private problem: string | undefined;
   private isConnecting = false;
+  /** From a broken connection until the server tells about the city again. */
+  private isCutOff = false;
   /** Counts attempts to enter a room, to drop one that the player no longer waits for. */
   private attempt = 0;
   private qrImage: string | undefined;
@@ -96,6 +101,7 @@ export class OnlineScene extends Phaser.Scene {
   private isMenuOpen = true;
   private matchHud!: MatchHud;
   private notices = new Notices();
+  private sounds!: GameSounds;
   private touchControls!: TouchControls;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
 
@@ -118,6 +124,7 @@ export class OnlineScene extends Phaser.Scene {
 
   preload(): void {
     preloadTraffic(this);
+    preloadSounds(this);
     preloadWorld(this, this.mapName);
   }
 
@@ -134,10 +141,12 @@ export class OnlineScene extends Phaser.Scene {
     this.buildCity(this.level);
     this.touchControls = new TouchControls(this.settings.touchSteering);
     this.matchHud = new MatchHud();
+    this.sounds = new GameSounds(this, this.settings.sound);
     this.menu = new OnlineMenu(this.menuActions(), (isOpen) => this.handControlsTo(isOpen));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.menu.destroy();
       this.matchHud.destroy();
+      this.sounds.destroy();
       this.touchControls.destroy();
     });
     this.lastFrameAt = secondsNow();
@@ -316,8 +325,13 @@ export class OnlineScene extends Phaser.Scene {
     this.code = room.roomId;
     showCodeInAddress(room.roomId);
     rememberSeat(room.reconnectionToken);
-    room.onStateChange((state) => this.city?.receive(state, secondsNow()));
+    this.isCutOff = false;
+    room.onStateChange((state) => {
+      this.isCutOff = false;
+      this.city?.receive(state, secondsNow());
+    });
     room.onDrop(() => {
+      this.isCutOff = true;
       this.city?.interrupt();
       this.menu.setConnected(false);
     });
@@ -379,8 +393,39 @@ export class OnlineScene extends Phaser.Scene {
     const me = this.room?.state.players.get(this.room.sessionId);
     const myCar = this.room && frame?.players.get(this.room.sessionId);
     this.drawCity(frame, myCar ?? this.parkedCar(), parseVehicleId(me?.vehicle), dt);
-    if (frame && me && myCar) this.drawMatch(this.room!, me, myCar, now, dt);
-    else this.hideMatch();
+    if (frame && me && myCar) {
+      this.drawMatch(this.room!, me, myCar, now, dt);
+      this.playSounds(this.room!.state, me, myCar, frame, dt);
+    } else {
+      this.hideMatch();
+      this.sounds.silence();
+    }
+  }
+
+  private playSounds(
+    state: RoomState,
+    me: PlayerState,
+    car: CarState,
+    { props }: CityFrame,
+    dt: number,
+  ): void {
+    this.sounds.update(
+      {
+        round: state.round,
+        isRunning: !this.isCutOff,
+        car,
+        vehicle: VEHICLES[parseVehicleId(me.vehicle)],
+        input: this.readInput(car),
+        isOnRoad: this.level.map.speedLimitAt(car.position) === undefined,
+        // The car moves on in whole steps, so it may be one step further than the time between frames.
+        carSeconds: dt + TICK_SECONDS,
+        props,
+        // The server does not tell how long the traffic has been waiting.
+        drivers: [],
+        progress: progressIn(state, me),
+      },
+      dt,
+    );
   }
 
   private screenOf(room: OnlineRoom): OnlineScreen {

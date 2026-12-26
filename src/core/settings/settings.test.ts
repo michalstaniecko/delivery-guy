@@ -8,6 +8,7 @@ describe('parseSettings', () => {
       showDistances: false,
       showControls: false,
       touchSteering: 'stick',
+      sound: 'quiet',
     };
     expect(parseSettings(JSON.parse(JSON.stringify(saved)))).toEqual(saved);
   });
