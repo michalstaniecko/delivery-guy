@@ -34,6 +34,7 @@ export interface GameMenuOptions {
   onVehicleChange(id: VehicleId): BestResult | undefined;
   /** Puts the car and the shift back to the start. */
   onRestart(): void;
+  onPlayOnline(): void;
   onOpenTuning(): void;
   /** Called whenever the menu opens or closes. */
   onToggle(isOpen: boolean): void;
@@ -62,6 +63,7 @@ export class GameMenu {
     restart: () => this.restart(),
     openHelp: () => this.show(openSubScreen(this.stack, 'help')),
     openOptions: () => this.show(openSubScreen(this.stack, 'options')),
+    playOnline: () => this.options.onPlayOnline(),
     openTuning: () => this.options.onOpenTuning(),
     quitToStart: () => this.quitToStart(),
   };

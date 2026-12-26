@@ -7,10 +7,12 @@ import {
   type Settings,
 } from '../core/settings/settings';
 import { parseTuning, type Tuning } from '../core/tuning/tuning';
+import { MAX_NAME_LENGTH } from '../net/protocol';
 import { isTouchInUse } from '../ui/touchDevice';
 
 const SETTINGS_KEY = 'delivery-guy:settings';
 const VEHICLE_KEY = 'delivery-guy:vehicle';
+const PLAYER_NAME_KEY = 'delivery-guy:player-name';
 const TUNING_KEY = 'delivery-guy:tuning';
 const bestResultKey = (mapName: string, vehicle: VehicleId) =>
   `delivery-guy:best:${mapName}:${vehicle}`;
@@ -23,6 +25,12 @@ export const saveSettings = (settings: Settings): void => save(SETTINGS_KEY, set
 
 export const loadVehicleId = (): VehicleId => parseVehicleId(load(VEHICLE_KEY));
 export const saveVehicleId = (id: VehicleId): void => save(VEHICLE_KEY, id);
+
+export function loadPlayerName(): string {
+  const saved = load(PLAYER_NAME_KEY);
+  return typeof saved === 'string' ? saved.slice(0, MAX_NAME_LENGTH) : '';
+}
+export const savePlayerName = (name: string): void => save(PLAYER_NAME_KEY, name);
 
 export const loadTuning = (): Tuning => parseTuning(load(TUNING_KEY));
 export const saveTuning = (tuning: Tuning): void => save(TUNING_KEY, tuning);

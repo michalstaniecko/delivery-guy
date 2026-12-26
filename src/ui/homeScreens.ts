@@ -12,6 +12,7 @@ export interface MenuActions {
   restart(): void;
   openHelp(): void;
   openOptions(): void;
+  playOnline(): void;
   openTuning(): void;
   quitToStart(): void;
 }

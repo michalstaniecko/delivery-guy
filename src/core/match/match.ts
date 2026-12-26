@@ -59,6 +59,8 @@ export interface Match {
   secondsLeft: number;
   city: City;
   players: readonly MatchPlayer[];
+  /** What players earned who left before the end; it still belongs to the team. */
+  departed: { points: number; deliveredCount: number };
   orders: OrderBook;
 }
 
@@ -93,6 +95,7 @@ export function createMatch(
     secondsLeft: settings.durationSeconds ?? delivery.goals.durationSeconds,
     city: createCity(level),
     players: [],
+    departed: { points: 0, deliveredCount: 0 },
     orders: EMPTY_ORDER_BOOK,
   };
   const match = newPlayers.reduce(withPlayer, empty);
@@ -122,7 +125,16 @@ export function withPlayer(match: Match, { id, vehicle: vehicleId }: NewPlayer):
 }
 
 export function withoutPlayer(match: Match, id: string): Match {
-  return { ...match, players: match.players.filter((player) => player.id !== id) };
+  const leaving = match.players.find((player) => player.id === id);
+  if (!leaving) return match;
+  return {
+    ...match,
+    players: match.players.filter((player) => player !== leaving),
+    departed: {
+      points: match.departed.points + pointsOf(leaving),
+      deliveredCount: match.departed.deliveredCount + leaving.deliveredCount,
+    },
+  };
 }
 
 export function pointsOf({ earnedByDeliveries, drivingRecord }: MatchPlayer): number {

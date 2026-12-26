@@ -32,6 +32,7 @@ import { TouchControls } from '../../ui/TouchControls';
 import { TuningPanel } from '../../ui/TuningPanel';
 import { preloadVehicle, VehicleSprite } from '../car/VehicleSprite';
 import { DeliveryView } from '../delivery/DeliveryView';
+import { readKeys } from '../car/keyboard';
 import { showLoadError } from '../hud/loadError';
 import { SpeedHud } from '../hud/SpeedHud';
 import {
@@ -51,6 +52,7 @@ import { preloadTraffic } from '../traffic/trafficSheets';
 import { CityMapView } from '../world/CityMapView';
 import { createLevel, listMaps, preloadWorld, requestedMapName } from '../world/worldAssets';
 import { HudScene } from './HudScene';
+import { DRIVING_SCENE, ONLINE_SCENE } from './sceneKeys';
 
 const CAMERA_LERP = 0.12;
 /** Far enough outside the window that a vehicle can appear or vanish unnoticed. */
@@ -89,7 +91,7 @@ export class DrivingScene extends Phaser.Scene {
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
 
   constructor() {
-    super('Driving');
+    super(DRIVING_SCENE);
   }
 
   preload(): void {
@@ -186,6 +188,7 @@ export class DrivingScene extends Phaser.Scene {
         this.applySettings(settings);
       },
       onRestart: () => this.restart(),
+      onPlayOnline: () => this.scene.start(ONLINE_SCENE),
       onOpenTuning: () => this.tuningPanel.open(),
       onToggle: (isOpen) => this.handControlsTo(isOpen ? 'menu' : 'car'),
     });
@@ -395,16 +398,6 @@ export class DrivingScene extends Phaser.Scene {
   }
 
   private readInput(): CarInput {
-    return combineInputs(this.readKeyboard(), this.touchControls.readInput(this.car));
-  }
-
-  private readKeyboard(): CarInput {
-    return {
-      accelerate: this.cursors.up.isDown,
-      brakeOrReverse: this.cursors.down.isDown,
-      handbrake: this.cursors.space.isDown,
-      steerLeft: this.cursors.left.isDown,
-      steerRight: this.cursors.right.isDown,
-    };
+    return combineInputs(readKeys(this.cursors), this.touchControls.readInput(this.car));
   }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { rectsOverlap } from '../screenRect';
-import { layoutHud } from './hudLayout';
+import { belowOrders, layoutHud } from './hudLayout';
 
 const pads = { left: { width: 180, height: 110 }, right: { width: 190, height: 160 } };
 
@@ -40,5 +40,23 @@ describe('layoutHud', () => {
   it('never turns the area for badges inside out', () => {
     const { badges } = layoutHud({ width: 60, height: 60 }, pads);
     expect(Math.min(badges.width, badges.height)).toBeGreaterThan(0);
+  });
+});
+
+describe('belowOrders', () => {
+  it('leaves room for the tickets on a phone held upright', () => {
+    const phone = { width: 390, height: 664 };
+    const layout = layoutHud(phone, pads);
+    const { badges } = belowOrders(layout, phone);
+    expect(badges.y).toBeGreaterThan(layout.badges.y);
+    expect(badges.y + badges.height).toBe(layout.badges.y + layout.badges.height);
+  });
+
+  it.each([
+    { width: 1280, height: 720 },
+    { width: 640, height: 360 },
+  ])('changes nothing where the tickets fit between the corners: %o', (window) => {
+    const layout = layoutHud(window, undefined);
+    expect(belowOrders(layout, window)).toBe(layout);
   });
 });

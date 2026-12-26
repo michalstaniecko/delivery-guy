@@ -10,6 +10,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        image: [web, game]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f docker/${{ matrix.image }}.Dockerfile .
+
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 15

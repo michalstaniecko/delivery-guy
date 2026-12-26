@@ -142,4 +142,13 @@ describe('players', () => {
     const left = run(withoutPlayer(joined, 'p1'), 1);
     expect(left.players.map(({ id }) => id)).toEqual(['p2', 'p3']);
   });
+
+  it('leave what they earned to the team', () => {
+    const match = running();
+    const [me, ...others] = match.players;
+    const earner = { ...me!, deliveredCount: 2, earnedByDeliveries: 300 };
+    const left = withoutPlayer({ ...match, players: [earner, ...others] }, earner.id);
+    expect(left.departed).toEqual({ points: 300, deliveredCount: 2 });
+    expect(withoutPlayer(left, 'nobody')).toBe(left);
+  });
 });

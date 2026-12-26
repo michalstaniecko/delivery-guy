@@ -1,0 +1,519 @@
+import Phaser from 'phaser';
+import { CAMERA_ZOOM } from '../../core/settings/settings';
+import { STILL_CAMERA, stepCameraMotion, zoomToFit } from '../../core/camera/cameraMotion';
+import { createCar } from '../../core/car/carPhysics';
+import { combineInputs, HANDS_OFF } from '../../core/car/input';
+import type { CarInput, CarState } from '../../core/car/types';
+import { parseVehicleId, VEHICLE_IDS, VEHICLES, type VehicleId } from '../../core/car/vehicles';
+import { belowOrders, layoutHud } from '../../core/hud/hudLayout';
+import { tileCenterToWorld, worldToScreen, type Vec2 } from '../../core/iso';
+import type { Level } from '../../core/map/level';
+import type { MatchMode } from '../../core/match/matchModes';
+import { encodeInput } from '../../core/netplay/inputCodec';
+import { parseRoomCode } from '../../core/netplay/roomCode';
+import { carSilhouette } from '../../core/occlusion';
+import { DEFAULT_GAME_TUNING } from '../../core/tuning/tuning';
+import type { PlayerState } from '../../net/roomState';
+import { Notices } from '../../online/notices';
+import { OnlineCity, type CityFrame } from '../../online/OnlineCity';
+import { OnlineError } from '../../online/onlineError';
+import { drawQrCode } from '../../online/qrCode';
+import { createRoom, joinRoom, returnToRoom, tell, type OnlineRoom } from '../../online/rooms';
+import {
+  lobbyPlayers,
+  matchResult,
+  modeOf,
+  objectiveOf,
+  ordersIn,
+  scoresIn,
+  serviceOf,
+  targetsOf,
+} from '../../online/roomViews';
+import {
+  codeInAddress,
+  forgetSeat,
+  linkToRoom,
+  rememberedSeat,
+  rememberSeat,
+  showCodeInAddress,
+  type Seat,
+} from '../../online/seat';
+import { MatchHud } from '../../ui/online/MatchHud';
+import { OnlineMenu, type OnlineMenuActions, type OnlineScreen } from '../../ui/online/OnlineMenu';
+import { TouchControls } from '../../ui/TouchControls';
+import { readKeys } from '../car/keyboard';
+import { isVehicleLoaded, preloadVehicle } from '../car/VehicleSprite';
+import { PlaceMarker } from '../delivery/PlaceMarker';
+import { ServiceBar } from '../delivery/ServiceBar';
+import { TargetPointers } from '../delivery/TargetPointers';
+import { showLoadError } from '../hud/loadError';
+import { SpeedHud } from '../hud/SpeedHud';
+import { CrewView } from '../online/CrewView';
+import { exposeOnlineTestHook } from '../online/onlineTestHook';
+import {
+  loadPlayerName,
+  loadSettings,
+  loadVehicleId,
+  savePlayerName,
+  saveVehicleId,
+} from '../playerData';
+import { PropsView } from '../props/PropsView';
+import { TrafficView } from '../traffic/TrafficView';
+import { preloadTraffic } from '../traffic/trafficSheets';
+import { CityMapView } from '../world/CityMapView';
+import { createLevel, listMaps, preloadWorld, requestedMapName } from '../world/worldAssets';
+import { HudScene } from './HudScene';
+import { DRIVING_SCENE, ONLINE_SCENE } from './sceneKeys';
+
+const CAMERA_LERP = 0.12;
+/** The car did not drive that far within a frame, but was put somewhere else. */
+const JUMP_DISTANCE = 300;
+
+/** A game with friends in one city, from the room's code to the result. */
+export class OnlineScene extends Phaser.Scene {
+  private mapName = requestedMapName();
+  /** Where to go back to when another map fails to load. */
+  private workingMapName: string | undefined;
+  private room: OnlineRoom | undefined;
+  private city: OnlineCity | undefined;
+  private level!: Level;
+
+  private name = '';
+  private code = '';
+  private mode: MatchMode = 'coop';
+  private problem: string | undefined;
+  private isConnecting = false;
+  /** Counts attempts to enter a room, to drop one that the player no longer waits for. */
+  private attempt = 0;
+  private qrImage: string | undefined;
+
+  private settings = loadSettings();
+  private menu!: OnlineMenu;
+  private isMenuOpen = true;
+  private matchHud!: MatchHud;
+  private notices = new Notices();
+  private touchControls!: TouchControls;
+  private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
+
+  private view!: CityMapView;
+  private crewView!: CrewView;
+  private trafficView!: TrafficView;
+  private propsView!: PropsView;
+  private speedHud!: SpeedHud;
+  private markers: readonly PlaceMarker[] = [];
+  private pointers: TargetPointers | undefined;
+  private serviceBar!: ServiceBar;
+  private cameraTarget!: Phaser.GameObjects.Zone;
+  private cameraMotion = STILL_CAMERA;
+  /** Measured here, as Phaser evens out or cuts the time between frames. */
+  private lastFrameAt = 0;
+
+  constructor() {
+    super(ONLINE_SCENE);
+  }
+
+  preload(): void {
+    preloadTraffic(this);
+    preloadWorld(this, this.mapName);
+  }
+
+  create(): void {
+    try {
+      this.level = createLevel(this, this.mapName);
+      this.workingMapName = this.mapName;
+    } catch (error) {
+      console.error(error);
+      this.recoverFromBrokenMap(error);
+      return;
+    }
+    this.settings = loadSettings();
+    this.buildCity(this.level);
+    this.touchControls = new TouchControls(this.settings.touchSteering);
+    this.matchHud = new MatchHud();
+    this.menu = new OnlineMenu(this.menuActions(), (isOpen) => this.handControlsTo(isOpen));
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.menu.destroy();
+      this.matchHud.destroy();
+      this.touchControls.destroy();
+    });
+    this.lastFrameAt = secondsNow();
+    if (this.room) this.enterCity(this.room);
+    else this.openEntry();
+    exposeOnlineTestHook({
+      getCars: () => this.crewView.cars,
+      getRoom: () => this.room?.state,
+      getMyId: () => this.room?.sessionId,
+      getProps: () => this.city?.frame(secondsNow(), 0)?.props ?? [],
+    });
+  }
+
+  private recoverFromBrokenMap(error: unknown): void {
+    if (this.workingMapName === undefined || this.workingMapName === this.mapName) {
+      showLoadError(this, this.mapName, error);
+      this.scene.pause();
+      return;
+    }
+    this.mapName = this.workingMapName;
+    this.problem = 'Nie udało się wczytać mapy. Spróbuj ponownie.';
+    const { room } = this;
+    this.room = undefined;
+    void room?.leave();
+    this.scene.restart();
+  }
+
+  private buildCity({ map, props, delivery, spawn }: Level): void {
+    const hudScene = this.scene.get<HudScene>(HudScene.KEY);
+    hudScene.clear();
+    this.view = new CityMapView(this, map);
+    this.crewView = new CrewView(this);
+    this.trafficView = new TrafficView(this);
+    this.propsView = new PropsView(this, props);
+    this.serviceBar = new ServiceBar(this);
+    this.speedHud = new SpeedHud(hudScene);
+    this.speedHud.setControlsVisible(false);
+    this.pointers = delivery && new TargetPointers(hudScene, this.cameras.main, delivery.places);
+    this.markers = delivery
+      ? [delivery.places.depot, ...delivery.places.deliveries].map(
+          (place) => new PlaceMarker(this, place),
+        )
+      : [];
+    this.cursors = this.input.keyboard!.createCursorKeys();
+    const { x, y } = worldToScreen(tileCenterToWorld(spawn.tile));
+    this.cameraTarget = this.add.zone(x, y, 1, 1);
+    const bounds = this.view.cameraBounds;
+    this.cameraMotion = STILL_CAMERA;
+    this.cameras.main
+      .setBounds(bounds.x, bounds.y, bounds.width, bounds.height)
+      .startFollow(this.cameraTarget, true, CAMERA_LERP, CAMERA_LERP);
+    this.applyZoom();
+    this.cameras.main.centerOn(x, y).preRender();
+  }
+
+  private menuActions(): OnlineMenuActions {
+    return {
+      changeName: (name) => (this.name = name),
+      changeCode: (code) => (this.code = code),
+      chooseMode: (mode) => {
+        if (this.room) tell(this.room, 'mode', mode);
+        else {
+          this.mode = mode;
+          this.showEntry();
+        }
+      },
+      chooseMap: (id) => {
+        this.stopConnecting();
+        this.mapName = id;
+        this.scene.restart();
+      },
+      join: () => this.join(),
+      create: () => {
+        const { mode, mapName: mapId } = this;
+        void this.connect(createRoom({ ...this.newPlayer(), mode, mapId }));
+      },
+      goBack: () => {
+        this.stopConnecting();
+        showCodeInAddress(undefined);
+        this.code = '';
+        this.scene.start(DRIVING_SCENE);
+      },
+      chooseVehicle: (id) => {
+        saveVehicleId(id);
+        if (this.room) tell(this.room, 'vehicle', id);
+      },
+      start: () => this.room && tell(this.room, 'start', null),
+      playAgain: () => this.room && tell(this.room, 'start', null),
+      backToLobby: () => this.room && tell(this.room, 'lobby', null),
+      leaveRoom: () => {
+        this.code = '';
+        void this.room?.leave();
+      },
+    };
+  }
+
+  /** Goes straight to the room when the player reloaded the page or followed a link. */
+  private openEntry(): void {
+    this.name ||= loadPlayerName();
+    const seat = rememberedSeat();
+    const invitation = codeInAddress();
+    this.code ||= invitation ?? '';
+    this.showEntry();
+    if (seat && (!invitation || seat.code === invitation)) void this.connect(this.takeSeat(seat));
+  }
+
+  private showEntry(): void {
+    const { name, code, mode, mapName, problem, isConnecting } = this;
+    this.menu.show({
+      name: 'entry',
+      view: { name, code, mode, maps: listMaps(this), mapId: mapName, problem, isConnecting },
+    });
+  }
+
+  private newPlayer(): { name: string; vehicle: VehicleId } {
+    savePlayerName(this.name.trim());
+    return { name: this.name, vehicle: loadVehicleId() };
+  }
+
+  private async takeSeat({ token }: Seat): Promise<OnlineRoom> {
+    try {
+      return await returnToRoom(token);
+    } catch (error) {
+      // While only the connection is down, the server still keeps the seat.
+      const { problem } = OnlineError.from(error);
+      if (problem === 'seatGone' || problem === 'noSuchRoom') forgetSeat();
+      throw error;
+    }
+  }
+
+  private join(): void {
+    const code = parseRoomCode(this.code);
+    const seat = rememberedSeat();
+    if (code) {
+      const player = this.newPlayer();
+      void this.connect(seat?.code === code ? this.takeSeat(seat) : joinRoom(code, player));
+      return;
+    }
+    this.problem = 'Kod pokoju ma sześć cyfr.';
+    this.showEntry();
+  }
+
+  private async connect(entering: Promise<OnlineRoom>): Promise<void> {
+    const attempt = ++this.attempt;
+    this.isConnecting = true;
+    this.problem = undefined;
+    this.showEntry();
+    try {
+      const room = await entering;
+      if (attempt !== this.attempt) {
+        void room.leave();
+        return;
+      }
+      this.isConnecting = false;
+      this.follow(room);
+    } catch (error) {
+      if (attempt !== this.attempt) return;
+      this.isConnecting = false;
+      this.problem = OnlineError.from(error).message;
+      this.showEntry();
+    }
+  }
+
+  private stopConnecting(): void {
+    this.attempt++;
+    this.isConnecting = false;
+  }
+
+  private follow(room: OnlineRoom): void {
+    this.room = room;
+    this.code = room.roomId;
+    showCodeInAddress(room.roomId);
+    rememberSeat(room.reconnectionToken);
+    room.onStateChange((state) => this.city?.receive(state, secondsNow()));
+    room.onDrop(() => {
+      this.city?.interrupt();
+      this.menu.setConnected(false);
+    });
+    room.onReconnect(() => {
+      this.menu.setConnected(true);
+      // The library stores the new token only after it has told about the connection.
+      queueMicrotask(() => rememberSeat(room.reconnectionToken));
+    });
+    room.onLeave(() => {
+      if (room === this.room) this.leave();
+    });
+    this.qrImage = undefined;
+    void drawQrCode(linkToRoom(room.roomId)).then((image) => (this.qrImage = image));
+    if (room.state.mapId === this.mapName) {
+      this.enterCity(room);
+    } else {
+      this.mapName = room.state.mapId;
+      this.scene.restart();
+    }
+  }
+
+  private enterCity(room: OnlineRoom): void {
+    this.city = new OnlineCity(this.level, room.sessionId);
+    this.city.receive(room.state, secondsNow());
+    this.notices = new Notices();
+  }
+
+  private leave(): void {
+    // The code is emptied only when the player leaves on purpose.
+    const hasLostConnection = this.code !== '';
+    forgetSeat();
+    this.room = undefined;
+    this.city = undefined;
+    this.problem = hasLostConnection ? new OnlineError('lost').message : undefined;
+    showCodeInAddress(undefined);
+    this.menu.setConnected(true);
+    this.scene.restart();
+  }
+
+  /** Phaser swallows the arrows and space wherever they are pressed, so the menus need them back. */
+  private handControlsTo(isMenuOpen: boolean): void {
+    this.isMenuOpen = isMenuOpen;
+    const keyboard = this.input.keyboard!;
+    keyboard.resetKeys();
+    keyboard.enabled = !isMenuOpen;
+    if (isMenuOpen) keyboard.disableGlobalCapture();
+    else keyboard.enableGlobalCapture();
+    this.touchControls.setVisible(!isMenuOpen);
+    this.scene.setVisible(!isMenuOpen, HudScene.KEY);
+  }
+
+  update(): void {
+    const now = secondsNow();
+    const dt = now - this.lastFrameAt;
+    this.lastFrameAt = now;
+    if (this.room) this.menu.show(this.screenOf(this.room));
+    const isInMatch = this.room !== undefined && this.room.state.phase !== 'lobby';
+    const frame = isInMatch ? this.playFrame(this.room!, now, dt) : undefined;
+    const me = this.room?.state.players.get(this.room.sessionId);
+    const myCar = this.room && frame?.players.get(this.room.sessionId);
+    this.drawCity(frame, myCar ?? this.parkedCar(), parseVehicleId(me?.vehicle), dt);
+    if (frame && me && myCar) this.drawMatch(this.room!, me, myCar, now, dt);
+    else this.hideMatch();
+  }
+
+  private screenOf(room: OnlineRoom): OnlineScreen {
+    const { state, sessionId, roomId } = room;
+    switch (state.phase) {
+      case 'lobby':
+        return {
+          name: 'lobby',
+          view: {
+            code: roomId,
+            link: linkToRoom(roomId),
+            qrImage: this.qrImage,
+            players: lobbyPlayers(state, sessionId),
+            maxPlayers: state.maxPlayers,
+            mode: modeOf(state),
+            mapName: listMaps(this).find(({ id }) => id === state.mapId)?.name ?? state.mapId,
+          },
+        };
+      case 'finished':
+        return { name: 'result', view: matchResult(state, sessionId) };
+      default:
+        return { name: 'match' };
+    }
+  }
+
+  private playFrame(room: OnlineRoom, now: number, dt: number): CityFrame | undefined {
+    const myCar = this.crewView.cars.get(room.sessionId);
+    for (const { seq, input } of this.city!.drive(this.readInput(myCar), dt)) {
+      tell(room, 'input', { seq, bits: encodeInput(input) });
+    }
+    return this.city!.frame(now, dt);
+  }
+
+  private readInput(car: CarState | undefined): CarInput {
+    if (this.isMenuOpen || !car) return HANDS_OFF;
+    return combineInputs(readKeys(this.cursors), this.touchControls.readInput(car));
+  }
+
+  private drawCity(
+    frame: CityFrame | undefined,
+    myCar: CarState,
+    vehicle: VehicleId,
+    dt: number,
+  ): void {
+    this.loadVehiclesInUse();
+    this.followCar(myCar.position, frame ? myCar : undefined, dt);
+    const { worldView } = this.cameras.main;
+    const silhouette = carSilhouette(myCar, VEHICLES[vehicle].spec);
+    this.view.update(worldView, silhouette, dt);
+    this.crewView.update(this.room, frame?.players ?? new Map());
+    this.trafficView.update(frame?.vehicles ?? [], worldView, silhouette);
+    if (frame) this.propsView.update(frame.props, worldView, silhouette, dt);
+  }
+
+  private drawMatch(
+    room: OnlineRoom,
+    me: PlayerState,
+    myCar: CarState,
+    now: number,
+    dt: number,
+  ): void {
+    const { state, sessionId } = room;
+    const { places } = this.level.delivery!;
+    const layout = belowOrders(layoutHud(this.scale, this.touchControls.pads), this.scale);
+    const targets = targetsOf(state, me, places);
+    for (const marker of this.markers) {
+      const isTarget = targets.includes(marker.place);
+      const status = marker.place === places.depot ? 'depot' : 'address';
+      marker.show(isTarget ? status : 'idle');
+    }
+    this.pointers?.show(targets, myCar, this.settings, layout, dt);
+    this.serviceBar.show(serviceOf(me), myCar);
+    this.speedHud.showSpeed(myCar.speed);
+    if (state.phase === 'finished') {
+      this.matchHud.hide();
+      return;
+    }
+    this.matchHud.show(
+      {
+        countdown: state.phase === 'countdown' ? state.secondsUntilStart : undefined,
+        secondsLeft: state.secondsLeft,
+        orders: ordersIn(state, places),
+        scores: scoresIn(state, sessionId),
+        parcelsOnBoard: me.parcelsOnBoard,
+        parcelCapacity: VEHICLES[parseVehicleId(me.vehicle)].parcelCapacity,
+        objective: objectiveOf(state, me, places, myCar.position),
+        notice: this.notices.current(state, me, now),
+      },
+      layout,
+    );
+  }
+
+  private hideMatch(): void {
+    this.matchHud.hide();
+    this.serviceBar.show(undefined, this.parkedCar());
+    for (const marker of this.markers) marker.show('idle');
+  }
+
+  private parkedCar(): CarState {
+    const { tile, heading } = this.level.spawn;
+    return createCar(tileCenterToWorld(tile), heading);
+  }
+
+  private followCar(position: Vec2, moving: CarState | undefined, dt: number): void {
+    const camera = this.cameras.main;
+    if (moving) {
+      const { worldView } = camera;
+      this.cameraMotion = stepCameraMotion(
+        this.cameraMotion,
+        moving,
+        DEFAULT_GAME_TUNING,
+        worldView,
+        dt,
+      );
+    } else {
+      this.cameraMotion = STILL_CAMERA;
+    }
+    this.applyZoom();
+    const { lead } = this.cameraMotion;
+    camera.setFollowOffset(-lead.x, -lead.y);
+    const { x, y } = worldToScreen(position);
+    const hasJumped =
+      Phaser.Math.Distance.Between(this.cameraTarget.x, this.cameraTarget.y, x, y) > JUMP_DISTANCE;
+    this.cameraTarget.setPosition(x, y);
+    if (hasJumped) camera.centerOn(x + lead.x, y + lead.y);
+  }
+
+  private applyZoom(): void {
+    const fittingZoom = zoomToFit(this.scale);
+    this.cameras.main.setZoom(
+      CAMERA_ZOOM[this.settings.camera] * fittingZoom * this.cameraMotion.zoomFactor,
+    );
+  }
+
+  /** Only cars that someone has chosen, as each sheet takes a lot of the GPU's memory. */
+  private loadVehiclesInUse(): void {
+    if (!this.room || this.load.isLoading()) return;
+    const used = new Set([...this.room.state.players.values()].map(({ vehicle }) => vehicle));
+    const missing = VEHICLE_IDS.filter((id) => used.has(id) && !isVehicleLoaded(this, id));
+    for (const id of missing) preloadVehicle(this, id);
+    if (missing.length > 0) this.load.start();
+  }
+}
+
+const secondsNow = () => performance.now() / 1000;
