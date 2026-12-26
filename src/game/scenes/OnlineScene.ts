@@ -1,6 +1,10 @@
 import Phaser from 'phaser';
-import { CAMERA_ZOOM } from '../../core/settings/settings';
-import { STILL_CAMERA, stepCameraMotion, zoomToFit } from '../../core/camera/cameraMotion';
+import {
+  DRIVING_ZOOM,
+  STILL_CAMERA,
+  stepCameraMotion,
+  zoomToFit,
+} from '../../core/camera/cameraMotion';
 import { createCar } from '../../core/car/carPhysics';
 import { combineInputs, HANDS_OFF } from '../../core/car/input';
 import type { CarInput, CarState } from '../../core/car/types';
@@ -539,9 +543,7 @@ export class OnlineScene extends Phaser.Scene {
 
   private applyZoom(): void {
     const fittingZoom = zoomToFit(this.scale);
-    this.cameras.main.setZoom(
-      CAMERA_ZOOM[this.settings.camera] * fittingZoom * this.cameraMotion.zoomFactor,
-    );
+    this.cameras.main.setZoom(DRIVING_ZOOM * fittingZoom * this.cameraMotion.zoomFactor);
   }
 
   /** Only cars that someone has chosen, as each sheet takes a lot of the GPU's memory. */

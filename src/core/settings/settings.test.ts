@@ -6,7 +6,6 @@ describe('parseSettings', () => {
     const saved: Settings = {
       guidedTargets: 'nearest',
       showDistances: false,
-      camera: 'far',
       showControls: false,
       touchSteering: 'stick',
       sound: 'quiet',
@@ -22,10 +21,12 @@ describe('parseSettings', () => {
     expect(parseSettings({ pointers: 'nearest' })).toEqual(DEFAULT_SETTINGS);
   });
 
+  it('drops the camera distance that players could choose before', () => {
+    expect(parseSettings({ camera: 'far' })).toEqual(DEFAULT_SETTINGS);
+  });
+
   it('replaces only the fields it does not understand', () => {
-    expect(parseSettings({ guidedTargets: 'laser', camera: 'near', showDistances: 'no' })).toEqual({
-      ...DEFAULT_SETTINGS,
-      camera: 'near',
-    });
+    const saved = { guidedTargets: 'laser', touchSteering: 'stick', showDistances: 'no' };
+    expect(parseSettings(saved)).toEqual({ ...DEFAULT_SETTINGS, touchSteering: 'stick' });
   });
 });

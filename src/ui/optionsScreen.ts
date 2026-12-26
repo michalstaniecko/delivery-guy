@@ -1,9 +1,7 @@
 import {
-  CAMERA_DISTANCES,
   GUIDE_MODES,
   SOUND_LEVELS,
   TOUCH_STEERINGS,
-  type CameraDistance,
   type GuideMode,
   type Settings,
   type SoundLevel,
@@ -26,11 +24,6 @@ const SOUND_LABELS: Record<SoundLevel, string> = {
   quiet: 'Cicho',
   normal: 'Głośno',
 };
-const CAMERA_LABELS: Record<CameraDistance, string> = {
-  near: 'Blisko',
-  normal: 'Normalnie',
-  far: 'Daleko',
-};
 
 export function optionsScreen(
   settings: Settings,
@@ -46,9 +39,6 @@ export function optionsScreen(
       GUIDE_LABELS,
       settings.guidedTargets,
       (guidedTargets) => change({ guidedTargets }),
-    ),
-    choice('Widok z kamery', CAMERA_DISTANCES, CAMERA_LABELS, settings.camera, (camera) =>
-      change({ camera }),
     ),
     choice('Dźwięk', SOUND_LEVELS, SOUND_LABELS, settings.sound, (sound) => change({ sound })),
     toggle('Odległość do adresu', settings.showDistances, (showDistances) =>

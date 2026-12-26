@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { kmhToSpeed } from '../src/core/car/carPhysics';
-import { CAMERA_ZOOM } from '../src/core/settings/settings';
+import { DRIVING_ZOOM } from '../src/core/camera/cameraMotion';
 import { openStartScreen, startGame } from './support/game';
 
 const HEADING_ALONG_COLS = -Math.PI / 4;
@@ -78,13 +78,13 @@ test('the camera moves back at speed and returns when the car stops', async ({ p
   test.setTimeout(60_000);
   await startGame(page);
   const readZoom = () => page.evaluate(() => window.__DG__!.getZoom());
-  expect(await readZoom()).toBe(CAMERA_ZOOM.normal);
+  expect(await readZoom()).toBe(DRIVING_ZOOM);
   await page.evaluate(
     (heading) => window.__DG__!.placeCar({ col: 5, row: 16 }, heading, 400),
     HEADING_ALONG_COLS,
   );
-  await expect.poll(readZoom).toBeLessThan(CAMERA_ZOOM.normal * 0.97);
-  await expect.poll(readZoom, { timeout: 30_000 }).toBeCloseTo(CAMERA_ZOOM.normal, 2);
+  await expect.poll(readZoom).toBeLessThan(DRIVING_ZOOM * 0.97);
+  await expect.poll(readZoom, { timeout: 30_000 }).toBeCloseTo(DRIVING_ZOOM, 2);
 });
 
 test('the camera hangs as high as it is set', async ({ page }, testInfo) => {
@@ -92,10 +92,10 @@ test('the camera hangs as high as it is set', async ({ page }, testInfo) => {
   const readZoom = () => page.evaluate(() => window.__DG__!.getZoom());
   await page.keyboard.press('t');
   await setField(page, 'Wysokość kamery', 200);
-  await expect.poll(readZoom).toBeCloseTo(CAMERA_ZOOM.normal / 2);
+  await expect.poll(readZoom).toBeCloseTo(DRIVING_ZOOM / 2);
   await testInfo.attach('high camera', { body: await page.screenshot(), contentType: 'image/png' });
   await setField(page, 'Wysokość kamery', 50);
-  await expect.poll(readZoom).toBeCloseTo(CAMERA_ZOOM.normal * 2);
+  await expect.poll(readZoom).toBeCloseTo(DRIVING_ZOOM * 2);
 });
 
 test('the camera stays at its height at speed once that is switched off', async ({ page }) => {
@@ -118,7 +118,7 @@ test('the camera stays at its height at speed once that is switched off', async 
     }
     return lowest;
   }, HEADING_ALONG_COLS);
-  expect(lowestZoom).toBe(CAMERA_ZOOM.normal);
+  expect(lowestZoom).toBe(DRIVING_ZOOM);
 
   await panel(page).getByRole('button', { name: 'Sportowe' }).click();
   await zoomOutSwitch.check();

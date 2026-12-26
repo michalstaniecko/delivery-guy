@@ -11,7 +11,12 @@ import {
   withTrafficAround,
   type City,
 } from '../../core/city/city';
-import { STILL_CAMERA, stepCameraMotion, zoomToFit } from '../../core/camera/cameraMotion';
+import {
+  DRIVING_ZOOM,
+  STILL_CAMERA,
+  stepCameraMotion,
+  zoomToFit,
+} from '../../core/camera/cameraMotion';
 import { isNewBest, type BestResult } from '../../core/delivery/bestResult';
 import { scoreShift, type ShiftResult } from '../../core/delivery/score';
 import { createShift, startShift, stepShift, type ShiftState } from '../../core/delivery/shift';
@@ -26,9 +31,9 @@ import {
   stepDrivingRecord,
   type DrivingRecord,
 } from '../../core/roadRules/drivingRecord';
-import { CAMERA_ZOOM, type Settings } from '../../core/settings/settings';
 import type { Progress } from '../../core/sound/progress';
 import type { WaitingDriver } from '../../core/sound/street';
+import { type Settings } from '../../core/settings/settings';
 import { isTuned, tunedGame, tunedVehicle, type Tuning } from '../../core/tuning/tuning';
 import { GameMenu } from '../../ui/GameMenu';
 import { TouchControls } from '../../ui/TouchControls';
@@ -244,7 +249,6 @@ export class DrivingScene extends Phaser.Scene {
 
   private applySettings(settings: Settings): void {
     this.settings = settings;
-    this.applyZoom();
     this.touchControls.setSteering(settings.touchSteering);
     this.sounds.setLevel(settings.sound);
     this.showKeyboardHint();
@@ -269,8 +273,8 @@ export class DrivingScene extends Phaser.Scene {
   private applyZoom(): void {
     const { zoomFactor } = this.cameraMotion;
     const fittingZoom = zoomToFit(this.scale);
-    const chosenZoom = CAMERA_ZOOM[this.settings.camera] / this.gameTuning.cameraHeight;
-    this.cameras.main.setZoom(chosenZoom * fittingZoom * zoomFactor);
+    const standingZoom = DRIVING_ZOOM / this.gameTuning.cameraHeight;
+    this.cameras.main.setZoom(standingZoom * fittingZoom * zoomFactor);
   }
 
   private beginShift(): void {

@@ -13,6 +13,9 @@ export interface CameraFeel {
 
 export const DRIVING_CAMERA: CameraFeel = { leadSeconds: 0.35, speedZoomOut: 0.12 };
 
+/** Magnification of the standing camera in a roomy window. */
+export const DRIVING_ZOOM = 1.3;
+
 /** What the car's motion adds to a camera centred on it. */
 export interface CameraMotion {
   /** Offset from the car in screen space, before zooming. */
