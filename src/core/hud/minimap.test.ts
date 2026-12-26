@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SIMULATION } from '../car/simulation';
+import type { Vec2 } from '../iso';
 import { rectsOverlap } from '../screenRect';
 import { MinimapProjection, placeLabels, type Pin } from './minimap';
 
@@ -21,23 +22,33 @@ describe('MinimapProjection', () => {
     expect(y - 580).toBeCloseTo(x - 100);
   });
 
+  const mark = (target: Vec2) => projection.marks(new Map([['A', target]])).get('A')!;
+
   it('marks a near target where it is', () => {
     const target = metresAway(-30, 10);
-    expect(projection.mark(target)).toMatchObject({
+    expect(mark(target)).toMatchObject({
       at: projection.fromWorld(target),
       beyond: undefined,
     });
   });
 
   it('marks a far target at the edge, smaller the farther it is', () => {
-    const far = projection.mark(metresAway(0, 150));
+    const far = mark(metresAway(0, 150));
     expect(far.beyond).toBeCloseTo(Math.PI / 2);
     expect(far.at.x).toBeCloseTo(100);
     expect(far.at.y).toBeGreaterThan(580 + 60);
     expect(far.at.y).toBeLessThan(660);
-    const farther = projection.mark(metresAway(0, 5000));
+    const farther = mark(metresAway(0, 5000));
     expect(farther.at.y).toBeCloseTo(far.at.y);
     expect(farther.size).toBeLessThan(far.size);
+  });
+
+  it('puts marks of far targets in one direction side by side', () => {
+    const targets = [150, 220, 300].map((x, i) => [`${i}`, metresAway(x, i)] as const);
+    const rows = [...projection.marks(new Map(targets)).values()].map(({ at }) => at.y);
+    const [top, middle, bottom] = rows.sort((a, b) => a - b);
+    expect(middle! - top!).toBeGreaterThan(14);
+    expect(bottom! - middle!).toBeGreaterThan(14);
   });
 });
 
@@ -49,7 +60,7 @@ describe('placeLabels', () => {
   });
 
   it('prefers the right side, but stays inside the area', () => {
-    const labels = placeLabels([pin('left', 60, 560), pin('right', 290, 600)], AREA);
+    const labels = placeLabels([pin('left', 60, 560), pin('right', 290, 600)], [AREA]);
     expect(labels.get('left')!.x).toBeGreaterThan(60);
     expect(labels.get('right')!.x).toBeLessThan(290);
   });
@@ -61,13 +72,20 @@ describe('placeLabels', () => {
       [150, 555],
       [150, 585],
     ].map(([x, y], i) => pin(`${i}`, x!, y!));
-    const labels = placeLabels([pin('first', 150, 570), ...around], AREA);
+    const labels = placeLabels([pin('first', 150, 570), ...around], [AREA]);
     expect(labels.has('first')).toBe(true);
+  });
+
+  it('keeps labels off a pin without one', () => {
+    const { id, at } = pin('car', 115, 570);
+    const labels = placeLabels([pin('A', 100, 570), { id, at }], [AREA]);
+    expect([...labels.keys()]).toEqual(['A']);
+    expect(labels.get('A')).not.toEqual({ x: 139, y: 570 });
   });
 
   it('covers no label with another and leaves out those without room, last pins first', () => {
     const pins = Array.from({ length: 12 }, (_, i) => pin(`${i}`, 150 + i, 570 + i));
-    const labels = placeLabels(pins, AREA);
+    const labels = placeLabels(pins, [AREA]);
     expect(labels.has('0')).toBe(true);
     expect(labels.size).toBeLessThan(pins.length);
     const rects = [...labels.values()].map(({ x, y }) => ({

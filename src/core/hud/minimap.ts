@@ -1,10 +1,13 @@
 import { SIMULATION } from '../car/simulation';
 import type { Vec2 } from '../iso';
 import { growRect, rectsOverlap, type ScreenRect } from '../screenRect';
+import { spreadAlong, type Stretch } from './spreadAlong';
 
 /** From the middle of the minimap to its edge. */
 const RANGE_METRES = 90;
 const MARK_INSET = 14;
+/** Room for each mark along the edge. */
+const MARK_WIDTH = 17;
 /** The nearer a target beyond the minimap, the larger its mark. */
 const MARK_SIZE = { near: 10, far: 7, farMetres: 260 } as const;
 
@@ -42,31 +45,51 @@ export class MinimapProjection {
     };
   }
 
-  /** Keeps the mark of a target beyond the minimap at its edge. */
-  mark(target: Vec2): MinimapMark {
-    const at = this.fromWorld(target);
-    const dx = at.x - this.centre.x;
-    const dy = at.y - this.centre.y;
-    const distance = Math.hypot(dx, dy);
+  /** Keeps the marks of targets beyond the minimap at its edge, side by side. */
+  marks(targets: ReadonlyMap<string, Vec2>): Map<string, MinimapMark> {
+    const marks = new Map<string, MinimapMark>();
+    const beyond: (Stretch & { id: string; angle: number; size: number })[] = [];
     const reach = this.radius - MARK_INSET;
-    if (distance <= reach) return { at, beyond: undefined, size: MARK_SIZE.near };
+    for (const [id, target] of targets) {
+      const at = this.fromWorld(target);
+      const dx = at.x - this.centre.x;
+      const dy = at.y - this.centre.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance <= reach) {
+        marks.set(id, { at, beyond: undefined, size: MARK_SIZE.near });
+        continue;
+      }
+      const angle = Math.atan2(dy, dx);
+      const size = this.sizeBeyond(distance);
+      beyond.push({ id, angle, size, at: angle * reach, length: MARK_WIDTH });
+    }
+    for (const { id, angle, size, at } of spreadAlong(2 * Math.PI * reach, beyond, 0)) {
+      const turn = at / reach;
+      marks.set(id, {
+        at: {
+          x: this.centre.x + Math.cos(turn) * reach,
+          y: this.centre.y + Math.sin(turn) * reach,
+        },
+        beyond: angle,
+        size,
+      });
+    }
+    return marks;
+  }
+
+  private sizeBeyond(distance: number): number {
+    const { near, far, farMetres } = MARK_SIZE;
     const metres = distance / this.scale / SIMULATION.pixelsPerMetre;
-    const farness = Math.min((metres - RANGE_METRES) / (MARK_SIZE.farMetres - RANGE_METRES), 1);
-    return {
-      at: {
-        x: this.centre.x + (dx / distance) * reach,
-        y: this.centre.y + (dy / distance) * reach,
-      },
-      beyond: Math.atan2(dy, dx),
-      size: MARK_SIZE.near + (MARK_SIZE.far - MARK_SIZE.near) * Math.max(farness, 0),
-    };
+    const farness = (metres - RANGE_METRES) / (farMetres - RANGE_METRES);
+    return near + (far - near) * Math.min(Math.max(farness, 0), 1);
   }
 }
 
 export interface Pin {
   id: string;
   at: Vec2;
-  labelSize: { width: number; height: number };
+  /** Left out for a pin that only takes up room. */
+  labelSize?: { width: number; height: number };
 }
 
 const PIN_RADIUS = 7;
@@ -75,16 +98,18 @@ const LABEL_GAP = 2;
 /**
  * Finds the centre of each pin's label beside, above or below it, where it covers neither a pin
  * nor a label of an earlier one. The first label may cover pins if it has to; any other that
- * fits nowhere inside `area` is left out.
+ * fits in none of the `areas` is left out.
  */
-export function placeLabels(pins: readonly Pin[], area: ScreenRect): Map<string, Vec2> {
+export function placeLabels(pins: readonly Pin[], areas: readonly ScreenRect[]): Map<string, Vec2> {
   const taken = new Map(
     pins.map(({ id, at }) => [id, growRect({ ...at, width: 0, height: 0 }, PIN_RADIUS)]),
   );
+  const first = pins.find(({ labelSize }) => labelSize);
   const labels = new Map<string, Vec2>();
   const isFree = (label: ScreenRect) =>
     ![...taken.values()].some((rect) => rectsOverlap(rect, label));
   for (const { id, at, labelSize } of pins) {
+    if (!labelSize) continue;
     const { width, height } = labelSize;
     const aside = PIN_RADIUS + LABEL_GAP + width / 2;
     const away = PIN_RADIUS + height / 2;
@@ -93,9 +118,9 @@ export function placeLabels(pins: readonly Pin[], area: ScreenRect): Map<string,
       { x: at.x - aside, y: at.y },
       { x: at.x, y: at.y - away },
       { x: at.x, y: at.y + away },
-    ].filter((centre) => contains(area, rectAround(centre, width, height)));
+    ].filter((centre) => areas.some((area) => contains(area, rectAround(centre, width, height))));
     const freeSpot = spotsInside.find((centre) => isFree(rectAround(centre, width, height)));
-    const spot = freeSpot ?? (id === pins[0]!.id ? spotsInside[0] : undefined);
+    const spot = freeSpot ?? (id === first?.id ? spotsInside[0] : undefined);
     if (!spot) continue;
     labels.set(id, spot);
     taken.set(`label of ${id}`, rectAround(spot, width, height));

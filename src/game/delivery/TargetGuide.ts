@@ -87,7 +87,11 @@ export class TargetGuide {
       badge.setScale(badgeScale);
       badge.setMetres(showDistances ? shownMetres(distance) : undefined);
     }
-    const badges = layoutBadges(this.requestBadges(targets, edgeMarks), badgeArea, minimap);
+    const badges = layoutBadges(
+      this.requestBadges(targets, edgeMarks),
+      badgeArea,
+      minimap && Minimap.areaWithLabels(minimap),
+    );
     for (const [id, view] of this.badges) {
       view.show(
         badges.find((badge) => badge.id === id),
