@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { crewPaints } from '../../core/car/paints';
 import type { CarState } from '../../core/car/types';
 import { parseVehicleId } from '../../core/car/vehicles';
 import type { OnlineRoom } from '../../online/rooms';
@@ -32,13 +33,17 @@ export class CrewView {
       name.destroy();
       this.figures.delete(id);
     }
+    const crew = [...(room?.state.players.entries() ?? [])].map(
+      ([id, { vehicle }]) => [id, parseVehicleId(vehicle)] as const,
+    );
+    const paints = crewPaints(crew);
     for (const [id, car] of cars) {
       const player = room?.state.players.get(id);
       if (!player) continue;
       const vehicle = parseVehicleId(player.vehicle);
       if (!this.figures.has(id) && !isVehicleLoaded(this.scene, vehicle)) continue;
       const figure = this.figures.get(id) ?? this.addFigure(id, vehicle, car);
-      figure.sprite.show(vehicle, car);
+      figure.sprite.show(vehicle, car, paints.get(id));
       const alpha = player.isConnected ? 1 : AWAY_ALPHA;
       figure.sprite.setAlpha(alpha);
       figure.name

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { PAINTWORK_NODES } from './game/car/paintwork';
 import { DrivingScene } from './game/scenes/DrivingScene';
 import { HudScene } from './game/scenes/HudScene';
 import { OnlineScene } from './game/scenes/OnlineScene';
@@ -29,6 +30,7 @@ new Phaser.Game({
   // Smoothed frame times make the car slow down and then race ahead after a longer frame.
   fps: { smoothStep: false },
   audio: promptAudio(),
+  render: { renderNodes: PAINTWORK_NODES },
   callbacks: { postBoot: drawWithOneShader },
   // Phaser starts the first one. A link from a friend leads straight to their room.
   scene: isInvited ? [OnlineScene, DrivingScene, HudScene] : [DrivingScene, OnlineScene, HudScene],

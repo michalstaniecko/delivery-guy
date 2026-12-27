@@ -8,7 +8,7 @@ Miasto wygląda jak zabawka z tłoczonej, lakierowanej blachy (resoraki, nakręc
 
 Zasady:
 
-1. **Blacha, nie materiał.** Wszystko jest gładkie i lekko błyszczące. Detal robi tłoczenie (żebra, cegły, płyty, kropki) i goły metal, nie szum, brud ani faktura.
+1. **Blacha, nie materiał.** Wszystko jest gładkie i lekko błyszczące. Detal robi tłoczenie (żebra, cegły, płyty, kropki), goły metal i ślady używania (zasada 9).
 2. **Mało kolorów, każdy nasycony.** Kolory bierz z palety niżej. Bez beżu, piasku, sepii, brązowych teł, pasteli, fioletowych gradientów i poświat.
 3. **Kształt czytelny z góry.** Kamera patrzy pod kątem 30° i pokazuje 17 pikseli na metr. Cokolwiek mniejszego niż 10 cm zniknie, więc przerysowuj: grube ramy, duże koła, wyraźne gzymsy.
 4. **Zabawkowe proporcje.** Auta są krótsze i grubsze od prawdziwych, z za dużymi kołami. Rzeczy uliczne stoją na granatowych podstawkach.
@@ -16,6 +16,7 @@ Zasady:
 6. **Auto gracza ma kluczyk do nakręcania.** Żadne inne auto go nie ma, bo po nim gracz znajduje siebie.
 7. **Znaki sklepów** to gruby kontur i 2–4 płaskie kształty na kremowym dachu, bez napisów.
 8. **Światło jest jedno**: z lewej, z góry, trochę od strony kamery. Cień pada w prawo. Obowiązuje w renderach i w rzeczach rysowanych w kodzie.
+9. **Zabawka używana, nie prosto z pudełka.** Farba odpryskuje na krawędziach, przy ziemi zbiera się kurz, po ścianach ciekną zacieki, na jezdni jest olej, łaty i ślady hamowania. Ślady mają powód i miejsce: brud idzie od dołu, odpryski od krawędzi. Kolor zabawki musi dalej wygrywać z brudem, a gładkie pola mają przeważać nad plamami. Odpryski rozsiane równo po całej blasze wyglądają jak łaty u krowy.
 
 ### Paleta
 
@@ -38,6 +39,8 @@ Zasady:
 | Chodnik              | `A9C4C6`            | podłoże                                     |
 | Woda                 | `2F9FCF`            | podłoże                                     |
 
+Kolory śladów (kurz `8C7A62`, rdza `9A4F2A`, sadza `39352F`, goła blacha `A3AAAE`) też są w `styl.py` i nie służą do malowania rzeczy.
+
 Różowy zostaw adresom: ma się odcinać od wszystkiego na mapie.
 
 ## Gdzie co zmienić
@@ -49,6 +52,10 @@ Różowy zostaw adresom: ma się odcinać od wszystkiego na mapie.
 | Drzewa                                               | `tools/blender/blacha/drzewa.py` (lista `DRZEWA`)                                                                        |
 | Trawa, jezdnia, chodnik, woda, krawężniki, płotki    | `tools/blender/blacha/podloze.py`                                                                                        |
 | Auta: lakier, koła, kluczyk, proporcje               | `tools/blender/blacha/auta.py`; bryły aut w `van_sprites.py`, `pickup_sprites.py`, `sport_sprites.py`, `ruch_uliczny.py` |
+| Kolory, w których jeżdżą auta                        | `src/core/car/paints.json` (bez Blendera)                                                                                |
+| Siła zabrudzeń i odprysków                           | słowniki `ZUZYCIE_*` w `styl.py`, na ziemi `BRUD` w `podloze.py`                                                         |
+| Olej, łaty, pęknięcia, liście, chwasty               | `ozdoba` i `OZDOBY` w `tools/blender/blacha/podloze.py`                                                                  |
+| Starta farba na jezdni, rdza na latarniach           | `STRIPE_WEAR` w `groundOverlay.ts`, `CHIPS` i `DUST` w `src/game/props/propTextures.ts`                                  |
 | Wzory tłoczenia (`kropki`, `plyty`, `cegla`, `fale`) | funkcja `M` w `tools/blender/blacha/baza.py`                                                                             |
 | Pasy, przejścia dla pieszych, rant tacki             | `src/game/world/groundOverlay.ts`, `palette.ts`, `src/core/map/roadMarkings.ts` (bez Blendera)                           |
 | Latarnie, hydranty, ławki, parasole, znaki           | `public/assets/world/props.json` (bez Blendera, gra rysuje je z brył, bo muszą się przewracać)                           |
@@ -81,7 +88,7 @@ Po każdej zmianie: `npm run verify`, a potem zrzut ekranu z gry (Playwright, `w
 
 **Skala i kamera.** Kafelek to romb 128×64 px, czyli kwadrat o boku 5,3 m. 1 m to 17,07 px świata. Kamera jest równoległa, 30° nad ziemią. Obrazki obiektów mają 2 piksele na piksel świata, podłoże 1,5, bo kamera w grze przybliża (`pixelRatio` w `elements.json`).
 
-**Podłoże** (`public/assets/world/ground.webp`). Obrazek nie pokazuje kafelka, tylko **róg między czterema kafelkami**. Dla 4 powierzchni jest 4⁴ = 256 układów, dlatego każda mapa dostaje gładkie krawężniki i zaokrąglone rogi bez dodatkowej pracy. Numer klatki to górny·64 + prawy·16 + dolny·4 + lewy (kolejność powierzchni w `groundSheet.surfaces`). Dalsze klatki to ozdoby jednolitych pól (kwiatki, studzienki, fale) z listy `plainFrames`; powtórzony numer oznacza, że ta klatka trafia się częściej. Kod: `src/core/world/groundCorners.ts`.
+**Podłoże** (`public/assets/world/ground.webp`). Obrazek nie pokazuje kafelka, tylko **róg między czterema kafelkami**. Dla 4 powierzchni jest 4⁴ = 256 układów, dlatego każda mapa dostaje gładkie krawężniki i zaokrąglone rogi bez dodatkowej pracy. Numer klatki to górny·64 + prawy·16 + dolny·4 + lewy (kolejność powierzchni w `groundSheet.surfaces`). Dalsze klatki to ozdoby jednolitych pól (przybrudzenia, kwiatki, studzienki, pęknięcia, fale) z listy `plainFrames`; powtórzony numer oznacza, że ta klatka trafia się częściej. Kod: `src/core/world/groundCorners.ts`.
 
 - Wzór podłoża musi powtarzać się co kafelek, inaczej widać szwy. Skala wzorów `kropki`, `plyty` i `fale` jest dlatego liczona w powtórzeniach na kafelek i musi być całkowita.
 - Nic, co zależy od sąsiada, nie może sięgać dalej niż pół kafelka od rogu. Dotyczy to promienia rogu, szerokości krawężnika i wysokości trawy.
@@ -93,6 +100,14 @@ Po każdej zmianie: `npm run verify`, a potem zrzut ekranu z gry (Playwright, `w
 
 **Auta.** Arkusz ma 128 kierunków po 16 w rzędzie, klatka 0 patrzy w prawo ekranu, następne obracają się przeciwnie do ruchu wskazówek zegara. Klatka auta gracza ma 256 px, w ruchu ulicznym 128, 160 albo 192 px. Cień jest w klatce. Długość auta musi zostać zgodna z fizyką (`carSpec.ts`, `trafficKinds.ts`): `SKROCENIE_AUTA` razy `SKALA_AUTA` ma dawać około 1.
 
+**Kolory aut.** Arkusz pokazuje lakier w kolorze kluczowym, czystej zieleni `00FF00`, a gra podmienia go na farbę podczas rysowania (`src/game/car/paintwork.ts`). Dzięki temu jeden plik daje dowolnie wiele kolorów, a kurz, rdza, szyby i odbicia zostają. Skutki:
+
+- Nic innego na aucie nie może być zielone, bo też zmieni kolor. Dotyczy to też żółtej zieleni.
+- Kolor auta w ruchu wynika z numeru pojazdu (`trafficPaint`), więc w grze online każdy widzi ten sam. Gracze z takim samym autem dostają kolejne kolory z listy (`crewPaints`).
+- Pierwszy kolor auta gracza jest jego zwykłym kolorem i trafia na kartę w menu. Po jego zmianie uruchom `karty_menu.py`.
+
+**Ślady używania** dodaje funkcja `M` z `baza.py`, gdy dostanie `zuzycie`: kurz zależy od wysokości nad ziemią, odpryski od odległości od krawędzi (węzeł Bevel), zacieki to szum rozciągnięty w pionie. `ziarno` ustala układ plam. Auto ma jedno ziarno na wszystkie kierunki, inaczej plamy skakałyby przy skręcaniu.
+
 **Cień w renderze** to model spłaszczony na ziemię macierzą `NA_ZIEMIE`. Ustawiaj modele tylko funkcją `postaw`: przypisanie do `matrix_world` w Blenderze gubi ścięcie i cień wychodzi w złą stronę.
 
 **Kierunek światła** jest zapisany w dwóch miejscach i musi być ten sam: `KLUCZ` w `styl.py` oraz `TO_LIGHT` i `SHADOW_SLANT` w `src/core/props/propPose.ts`.
@@ -102,12 +117,14 @@ Po każdej zmianie: `npm run verify`, a potem zrzut ekranu z gry (Playwright, `w
 - **Nowy kolor domu:** dopisz trójkę do `DOMY`, potem `render.sh swiat` i `zloz.py swiat`.
 - **Nowy sklep:** dopisz go do `SKLEPY` i narysuj znak w funkcji `znak` w `budynki.py` (kontur, potem 2–4 kształty).
 - **Nowy rodzaj drzewa:** nowa gałąź w `drzewo` i wpis w `DRZEWA`. Trzymaj pień na środku, bo auto odbija się od niego (`footprint`).
-- **Inny lakier auta:** `AUTA` w `styl.py`, potem render i złożenie tylko tego auta.
+- **Inny lub nowy kolor auta:** `src/core/car/paints.json`, bez renderu. Drugi kolor (paski, dach) jest w `AUTA` w `styl.py` i wymaga renderu.
+- **Mocniejsze lub słabsze zabrudzenie:** `ZUZYCIE_*` w `styl.py`. Najpierw podgląd: `render.sh auta sedan --kierunkow 16 --probki 32 --out /inny/katalog`.
+- **Nowa plama na ziemi:** gałąź w `ozdoba` i wpis w `OZDOBY`. Musi zmieścić się w kafelku, a zwykłych pól (`None`) ma być więcej niż ozdobionych.
 - **Nowy element uliczny:** wpis w `props.json` według `public/assets/world/README.md`, w kolorach z palety i na podstawce `#16222e`.
 
 ## Czego nie robić
 
 - Nie generuj tekstur modelem do obrazów i nie wklejaj zdjęć ani gotowych paczek: rozjadą się ze światłem, skalą i paletą.
-- Nie dodawaj obrysów komiksowych, winiet, ziarna ani filtrów na cały ekran.
+- Nie dodawaj obrysów komiksowych, winiet, ziarna na obrazie ani filtrów na cały ekran.
 - Nie zmieniaj kątów kamery, liczby kierunków ani rozmiaru klatek bez zmiany kodu, który je czyta (`VehicleSprite.ts`, `trafficSheets.ts`).
 - Nie zmieniaj samych plików `.webp`. Następny render je nadpisze.

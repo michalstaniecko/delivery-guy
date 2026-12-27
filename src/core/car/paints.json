@@ -1,0 +1,15 @@
+{
+  "sport": ["#2f8f46", "#c8372d", "#1d4e7a"],
+  "pickup": ["#c8372d", "#1d4e7a", "#f28a1c"],
+  "van": ["#1d4e7a", "#2f8f46", "#c8372d"],
+  "hatchback": ["#f2b705", "#c8372d", "#f6f4ee", "#7dbb3c", "#2e8c8a"],
+  "sedan": ["#2e8c8a", "#1d4e7a", "#c8372d", "#dde6e4", "#4a5560"],
+  "estate": ["#8e1f2f", "#1f6b3f", "#1d4e7a", "#a9b0b7", "#f6f4ee"],
+  "suv": ["#f6f4ee", "#4a5560", "#c8372d", "#2e8c8a"],
+  "offroader": ["#5c7a3a", "#f28a1c", "#1d4e7a", "#f2b705"],
+  "courier": ["#f2b705", "#f6f4ee", "#2e8c8a", "#f28a1c"],
+  "truck": ["#c8372d", "#1d4e7a", "#2f8f46", "#f2b705"],
+  "tipper": ["#f28a1c", "#2e8c8a", "#c8372d", "#f6f4ee"],
+  "excavator": ["#f2b705", "#f28a1c", "#c8372d"],
+  "loader": ["#f2b705", "#f28a1c", "#2f8f46"]
+}

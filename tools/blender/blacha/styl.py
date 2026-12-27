@@ -3,7 +3,7 @@
 CZERWONY, GRANAT, ZOLTY, MORSKI, ZIELEN = 'C8372D', '1D4E7A', 'F2B705', '2E8C8A', '1F6B3F'
 KREM, CHLODNA_BIEL, KONTUR = 'F6F4EE', 'DDE6E4', '16222E'
 SZYBA, SWIATLO_W_OKNIE, ROZOWY, METAL, BRAZ = '2A5E86', 'FFD34A', 'D9276B', 'D5D9DD', '6B3A22'
-KRAWEZNIK = 'F2EFE6'
+KRAWEZNIK, BLOTO_PRZY_KRAWEZNIKU, BLOTO_PRZY_KRAWEZNIKU_2 = 'E3DFD3', '35403F', '3E4038'
 
 # (sciana, dach, fuga) kolejnych wariantow domu; bez fugi sciana jest gladka
 DOMY = [
@@ -22,16 +22,28 @@ SKLEPY = {
 }
 DRZEWA = [('choinka', '2F8F46'), ('kula', '2F8F46'), ('choinka', ZIELEN), ('kula', '7DBB3C'), ('kula', ZIELEN)]
 
-# (nadwozie, drugi kolor, skrzynia)
+# drugi kolor auta (i skrzynia ciezarowki); kolory nadwozia sa w src/core/car/paints.json
 AUTA = {
-    'van': (GRANAT, ZOLTY), 'pickup': (CZERWONY, KREM), 'sport': ('2F8F46', ZOLTY),
-    'hatchback': (ZOLTY, '20242B'), 'sedan': (MORSKI, KREM), 'estate': ('8E1F2F', KREM), 'suv': (KREM, CZERWONY),
-    'offroader': ('5C7A3A', KREM), 'courier': (ZOLTY, CZERWONY), 'truck': (CZERWONY, GRANAT, KREM),
-    'tipper': ('F28A1C', KREM), 'excavator': (ZOLTY, '20242B'), 'loader': (ZOLTY, '20242B'),
+    'van': (ZOLTY,), 'pickup': (KREM,), 'sport': (ZOLTY,),
+    'hatchback': ('20242B',), 'sedan': (KREM,), 'estate': (KREM,), 'suv': (CZERWONY,),
+    'offroader': (KREM,), 'courier': (CZERWONY,), 'truck': (GRANAT, KREM),
+    'tipper': (KREM,), 'excavator': ('20242B',), 'loader': ('20242B',),
 }
 
 LAKIER = dict(r=.24, coat=.7)
 BLACHA_AUTA = dict(r=.25, coat=1, relief=('szum', .55, .5, .22))
+
+# Slady uzywania: zabawka, ktora ktos sie bawil. Liczby 0..1, wysokosci w metrach.
+# odpryski: jak latwo farba schodzi do blachy (najpierw na krawedziach); kurz: ile go przy ziemi i do jakiej wysokosci siega;
+# zacieki: pionowe smugi po deszczu; rdza: obwodka odpryskow.
+KURZ, RDZA, SADZA, GOLA_BLACHA = '8C7A62', '9A4F2A', '39352F', 'A3AAAE'
+ZUZYCIE_AUTA = dict(odpryski=.8, kurz=.95, siega=1.35, zacieki=.3, rdza=.8)
+ZUZYCIE_KOL = dict(odpryski=0, kurz=.8, siega=1.7, zacieki=0, rdza=0)
+ZUZYCIE_SZYB = dict(odpryski=0, kurz=.4, siega=1.9, zacieki=0, rdza=0)
+ZUZYCIE_DOMU = dict(odpryski=.44, kurz=.7, siega=1.6, zacieki=.65, rdza=.8)
+ZUZYCIE_DRZEWA = dict(odpryski=.42, kurz=.45, siega=.9, zacieki=.2, rdza=.8)
+# W tym kolorze renderuje sie lakier nadwozia, a gra podmienia go na farbe z src/core/car/paints.json.
+KOLOR_KLUCZOWY = '00FF00'
 
 # Skala wzorow podloza liczy sie w powtorzeniach na kafelek, zeby kafelki laczyly sie bez szwu.
 DROGA = dict(kolor='33434F', r=.5, coat=.2)

@@ -3,6 +3,7 @@ import { TILE_WIDTH, tileCenterToWorld, worldToScreen } from '../../core/iso';
 import type { CityMap } from '../../core/map/cityMap';
 import { pedestrianCrossings, roadCentreLines, type Segment } from '../../core/map/roadMarkings';
 import { growRect, rectsOverlap, type ScreenRect } from '../../core/screenRect';
+import { wornFlecks, type WearStyle } from '../../core/wear';
 import { fillPolygon, fillSmoothPolygon, type Point } from './drawing';
 import { PALETTE } from './palette';
 
@@ -10,27 +11,32 @@ import { PALETTE } from './palette';
 export const TRAY_HEIGHT = 26;
 const CENTRE_DASH_FRACTION = 0.42;
 const CENTRE_LINE_WIDTH = 4;
+const STRIPE_WEAR = { density: 1.6, size: [2, 11] } as const;
+const CENTRE_LINE_WEAR = { density: 2.4, size: [2, 7] } as const;
 /** Covers all of the ground drawn beyond the map, see `GROUND_MARGIN`, and its overlap. */
 const RIM_WIDTH_IN_TILES = 0.54;
 
-interface Dash {
-  from: Point;
-  to: Point;
+interface RoadPaint {
+  corners: readonly Point[];
+  worn: readonly Point[][];
 }
 
 /** Draws what depends on the shape of the whole map rather than on a single tile. */
 export class GroundOverlay {
   private readonly graphics: Phaser.GameObjects.Graphics;
-  private readonly dashes: readonly Dash[];
-  private readonly stripes: readonly Point[][];
+  private readonly roadPaint: readonly RoadPaint[];
 
   constructor(
     scene: Phaser.Scene,
     private readonly map: CityMap,
   ) {
     this.graphics = scene.make.graphics({}, false);
-    this.dashes = roadCentreLines(map).map(toDash);
-    this.stripes = pedestrianCrossings(map).map((corners) => corners.map(worldToScreen));
+    this.roadPaint = [
+      ...roadCentreLines(map).map((line) => wornPaint(toDash(line), CENTRE_LINE_WEAR)),
+      ...pedestrianCrossings(map).map((stripe) =>
+        wornPaint(stripe.map(worldToScreen), STRIPE_WEAR),
+      ),
+    ];
     scene.events.once('shutdown', () => this.graphics.destroy());
   }
 
@@ -43,17 +49,21 @@ export class GroundOverlay {
   }
 
   private drawRoadPaint(area: ScreenRect): void {
-    this.graphics.lineStyle(CENTRE_LINE_WIDTH, PALETTE.roadPaint, 1);
-    for (const { from, to } of this.dashes) {
-      if (isNear(area, from)) this.graphics.lineBetween(from.x, from.y, to.x, to.y);
-    }
-    for (const stripe of this.stripes) {
-      if (isNear(area, stripe[0]!)) fillSmoothPolygon(this.graphics, PALETTE.roadPaint, stripe);
+    for (const { corners, worn } of this.roadPaint) {
+      if (!isNear(area, corners[0]!)) continue;
+      fillSmoothPolygon(this.graphics, PALETTE.roadPaint, corners);
+      for (const fleck of worn) fillPolygon(this.graphics, PALETTE.road, fleck);
     }
   }
 }
 
-function toDash({ from, to }: Segment): Dash {
+const wornPaint = (corners: readonly Point[], style: WearStyle): RoadPaint => ({
+  corners,
+  worn: wornFlecks(corners, style),
+});
+
+/** Corners of the dash painted along a piece of the centre line. */
+function toDash({ from, to }: Segment): Point[] {
   const start = worldToScreen(from);
   const end = worldToScreen(to);
   const gap = (1 - CENTRE_DASH_FRACTION) / 2;
@@ -61,7 +71,16 @@ function toDash({ from, to }: Segment): Dash {
     x: start.x + (end.x - start.x) * t,
     y: start.y + (end.y - start.y) * t,
   });
-  return { from: lerp(gap), to: lerp(1 - gap) };
+  const length = Math.hypot(end.x - start.x, end.y - start.y);
+  const beside = {
+    x: (-(end.y - start.y) / length) * (CENTRE_LINE_WIDTH / 2),
+    y: ((end.x - start.x) / length) * (CENTRE_LINE_WIDTH / 2),
+  };
+  const corner = (t: number, side: 1 | -1) => {
+    const middle = lerp(t);
+    return { x: middle.x + beside.x * side, y: middle.y + beside.y * side };
+  };
+  return [corner(gap, 1), corner(1 - gap, 1), corner(1 - gap, -1), corner(gap, -1)];
 }
 
 /** Whether something no larger than a tile, at `point`, may reach into `area`. */

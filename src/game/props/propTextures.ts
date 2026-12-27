@@ -3,6 +3,7 @@ import { GRID_DIRECTIONS, gridHeading, type Vec2 } from '../../core/iso';
 import type { PropKind } from '../../core/props/propCatalogue';
 import { drawProp, type PropDrawing } from '../../core/props/propPose';
 import type { PropPlacement } from '../../core/props/streetLayer';
+import { wornFlecks } from '../../core/wear';
 import { packImages } from '../../core/world/packImages';
 
 const PROPS_TEXTURE_KEY = 'street-props';
@@ -12,6 +13,12 @@ const TEXTURE_GAP = 2;
 const TEXTURE_SCALE = 2;
 export const SHADOW_COLOR = 0x16222e;
 export const SHADOW_ALPHA = 0.34;
+const CHIPS = { density: 1.3, size: [0.8, 3] } as const;
+const RUST = 'rgba(122, 66, 38, 0.75)';
+/** Dust thrown up from the street, down to the base of the prop. */
+const DUST_HEIGHT = 16;
+const DUST = 'rgba(140, 122, 98, 0.6)';
+const NO_DUST = 'rgba(140, 122, 98, 0)';
 
 interface PropImage {
   drawing: PropDrawing;
@@ -99,6 +106,9 @@ function paint(context: CanvasRenderingContext2D, { shadows, faces }: PropDrawin
   context.globalAlpha = SHADOW_ALPHA;
   context.fill();
   context.globalAlpha = 1;
+  const dust = context.createLinearGradient(0, -DUST_HEIGHT, 0, 0);
+  dust.addColorStop(0, NO_DUST);
+  dust.addColorStop(1, DUST);
   for (const { points, color } of faces) {
     context.beginPath();
     trace(context, points);
@@ -107,7 +117,25 @@ function paint(context: CanvasRenderingContext2D, { shadows, faces }: PropDrawin
     // Closes the hairline gaps between neighbouring faces.
     context.lineWidth = 0.4;
     context.stroke();
+    wearFace(context, points, dust);
   }
+}
+
+/** Expects the path of the face to be the current one. */
+function wearFace(
+  context: CanvasRenderingContext2D,
+  face: readonly Vec2[],
+  dust: CanvasGradient,
+): void {
+  context.fillStyle = dust;
+  context.fill();
+  context.save();
+  context.clip();
+  context.beginPath();
+  for (const chip of wornFlecks(face, CHIPS)) trace(context, chip);
+  context.fillStyle = RUST;
+  context.fill();
+  context.restore();
 }
 
 function trace(context: CanvasRenderingContext2D, [first, ...rest]: readonly Vec2[]): void {
