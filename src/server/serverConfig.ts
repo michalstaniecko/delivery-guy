@@ -13,8 +13,8 @@ export interface ServerConfig {
   matchSeconds: number | undefined;
   /** Delay added to every message, to try out a bad connection during development. */
   simulatedLatencyMs: number;
-  /** File with the match log and the admins; it has to outlive the container. */
-  databaseFile: string;
+  /** PostgreSQL with the match log and the admins, such as `postgres://user:password@host:5432/name`. */
+  databaseUrl: string | undefined;
   /** Email of the first admin of the panel at `/admin`. */
   defaultAdmin: string | undefined;
   mail: MailConfig | undefined;
@@ -28,7 +28,7 @@ export function readServerConfig(env: NodeJS.ProcessEnv): ServerConfig {
     joinsPerMinute: positiveNumber(env, 'JOINS_PER_MINUTE') ?? 60,
     matchSeconds: positiveNumber(env, 'MATCH_SECONDS'),
     simulatedLatencyMs: positiveNumber(env, 'SIMULATED_LATENCY_MS') ?? 0,
-    databaseFile: env['DATABASE_FILE'] || 'data/delivery-guy.db',
+    databaseUrl: env['DATABASE_URL'] || undefined,
     defaultAdmin: readDefaultAdmin(env),
     mail: readMailConfig(env),
   };

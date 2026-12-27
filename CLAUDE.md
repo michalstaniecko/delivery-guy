@@ -34,7 +34,7 @@ npm run verify     # format + lint + typecheck + unit + build + e2e (to samo co 
 
 - `src/core/` – czysta logika gry bez importów z Phasera (fizyka, projekcja izometryczna, mapa, ruch uliczny, elementy uliczne). Deterministyczna, testowana jednostkowo.
 - `src/game/` – warstwa Phasera: sceny, renderowanie, wejście. Cienka, deleguje do `src/core`.
-- `src/server/` – serwer gry online (Node, Colyseus): pokoje i mecze na zasadach z `src/core/match`. Bez Phasera. Baza SQLite (`database.ts`) trzyma tylko dziennik meczów i administratorów.
+- `src/server/` – serwer gry online (Node, Colyseus): pokoje i mecze na zasadach z `src/core/match`. Bez Phasera. Baza PostgreSQL (`database.ts`) trzyma tylko dziennik meczów i administratorów; mecze nigdy na nią nie czekają, a w testach działa w procesie (PGlite, `testDatabase.ts`).
 - `src/server/admin/` – panel administratora pod `/admin`: strony HTML składane na serwerze, bez skryptów w przeglądarce.
 - `src/net/` – stan pokoju i wiadomości wspólne dla gry i serwera. Zmiana, której starsza gra nie zrozumie, wymaga podniesienia `PROTOCOL_VERSION`.
 - `src/online/` – strona gracza: połączenie z pokojem i `OnlineCity`, czyli przewidywanie własnego auta i wszystkich pozostałych na tę samą chwilę (zasady w `src/core/netplay`).

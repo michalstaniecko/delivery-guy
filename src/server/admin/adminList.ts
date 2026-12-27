@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { Database } from '../database';
 
 const LONGEST_EMAIL = 254;
 
@@ -9,43 +9,46 @@ export function parseEmail(text: string): string | undefined {
 }
 
 export class AdminList {
-  constructor(private readonly database: DatabaseSync) {}
+  constructor(private readonly database: Database) {}
 
-  emails(): string[] {
-    return this.database
-      .prepare('SELECT email FROM admins ORDER BY email')
-      .all()
-      .map(({ email }) => email as string);
+  async emails(): Promise<string[]> {
+    const admins = await this.database.query<{ email: string }>(
+      'SELECT email FROM admins ORDER BY email',
+    );
+    return admins.map(({ email }) => email);
   }
 
-  has(email: string): boolean {
-    return this.database.prepare('SELECT 1 FROM admins WHERE email = ?').get(email) !== undefined;
+  async has(email: string): Promise<boolean> {
+    const found = await this.database.query('SELECT 1 FROM admins WHERE email = $1', [email]);
+    return found.length > 0;
   }
 
-  add(email: string): void {
-    this.database.prepare('INSERT OR IGNORE INTO admins (email) VALUES (?)').run(email);
+  async add(email: string): Promise<void> {
+    await this.database.query('INSERT INTO admins (email) VALUES ($1) ON CONFLICT DO NOTHING', [
+      email,
+    ]);
   }
 
   /** Adds each default admin once, so that a restart does not bring back one who was removed. */
-  addDefault(email: string): void {
-    this.database.exec('BEGIN IMMEDIATE');
-    try {
-      const { changes } = this.database
-        .prepare('INSERT OR IGNORE INTO default_admins (email) VALUES (?)')
-        .run(email);
-      if (changes > 0) this.add(email);
-      this.database.exec('COMMIT');
-    } catch (error) {
-      this.database.exec('ROLLBACK');
-      throw error;
-    }
+  async addDefault(email: string): Promise<void> {
+    await this.database.query(
+      `WITH added AS (
+        INSERT INTO default_admins (email) VALUES ($1) ON CONFLICT DO NOTHING RETURNING email
+      )
+      INSERT INTO admins (email) SELECT email FROM added ON CONFLICT DO NOTHING`,
+      [email],
+    );
   }
 
-  /** Also logs the admin out. The last one stays, as nobody could log in any more. */
-  remove(email: string): boolean {
-    const { changes } = this.database
-      .prepare('DELETE FROM admins WHERE email = ? AND (SELECT count(*) FROM admins) > 1')
-      .run(email);
-    return changes > 0;
+  /**
+   * Also logs the admin out. The last one stays, as nobody could log in any more; the locks keep
+   * two admins from removing each other at the same moment.
+   */
+  async remove(email: string): Promise<void> {
+    await this.database.query(
+      `WITH locked AS (SELECT email FROM admins ORDER BY email FOR UPDATE)
+      DELETE FROM admins WHERE email = $1 AND (SELECT count(*) FROM locked) > 1`,
+      [email],
+    );
   }
 }

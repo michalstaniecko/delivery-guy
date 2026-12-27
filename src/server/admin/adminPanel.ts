@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
-import type { DatabaseSync } from 'node:sqlite';
 import { RateLimiterMemory } from 'rate-limiter-flexible';
 import { addressOf } from '../clientAddress';
+import { untilItWorks, type Database } from '../database';
 import type { MatchLog } from '../matchLog';
 import { AdminList, parseEmail } from './adminList';
 import { CODE_MINUTES, LoginCodes } from './loginCodes';
@@ -11,7 +11,8 @@ import { Sessions, SESSION_SECONDS } from './sessions';
 import { STYLES } from './styles';
 
 export interface AdminPanelSetup {
-  database: DatabaseSync;
+  /** Without it there is no panel. */
+  database: Database | undefined;
   matchLog: MatchLog;
   mapNames: ReadonlyMap<string, string>;
   /** The first admin, who can add the others. */
@@ -47,8 +48,11 @@ const HEADERS = {
 };
 
 /** Answers requests for `/admin` and leaves all the others alone. */
-export function createAdminPanel(setup: AdminPanelSetup) {
+export function createAdminPanel(
+  setup: AdminPanelSetup,
+): (request: Request) => Promise<Response | undefined> {
   const { database, matchLog, mapNames, defaultAdmin, sendCode } = setup;
+  if (!database) return answerWithoutDatabase;
   const admins = new AdminList(database);
   const sessions = new Sessions(database);
   const codes = new LoginCodes();
@@ -56,26 +60,33 @@ export function createAdminPanel(setup: AdminPanelSetup) {
   // The low limit counts each address apart, so that a stranger does not use up the admin's codes.
   const codesForEmailAtAddress = new RateLimiterMemory({ points: 5, duration: LIMIT_SECONDS });
   const codesForEmail = new RateLimiterMemory({ points: 30, duration: LIMIT_SECONDS });
-  if (defaultAdmin) admins.addDefault(defaultAdmin);
+  const addDefaultAdmin = untilItWorks(async () => {
+    if (defaultAdmin) await admins.addDefault(defaultAdmin);
+  });
+  // Tried at once only to tell about a wrong address of the database as early as possible.
+  addDefaultAdmin().catch((error: unknown) => console.error('Could not reach the database', error));
 
-  const adminOf = (request: Request) => sessions.emailOf(readCookie(request, SESSION_COOKIE) ?? '');
+  const adminOf = async (request: Request) => {
+    const token = readCookie(request, SESSION_COOKIE);
+    return token ? sessions.emailOf(token) : undefined;
+  };
 
   const forAdmins =
     (handle: (request: Request, email: string) => Promise<Response>): Handler =>
     async (request) => {
-      const email = adminOf(request);
+      const email = await adminOf(request);
       return email === undefined ? redirect(PATHS.login) : handle(request, email);
     };
 
   const showMatches = forAdmins(async (request) => {
     const before = Number(new URL(request.url).searchParams.get('before'));
     const isFirstPage = !(Number.isSafeInteger(before) && before > 0);
-    const found = matchLog.past(MATCHES_PER_PAGE + 1, isFirstPage ? undefined : before);
+    const found = await matchLog.past(MATCHES_PER_PAGE + 1, isFirstPage ? undefined : before);
     const past = found.slice(0, MATCHES_PER_PAGE);
     return show(
       matchesPage({
-        counts: matchLog.count(),
-        live: matchLog.live(),
+        counts: await matchLog.count(),
+        live: await matchLog.live(),
         past,
         olderThan: found.length > past.length ? past.at(-1)!.id : undefined,
         isFirstPage,
@@ -83,6 +94,10 @@ export function createAdminPanel(setup: AdminPanelSetup) {
       }),
     );
   });
+
+  const sendToAdmin = async (email: string, code: string) => {
+    if (await admins.has(email)) await sendCode(email, code);
+  };
 
   const sendLoginCode: Handler = async (request) => {
     const email = parseEmail((await readForm(request)).get('email') ?? '');
@@ -95,11 +110,9 @@ export function createAdminPanel(setup: AdminPanelSetup) {
     if (!isAllowed) return show(loginPage(TOO_MANY), 429);
     const { loginId, code } = codes.create(email);
     // Not awaited: the time of the answer would tell strangers which addresses are admins.
-    if (admins.has(email)) {
-      sendCode(email, code).catch((error: unknown) =>
-        console.error('Could not send a login code', error),
-      );
-    }
+    sendToAdmin(email, code).catch((error: unknown) =>
+      console.error('Could not send a login code', error),
+    );
     return redirect(PATHS.code, cookie(request, LOGIN_COOKIE, loginId, CODE_MINUTES * 60));
   };
 
@@ -107,43 +120,43 @@ export function createAdminPanel(setup: AdminPanelSetup) {
     const typedCode = (await readForm(request)).get('code') ?? '';
     if (!(await isWithin(triesOfAddress, addressOf(request)))) return show(codePage(TOO_MANY), 429);
     const email = codes.redeem(readCookie(request, LOGIN_COOKIE) ?? '', typedCode);
-    if (!email || !admins.has(email)) {
+    if (!email || !(await admins.has(email))) {
       return show(codePage('Kod jest błędny albo wygasł. Sprawdź go lub wyślij nowy.'), 400);
     }
     return redirect(
       PATHS.matches,
-      cookie(request, SESSION_COOKIE, sessions.open(email), SESSION_SECONDS),
+      cookie(request, SESSION_COOKIE, await sessions.open(email), SESSION_SECONDS),
       cookie(request, LOGIN_COOKIE, '', 0),
     );
   };
 
   const logOut: Handler = async (request) => {
-    sessions.close(readCookie(request, SESSION_COOKIE) ?? '');
+    await sessions.close(readCookie(request, SESSION_COOKIE) ?? '');
     return redirect(PATHS.login, cookie(request, SESSION_COOKIE, '', 0));
   };
 
   const showAdmins = forAdmins(async (_request, ownEmail) =>
-    show(adminsPage(admins.emails(), ownEmail)),
+    show(adminsPage(await admins.emails(), ownEmail)),
   );
 
   const addAdmin = forAdmins(async (request, ownEmail) => {
     const email = parseEmail((await readForm(request)).get('email') ?? '');
     if (!email) {
-      return show(adminsPage(admins.emails(), ownEmail, 'Podaj poprawny adres e-mail.'), 400);
+      return show(adminsPage(await admins.emails(), ownEmail, 'Podaj poprawny adres e-mail.'), 400);
     }
-    admins.add(email);
+    await admins.add(email);
     return redirect(PATHS.admins);
   });
 
   const removeAdmin = forAdmins(async (request) => {
-    admins.remove((await readForm(request)).get('email') ?? '');
+    await admins.remove((await readForm(request)).get('email') ?? '');
     return redirect(PATHS.admins);
   });
 
   const handlers: Record<string, Handler> = {
     [`GET ${PATHS.matches}`]: showMatches,
     [`GET ${PATHS.login}`]: async (request) =>
-      adminOf(request) === undefined ? show(loginPage()) : redirect(PATHS.matches),
+      (await adminOf(request)) === undefined ? show(loginPage()) : redirect(PATHS.matches),
     [`POST ${PATHS.login}`]: sendLoginCode,
     [`GET ${PATHS.code}`]: async () => show(codePage()),
     [`POST ${PATHS.code}`]: logIn,
@@ -154,14 +167,15 @@ export function createAdminPanel(setup: AdminPanelSetup) {
   };
 
   return async (request: Request): Promise<Response | undefined> => {
-    const path = new URL(request.url).pathname.replace(/\/$/, '');
-    if (path !== PATHS.matches && !path.startsWith(`${PATHS.matches}/`)) return undefined;
+    const path = panelPathOf(request);
+    if (path === undefined) return undefined;
     const handler = handlers[`${request.method} ${path}`];
     if (!handler) return new Response('Not found', { status: 404, headers: plainText() });
     if (request.method === 'POST' && !isOwnForm(request)) {
       return new Response('Forbidden', { status: 403, headers: plainText() });
     }
     try {
+      await addDefaultAdmin();
       return await handler(request);
     } catch (error) {
       // Left alone, it would stop the server together with its matches.
@@ -169,6 +183,16 @@ export function createAdminPanel(setup: AdminPanelSetup) {
       return new Response('Server error', { status: 500, headers: plainText() });
     }
   };
+}
+
+async function answerWithoutDatabase(request: Request): Promise<Response | undefined> {
+  if (panelPathOf(request) === undefined) return undefined;
+  return new Response('Set DATABASE_URL to use the panel', { status: 503, headers: plainText() });
+}
+
+function panelPathOf(request: Request): string | undefined {
+  const path = new URL(request.url).pathname.replace(/\/$/, '');
+  return path === PATHS.matches || path.startsWith(`${PATHS.matches}/`) ? path : undefined;
 }
 
 /** Whether a page of this panel sent the form, and not another website on the admin's behalf. */

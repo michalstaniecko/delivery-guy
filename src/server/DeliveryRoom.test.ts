@@ -1,7 +1,4 @@
-import { mkdtempSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
-import { tmpdir } from 'node:os';
-import { join as joinPath } from 'node:path';
 import { Client, type Room } from '@colyseus/sdk';
 import { CloseCode, matchMaker } from '@colyseus/core';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -12,9 +9,9 @@ import { parseRoomCode } from '../core/netplay/roomCode';
 import { MATCH_RULES } from '../core/match/match';
 import { PROTOCOL_VERSION, REFUSALS, ROOM_NAME, type CreateOptions } from '../net/protocol';
 import type { RoomState } from '../net/roomState';
-import { openDatabase } from './database';
 import { createGameServer } from './gameServer';
 import { MatchLog } from './matchLog';
+import { createTestDatabase, emptyTables } from './testDatabase';
 import { readServerConfig } from './serverConfig';
 
 const MATCH_SECONDS = 2;
@@ -22,21 +19,21 @@ const GAS = encodeInput({ ...HANDS_OFF, accelerate: true });
 const PLAYER = { protocolVersion: PROTOCOL_VERSION, name: '', vehicle: 'van' };
 const NEW_ROOM = { ...PLAYER, mapId: 'zielona-dolina', mode: 'coop' };
 
-const databaseFile = joinPath(mkdtempSync(joinPath(tmpdir(), 'delivery-guy-')), 'test.db');
+const database = createTestDatabase();
+const matchLog = new MatchLog(database);
 
 let client: Client;
-let matchLog: MatchLog;
 let server: ReturnType<typeof createGameServer>;
 const joined: Room<unknown, RoomState>[] = [];
 
 beforeAll(async () => {
+  // Its start keeps the processor busy, which would hold up the rooms.
+  await emptyTables(database);
   const config = readServerConfig({
-    DATABASE_FILE: databaseFile,
     JOINS_PER_MINUTE: '1000',
     MATCH_SECONDS: `${MATCH_SECONDS}`,
   });
-  server = createGameServer(config);
-  matchLog = new MatchLog(openDatabase(databaseFile));
+  server = createGameServer(config, { database, sendCode: async () => {} });
   await server.listen(0);
   const { port } = server.transport.server!.address() as AddressInfo;
   client = new Client(`ws://localhost:${port}`);
@@ -179,15 +176,19 @@ describe('a match', { timeout: 20_000 }, () => {
 describe('the match log', { timeout: 20_000 }, () => {
   it('follows a match from its start to its end', async () => {
     const host = await create({ mode: 'race' });
-    expect(matchLog.live()).toEqual([]);
+    expect(await matchLog.live()).toEqual([]);
     host.send('start');
     await reaches(host, 'countdown');
-    expect(matchLog.live()).toMatchObject([{ mapId: 'zielona-dolina', mode: 'race', players: 1 }]);
+    await vi.waitFor(async () =>
+      expect(await matchLog.live()).toMatchObject([
+        { mapId: 'zielona-dolina', mode: 'race', players: 1 },
+      ]),
+    );
     await join(host.roomId);
-    expect(matchLog.live()).toMatchObject([{ players: 2 }]);
+    await vi.waitFor(async () => expect(await matchLog.live()).toMatchObject([{ players: 2 }]));
     await reaches(host, 'finished');
-    expect(matchLog.live()).toEqual([]);
-    expect(matchLog.past(1)).toMatchObject([{ players: 2, outcome: 'finished' }]);
+    await vi.waitFor(async () => expect(await matchLog.live()).toEqual([]));
+    expect(await matchLog.past(1)).toMatchObject([{ players: 2, outcome: 'finished' }]);
   });
 
   it('notes that everyone left before the end', async () => {
@@ -195,8 +196,10 @@ describe('the match log', { timeout: 20_000 }, () => {
     host.send('start');
     await reaches(host, 'countdown');
     await joined.shift()!.leave();
-    await vi.waitFor(() => expect(matchLog.live()).toEqual([]));
-    expect(matchLog.past(1)).toMatchObject([{ outcome: 'abandoned' }]);
+    await vi.waitFor(async () =>
+      expect(await matchLog.past(1)).toMatchObject([{ outcome: 'abandoned' }]),
+    );
+    expect(await matchLog.live()).toEqual([]);
   });
 });
 

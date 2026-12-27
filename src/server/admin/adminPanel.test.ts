@@ -1,20 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DatabaseSync } from 'node:sqlite';
-import { IN_MEMORY, openDatabase } from '../database';
+import type { Database } from '../database';
 import { MatchLog } from '../matchLog';
+import { createTestDatabase, emptyTables } from '../testDatabase';
 import { createAdminPanel } from './adminPanel';
 
 const HOST = 'gra.example.com';
 const OWNER = 'szef@example.com';
 
-let database: DatabaseSync;
+const database = createTestDatabase();
 let matchLog: MatchLog;
 let mailbox: { email: string; code: string }[];
 let answer: ReturnType<typeof createAdminPanel>;
 
-const start = (defaultAdmin = OWNER) => {
+const start = (defaultAdmin = OWNER, usedDatabase: Database = database) => {
   answer = createAdminPanel({
-    database,
+    database: usedDatabase,
     matchLog,
     mapNames: new Map([['zakole', 'Zakole']]),
     defaultAdmin,
@@ -22,8 +22,8 @@ const start = (defaultAdmin = OWNER) => {
   });
 };
 
-beforeEach(() => {
-  database = openDatabase(IN_MEMORY);
+beforeEach(async () => {
+  await emptyTables(database);
   matchLog = new MatchLog(database);
   mailbox = [];
   start();
@@ -45,7 +45,9 @@ class Browser {
   }
 
   async logIn(email: string) {
+    const sent = mailbox.length;
     await this.post('/admin/login', { email });
+    await vi.waitFor(() => expect(mailbox.length).toBeGreaterThan(sent));
     return this.post('/admin/code', { code: mailbox.at(-1)?.code ?? '' });
   }
 
@@ -72,7 +74,7 @@ describe('logging in', () => {
     const browser = new Browser();
     expect((await browser.get('/admin')).headers.get('location')).toBe('/admin/login');
     await browser.post('/admin/login', { email: ' Szef@Example.com ' });
-    expect(mailbox).toMatchObject([{ email: OWNER }]);
+    await vi.waitFor(() => expect(mailbox).toMatchObject([{ email: OWNER }]));
     const response = await browser.post('/admin/code', { code: mailbox[0]!.code });
     expect(response.headers.getSetCookie()[0]).toMatch(/HttpOnly; SameSite=Strict; Secure$/);
     expect((await browser.get('/admin')).status).toBe(200);
@@ -86,7 +88,7 @@ describe('logging in', () => {
       right.status,
       right.headers.get('location'),
     ]);
-    expect(mailbox).toHaveLength(1);
+    await vi.waitFor(() => expect(mailbox).toHaveLength(1));
   });
 
   it('refuses a wrong code', async () => {
@@ -100,10 +102,10 @@ describe('logging in', () => {
     const askFrom = (address: string) =>
       new Browser().post('/admin/login', { email: OWNER }, { 'x-forwarded-for': address });
     for (let i = 0; i < 8; i++) await askFrom('1.1.1.1');
-    expect(mailbox).toHaveLength(5);
+    await vi.waitFor(() => expect(mailbox).toHaveLength(5));
     expect((await askFrom('2.2.2.2')).status).toBe(303);
     for (let i = 0; i < 40; i++) await askFrom(`3.3.3.${i}`);
-    expect(mailbox).toHaveLength(30);
+    await vi.waitFor(() => expect(mailbox).toHaveLength(30));
   });
 
   it('does not let one address guess without end', async () => {
@@ -117,7 +119,7 @@ describe('logging in', () => {
     const browser = await loggedIn();
     await browser.post('/admin/logout');
     expect((await browser.get('/admin')).status).toBe(303);
-    expect(database.prepare('SELECT * FROM sessions').all()).toEqual([]);
+    expect(await database.query('SELECT * FROM sessions')).toEqual([]);
   });
 });
 
@@ -152,13 +154,15 @@ describe('admins', () => {
     expect((await (await loggedIn('nowy@example.com')).get('/admin')).status).toBe(200);
   });
 
-  it('get the default one at the next start when the first one failed halfway', async () => {
-    database = openDatabase(IN_MEMORY);
-    database.exec('CREATE TRIGGER full BEFORE INSERT ON admins BEGIN SELECT RAISE(ABORT, 1); END');
-    expect(() => start()).toThrow();
-    database.exec('DROP TRIGGER full');
-    start();
-    expect((await (await loggedIn()).get('/admin')).status).toBe(200);
+  it('always include one when two remove each other at the same moment', async () => {
+    const owner = await loggedIn();
+    await owner.post('/admin/admins', { email: 'ola@example.com' });
+    const ola = await loggedIn('ola@example.com');
+    await Promise.all([
+      owner.post('/admin/admins/remove', { email: 'ola@example.com' }),
+      ola.post('/admin/admins/remove', { email: OWNER }),
+    ]);
+    expect(await database.query('SELECT * FROM admins')).toHaveLength(1);
   });
 
   it('are shown and changed only by admins', async () => {
@@ -180,7 +184,9 @@ describe('admins', () => {
 
 describe('matches', () => {
   it('are listed with their map, mode and players', async () => {
-    matchLog.start({ mapId: 'zakole', mode: 'race', players: 3, seconds: 60 });
+    await matchLog
+      .start({ mapId: 'zakole', mode: 'race', players: 3, seconds: 60 })
+      .countPlayers(3);
     const page = await (await (await loggedIn()).get('/admin')).text();
     expect(page).toContain('Zakole');
     expect(page).toContain('Wyścig kurierów');
@@ -189,7 +195,9 @@ describe('matches', () => {
 
   it('are split into pages', async () => {
     for (let i = 0; i < 51; i++) {
-      matchLog.start({ mapId: 'zakole', mode: 'coop', players: 1, seconds: 60 }).end('finished');
+      await matchLog
+        .start({ mapId: 'zakole', mode: 'coop', players: 1, seconds: 60 })
+        .end('finished');
     }
     const admin = await loggedIn();
     const rowsOf = (page: string) => page.match(/<td>Zakole<\/td>/g)?.length;
@@ -215,10 +223,29 @@ describe('the panel', () => {
     expect(await (await owner.get('/admin/admins')).text()).not.toContain(email);
   });
 
-  it('survives a broken database', async () => {
-    const owner = await loggedIn();
+  it('comes back by itself after the database was down', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    database.close();
-    expect((await owner.get('/admin')).status).toBe(500);
+    let isUp = false;
+    start(OWNER, {
+      query: async (sql, values) => {
+        if (!isUp) throw new Error('down');
+        return database.query(sql, values);
+      },
+    });
+    expect((await new Browser().get('/admin')).status).toBe(500);
+    isUp = true;
+    expect((await (await loggedIn()).get('/admin')).status).toBe(200);
+  });
+
+  it('says what is missing when the server has no database', async () => {
+    answer = createAdminPanel({
+      database: undefined,
+      matchLog,
+      mapNames: new Map(),
+      defaultAdmin: OWNER,
+      sendCode: async () => {},
+    });
+    expect((await new Browser().get('/admin')).status).toBe(503);
+    expect(await answer(new Request(`https://${HOST}/`))).toBeUndefined();
   });
 });

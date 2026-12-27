@@ -3,6 +3,7 @@ import { Client } from '@colyseus/sdk';
 import { expect, test } from '@playwright/test';
 import { PROTOCOL_VERSION, ROOM_NAME } from '../src/net/protocol';
 import { createGameServer } from '../src/server/gameServer';
+import { createTestDatabase } from '../src/server/testDatabase';
 import { readServerConfig } from '../src/server/serverConfig';
 
 const OWNER = 'szef@example.com';
@@ -10,8 +11,11 @@ const OWNER = 'szef@example.com';
 /** Its own server, so that the test can read the emails with codes. */
 async function startServer() {
   const mailbox = new Map<string, string>();
-  const config = readServerConfig({ ADMIN_EMAIL: OWNER, DATABASE_FILE: ':memory:' });
-  const server = createGameServer(config, async (email, code) => void mailbox.set(email, code));
+  const config = readServerConfig({ ADMIN_EMAIL: OWNER });
+  const server = createGameServer(config, {
+    database: createTestDatabase(),
+    sendCode: async (email, code) => void mailbox.set(email, code),
+  });
   await server.listen(0);
   const { port } = server.transport.server!.address() as AddressInfo;
   return { server, mailbox, address: `localhost:${port}` };
@@ -22,6 +26,7 @@ test('an admin logs in with a code, watches a match and shares the panel', async
   const logIn = async (email: string) => {
     await page.getByLabel('E-mail').fill(email);
     await page.getByRole('button', { name: 'Wyślij kod' }).click();
+    await expect.poll(() => mailbox.has(email)).toBe(true);
     await page.getByLabel('Kod', { exact: true }).fill(mailbox.get(email)!);
     await page.getByRole('button', { name: 'Zaloguj się' }).click();
     await expect(page.getByRole('heading', { name: 'Mecze online' })).toBeVisible();

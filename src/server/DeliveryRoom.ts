@@ -86,7 +86,7 @@ export class DeliveryRoom extends Room<{ state: RoomState }> {
     this.state.players.set(id, player);
     if (!this.state.hostId) this.state.hostId = id;
     if (this.match && this.match.phase !== 'finished') {
-      this.matchRecord?.countPlayers(this.state.players.size);
+      void this.matchRecord?.countPlayers(this.state.players.size);
       this.match = withPlayer(this.match, this.toNewPlayer(id));
       this.publish();
     }
@@ -111,8 +111,8 @@ export class DeliveryRoom extends Room<{ state: RoomState }> {
     if (this.state.hostId === id) this.state.hostId = [...this.state.players.keys()][0] ?? '';
   }
 
-  override onDispose(): void {
-    if (this.isPlaying) this.matchRecord?.end('abandoned');
+  override async onDispose(): Promise<void> {
+    if (this.isPlaying) await this.matchRecord?.end('abandoned');
   }
 
   /** Lets a match in progress finish when a new version replaces this server. */
@@ -193,7 +193,7 @@ export class DeliveryRoom extends Room<{ state: RoomState }> {
       Math.random,
     );
     const hasFinished = match.phase === 'driving' && this.match.phase === 'finished';
-    if (hasFinished) this.matchRecord?.end('finished');
+    if (hasFinished) void this.matchRecord?.end('finished');
     if (hasFinished && this.isClosing) this.closeSoon();
   }
 

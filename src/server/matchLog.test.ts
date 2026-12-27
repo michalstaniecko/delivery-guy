@@ -1,67 +1,81 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { IN_MEMORY, openDatabase } from './database';
-import { MatchLog } from './matchLog';
+import { MatchLog, type NewMatch } from './matchLog';
+import { createTestDatabase, emptyTables } from './testDatabase';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
-const MATCH = { mapId: 'zakole', mode: 'coop', players: 2, seconds: 180 } as const;
+const MATCH: NewMatch = { mapId: 'zakole', mode: 'coop', players: 2, seconds: 180 };
 
+const database = createTestDatabase();
 let now: number;
 let log: MatchLog;
 
-beforeEach(() => {
+/** A match whose start is certainly in the database. */
+const startMatch = async () => {
+  const record = log.start(MATCH);
+  await record.countPlayers(0);
+  return record;
+};
+
+beforeEach(async () => {
+  await emptyTables(database);
   now = 1_800_000_000_000;
-  log = new MatchLog(openDatabase(IN_MEMORY), () => now);
+  log = new MatchLog(database, () => now);
 });
 
 describe('the match log', () => {
-  it('moves a match from the live ones to the past ones when it ends', () => {
-    const record = log.start(MATCH);
-    expect(log.live()).toMatchObject([{ mapId: 'zakole', mode: 'coop', players: 2 }]);
-    expect(log.past(10)).toEqual([]);
+  it('moves a match from the live ones to the past ones when it ends', async () => {
+    const record = await startMatch();
+    expect(await log.live()).toMatchObject([{ mapId: 'zakole', mode: 'coop', players: 2 }]);
+    expect(await log.past(10)).toEqual([]);
     now += 3 * MINUTE;
-    record.end('finished');
-    expect(log.live()).toEqual([]);
-    expect(log.past(10)).toMatchObject([{ outcome: 'finished', endedAt: now }]);
+    await record.end('finished');
+    expect(await log.live()).toEqual([]);
+    expect(await log.past(10)).toMatchObject([{ outcome: 'finished', endedAt: new Date(now) }]);
   });
 
-  it('remembers the most players that were in the match at one time', () => {
+  it('keeps the order of what happens before the database answers', async () => {
+    await log.start(MATCH).end('abandoned');
+    expect(await log.past(10)).toMatchObject([{ outcome: 'abandoned' }]);
+  });
+
+  it('remembers the most players that were in the match at one time', async () => {
     const record = log.start(MATCH);
-    record.countPlayers(3);
-    record.countPlayers(2);
-    expect(log.live()[0]!.players).toBe(3);
+    void record.countPlayers(3);
+    await record.countPlayers(2);
+    expect(await log.live()).toMatchObject([{ players: 3 }]);
   });
 
-  it('does not show a match as live forever after the server was killed', () => {
-    log.start(MATCH);
+  it('does not show a match as live forever after the server was killed', async () => {
+    await startMatch();
     now += 5 * MINUTE;
-    expect(log.live()).toEqual([]);
-    expect(log.past(10)).toMatchObject([{ outcome: null, endedAt: null }]);
+    expect(await log.live()).toEqual([]);
+    expect(await log.past(10)).toMatchObject([{ outcome: null, endedAt: null }]);
   });
 
-  it('gives past matches in parts, the latest first', () => {
-    for (let i = 0; i < 3; i++) log.start(MATCH).end('abandoned');
-    const [latest, middle] = log.past(2);
+  it('gives past matches in parts, the latest first', async () => {
+    for (let i = 0; i < 3; i++) await log.start(MATCH).end('abandoned');
+    const [latest, middle] = await log.past(2);
     expect(latest!.id).toBeGreaterThan(middle!.id);
-    expect(log.past(2, middle!.id)).toHaveLength(1);
+    expect(await log.past(2, middle!.id)).toHaveLength(1);
+    expect(await log.past(5, Number.MAX_SAFE_INTEGER)).toHaveLength(3);
   });
 
-  it('counts matches of the last day, of the week and all of them', () => {
-    log.start(MATCH);
+  it('counts matches of the last day, of the week and all of them', async () => {
+    await startMatch();
     now += 3 * DAY;
-    log.start(MATCH);
-    expect(log.count()).toEqual({ lastDay: 1, lastWeek: 2, total: 2 });
+    await startMatch();
+    expect(await log.count()).toEqual({ lastDay: 1, lastWeek: 2, total: 2 });
     now += 5 * DAY;
-    expect(log.count()).toEqual({ lastDay: 0, lastWeek: 1, total: 2 });
+    expect(await log.count()).toEqual({ lastDay: 0, lastWeek: 1, total: 2 });
   });
 
-  it('lets the match go on when it cannot be written down', () => {
+  it('lets the match go on when it cannot be written down', async () => {
     const complaint = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const database = openDatabase(IN_MEMORY);
-    const brokenLog = new MatchLog(database);
-    database.close();
-    expect(() => brokenLog.start(MATCH).end('finished')).not.toThrow();
+    const query = () => Promise.reject(new Error('down'));
+    await new MatchLog({ query }).start(MATCH).end('finished');
     expect(complaint).toHaveBeenCalled();
     complaint.mockRestore();
+    await new MatchLog(undefined).start(MATCH).end('finished');
   });
 });
