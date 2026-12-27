@@ -82,7 +82,7 @@ function touchControls(): HTMLElement {
     ...pair([key('Gaz')], 'gaz'),
     ...pair([key('Hamulec')], 'hamulec, a po zatrzymaniu wsteczny'),
     ...pair([key('Ręczny')], 'hamulec ręczny'),
-    ...pair([key('Menu')], 'pauza i menu'),
+    ...pair([key('☰')], 'pauza i menu'),
     ...pair(['Gałka'], 'do wyboru w opcjach zamiast strzałek: auto skręca tam, gdzie ją wychylisz'),
   );
 }
@@ -95,11 +95,13 @@ function legend(): HTMLElement {
     ...pair([swatch('depot')], 'magazyn, w którym dobierasz paczki'),
     ...pair([swatch('served')], 'adres już obsłużony'),
     ...pair(
-      [el('span', { class: 'badge' }, 'Szkoła ', el('b', {}, '85 m'))],
-      'nazwa adresu i odległość w linii prostej',
+      [el('span', { class: 'badge' }, ...(isTouchInUse() ? [] : ['Szkoła ']), el('b', {}, '85 m'))],
+      isTouchInUse()
+        ? 'odległość do adresu w linii prostej'
+        : 'nazwa adresu i odległość w linii prostej',
     ),
     ...pair(
-      [el('span', { class: 'badge badge--nearest' }, 'Szkoła')],
+      [el('span', { class: 'badge badge--nearest' }, isTouchInUse() ? '40 m' : 'Szkoła')],
       'najbliższy adres, a przy pustym aucie magazyn',
     ),
     ...(isTouchInUse()

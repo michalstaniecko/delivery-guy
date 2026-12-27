@@ -53,6 +53,11 @@ describe('layoutHud', () => {
     expect(badges.height).toBeGreaterThan(150);
   });
 
+  it('leaves the badges more room below the smaller corners of a phone', () => {
+    const phone = { width: 390, height: 664 };
+    expect(layoutHud(phone, pads).badges.y).toBeLessThan(layoutHud(phone, undefined).badges.y);
+  });
+
   it('never turns the area for badges inside out', () => {
     const { badges } = layoutHud({ width: 60, height: 60 }, pads);
     expect(Math.min(badges.width, badges.height)).toBeGreaterThan(0);

@@ -13,3 +13,9 @@ export const HUD_TEXT_STYLE = {
 export function recolourText(text: Phaser.GameObjects.Text, colour: string): void {
   if (text.style.color !== colour) text.setColor(colour);
 }
+
+/** Like recolouring, `setFontSize` redraws the text even when nothing changes. */
+export function resizeText(text: Phaser.GameObjects.Text, pixels: number): void {
+  const size = `${pixels}px`;
+  if (text.style.fontSize !== size) text.setFontSize(size);
+}
