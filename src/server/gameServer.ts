@@ -3,7 +3,7 @@ import { WebSocketTransport } from '@colyseus/ws-transport';
 import { ROOM_NAME } from '../net/protocol';
 import { createAdminPanel } from './admin/adminPanel';
 import { createCodeSender } from './admin/mailer';
-import { openDatabase } from './database';
+import { openDatabaseOrTemporary } from './database';
 import { DeliveryRoom } from './DeliveryRoom';
 import { createJoinLimit } from './joinLimit';
 import { readOnlineMaps } from './levels';
@@ -13,7 +13,7 @@ import type { ServerConfig } from './serverConfig';
 export function createGameServer(config: ServerConfig, sendCode = createCodeSender(config.mail)) {
   const { maxRooms, matchSeconds, joinsPerMinute, worldFolder } = config;
   const maps = readOnlineMaps(worldFolder);
-  const database = openDatabase(config.databaseFile);
+  const database = openDatabaseOrTemporary(config.databaseFile);
   const matchLog = new MatchLog(database);
   const setup = { maps, maxRooms, matchSeconds, matchLog };
   const answerAdmin = createAdminPanel({

@@ -30,6 +30,16 @@ const TABLES = `
 
 export const IN_MEMORY = ':memory:';
 
+/** The game does not need the database, so a broken one must not keep players out. */
+export function openDatabaseOrTemporary(file: string): DatabaseSync {
+  try {
+    return openDatabase(file);
+  } catch (error) {
+    console.error(`Could not open ${file}; matches and admins will be lost on restart`, error);
+    return openDatabase(IN_MEMORY);
+  }
+}
+
 export function openDatabase(file: string): DatabaseSync {
   if (file !== IN_MEMORY) mkdirSync(dirname(file), { recursive: true });
   const database = new DatabaseSync(file);

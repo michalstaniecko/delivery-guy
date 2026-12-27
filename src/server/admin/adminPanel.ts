@@ -42,7 +42,7 @@ const HEADERS = {
     "frame-ancestors 'none'",
   ].join('; '),
   // Colyseus lets every website read its answers; these are for the panel alone.
-  'access-control-allow-origin': 'null',
+  'access-control-allow-origin': 'none',
   'access-control-allow-credentials': 'false',
 };
 
@@ -53,7 +53,9 @@ export function createAdminPanel(setup: AdminPanelSetup) {
   const sessions = new Sessions(database);
   const codes = new LoginCodes();
   const triesOfAddress = new RateLimiterMemory({ points: 30, duration: LIMIT_SECONDS });
-  const codesForEmail = new RateLimiterMemory({ points: 5, duration: LIMIT_SECONDS });
+  // The low limit counts each address apart, so that a stranger does not use up the admin's codes.
+  const codesForEmailAtAddress = new RateLimiterMemory({ points: 5, duration: LIMIT_SECONDS });
+  const codesForEmail = new RateLimiterMemory({ points: 30, duration: LIMIT_SECONDS });
   if (defaultAdmin) admins.addDefault(defaultAdmin);
 
   const adminOf = (request: Request) => sessions.emailOf(readCookie(request, SESSION_COOKIE) ?? '');
@@ -85,9 +87,12 @@ export function createAdminPanel(setup: AdminPanelSetup) {
   const sendLoginCode: Handler = async (request) => {
     const email = parseEmail((await readForm(request)).get('email') ?? '');
     if (!email) return show(loginPage('Podaj poprawny adres e-mail.'), 400);
-    if (!(await isWithin(triesOfAddress, addressOf(request))))
-      return show(loginPage(TOO_MANY), 429);
-    if (!(await isWithin(codesForEmail, email))) return show(loginPage(TOO_MANY), 429);
+    const address = addressOf(request);
+    const isAllowed =
+      (await isWithin(triesOfAddress, address)) &&
+      (await isWithin(codesForEmailAtAddress, `${address} ${email}`)) &&
+      (await isWithin(codesForEmail, email));
+    if (!isAllowed) return show(loginPage(TOO_MANY), 429);
     const { loginId, code } = codes.create(email);
     // Not awaited: the time of the answer would tell strangers which addresses are admins.
     if (admins.has(email)) {

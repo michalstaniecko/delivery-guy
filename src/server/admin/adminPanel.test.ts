@@ -97,14 +97,13 @@ describe('logging in', () => {
   });
 
   it('does not let anyone flood a mailbox', async () => {
-    for (let i = 0; i < 8; i++) {
-      await new Browser().post(
-        '/admin/login',
-        { email: OWNER },
-        { 'x-forwarded-for': `1.1.1.${i}` },
-      );
-    }
+    const askFrom = (address: string) =>
+      new Browser().post('/admin/login', { email: OWNER }, { 'x-forwarded-for': address });
+    for (let i = 0; i < 8; i++) await askFrom('1.1.1.1');
     expect(mailbox).toHaveLength(5);
+    expect((await askFrom('2.2.2.2')).status).toBe(303);
+    for (let i = 0; i < 40; i++) await askFrom(`3.3.3.${i}`);
+    expect(mailbox).toHaveLength(30);
   });
 
   it('does not let one address guess without end', async () => {
@@ -151,6 +150,15 @@ describe('admins', () => {
     expect((await owner.get('/admin')).status).toBe(303);
     start('nowy@example.com');
     expect((await (await loggedIn('nowy@example.com')).get('/admin')).status).toBe(200);
+  });
+
+  it('get the default one at the next start when the first one failed halfway', async () => {
+    database = openDatabase(IN_MEMORY);
+    database.exec('CREATE TRIGGER full BEFORE INSERT ON admins BEGIN SELECT RAISE(ABORT, 1); END');
+    expect(() => start()).toThrow();
+    database.exec('DROP TRIGGER full');
+    start();
+    expect((await (await loggedIn()).get('/admin')).status).toBe(200);
   });
 
   it('are shown and changed only by admins', async () => {

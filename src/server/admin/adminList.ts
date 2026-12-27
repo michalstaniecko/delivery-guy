@@ -28,10 +28,17 @@ export class AdminList {
 
   /** Adds each default admin once, so that a restart does not bring back one who was removed. */
   addDefault(email: string): void {
-    const { changes } = this.database
-      .prepare('INSERT OR IGNORE INTO default_admins (email) VALUES (?)')
-      .run(email);
-    if (changes > 0) this.add(email);
+    this.database.exec('BEGIN IMMEDIATE');
+    try {
+      const { changes } = this.database
+        .prepare('INSERT OR IGNORE INTO default_admins (email) VALUES (?)')
+        .run(email);
+      if (changes > 0) this.add(email);
+      this.database.exec('COMMIT');
+    } catch (error) {
+      this.database.exec('ROLLBACK');
+      throw error;
+    }
   }
 
   /** Also logs the admin out. The last one stays, as nobody could log in any more. */
