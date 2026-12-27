@@ -9,6 +9,7 @@ import { createCar } from '../../core/car/carPhysics';
 import { combineInputs, HANDS_OFF } from '../../core/car/input';
 import type { CarInput, CarState } from '../../core/car/types';
 import { parseVehicleId, VEHICLE_IDS, VEHICLES, type VehicleId } from '../../core/car/vehicles';
+import { BriefHint } from '../../core/hud/briefHint';
 import { belowOrders, layoutHud } from '../../core/hud/hudLayout';
 import { tileCenterToWorld, worldToScreen, type Vec2 } from '../../core/iso';
 import type { Level } from '../../core/map/level';
@@ -66,6 +67,7 @@ import {
 import { PropsView } from '../props/PropsView';
 import { GameSounds, preloadSounds } from '../sound/GameSounds';
 import { TrafficView } from '../traffic/TrafficView';
+import { trackLoading } from '../trackLoading';
 import { preloadTraffic } from '../traffic/trafficSheets';
 import { CityMapView } from '../world/CityMapView';
 import {
@@ -107,6 +109,7 @@ export class OnlineScene extends Phaser.Scene {
   private isMenuOpen = true;
   private matchHud!: MatchHud;
   private notices = new Notices();
+  private briefObjective = new BriefHint();
   private sounds!: GameSounds;
   private touchControls!: TouchControls;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
@@ -129,9 +132,11 @@ export class OnlineScene extends Phaser.Scene {
   }
 
   preload(): void {
+    trackLoading(this);
+    // First, as only the catalogue in it tells how many images are still to come.
+    preloadWorld(this, this.mapName);
     preloadTraffic(this);
     preloadSounds(this);
-    preloadWorld(this, this.mapName);
   }
 
   create(): void {
@@ -386,6 +391,7 @@ export class OnlineScene extends Phaser.Scene {
     if (isMenuOpen) keyboard.disableGlobalCapture();
     else keyboard.enableGlobalCapture();
     this.touchControls.setVisible(!isMenuOpen);
+    this.speedHud.setSpeedVisible(!this.touchControls.pads);
     this.scene.setVisible(!isMenuOpen, HudScene.KEY);
   }
 
@@ -495,7 +501,8 @@ export class OnlineScene extends Phaser.Scene {
   ): void {
     const { state, sessionId } = room;
     const { places } = this.level.delivery!;
-    const layout = belowOrders(layoutHud(this.scale, this.touchControls.pads), this.scale);
+    const { pads } = this.touchControls;
+    const layout = belowOrders(layoutHud(this.scale, pads), this.scale);
     const targets = targetsOf(state, me, places);
     for (const marker of this.markers) {
       const isTarget = targets.includes(marker.place);
@@ -509,6 +516,7 @@ export class OnlineScene extends Phaser.Scene {
       this.matchHud.hide();
       return;
     }
+    const objective = objectiveOf(state, me, places, myCar.position);
     this.matchHud.show(
       {
         countdown: state.phase === 'countdown' ? state.secondsUntilStart : undefined,
@@ -517,7 +525,7 @@ export class OnlineScene extends Phaser.Scene {
         scores: scoresIn(state, sessionId),
         parcelsOnBoard: me.parcelsOnBoard,
         parcelCapacity: VEHICLES[parseVehicleId(me.vehicle)].parcelCapacity,
-        objective: objectiveOf(state, me, places, myCar.position),
+        objective: pads ? (this.briefObjective.show(objective, dt) ?? '') : objective,
         notice: this.notices.current(state, me, now),
       },
       layout,

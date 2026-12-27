@@ -52,7 +52,7 @@ export class TargetGuide {
     private readonly worldCamera: Phaser.Cameras.Scene2D.Camera,
     map: CityMap,
     private readonly places: Places,
-    { hasNames }: { hasNames: boolean },
+    private readonly options: { hasNames: boolean },
   ) {
     const { depot, deliveries } = places;
     this.badges = new Map([
@@ -62,7 +62,7 @@ export class TargetGuide {
       // Last, so that no other badge covers its arrow.
       [depot.id, new TargetBadge(hudScene, depot.name, DELIVERY_COLOURS.depot)],
     ]);
-    this.minimap = new Minimap(hudScene, map, places, hasNames);
+    this.minimap = new Minimap(hudScene, map, places, options.hasNames);
     this.edgeMarks = new EdgeMarks(hudScene, depot.id);
   }
 
@@ -84,9 +84,12 @@ export class TargetGuide {
       guidedTargets,
     );
     const edgeMarks = minimap ? [] : this.markEdge(targets, car, { width, height }, dt);
-    for (const { id, distance } of targets) {
+    // Beside a minimap there is room for names even where the player does not need them.
+    const hasNames = this.options.hasNames || minimap !== undefined || !showDistances;
+    for (const { id, distance, isPermanent } of targets) {
       const badge = this.badges.get(id)!;
       badge.setScale(badgeScale);
+      badge.setNameVisible(hasNames || isPermanent);
       badge.setMetres(showDistances ? shownMetres(distance) : undefined);
     }
     const badges = layoutBadges(

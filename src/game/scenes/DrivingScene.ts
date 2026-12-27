@@ -57,6 +57,7 @@ import { PropsView } from '../props/PropsView';
 import { exposeTestHook } from '../testHook';
 import { GameSounds, preloadSounds } from '../sound/GameSounds';
 import { TrafficView } from '../traffic/TrafficView';
+import { trackLoading } from '../trackLoading';
 import { preloadTraffic } from '../traffic/trafficSheets';
 import { CityMapView } from '../world/CityMapView';
 import { GROUND_DEPTH } from '../world/depth';
@@ -114,10 +115,12 @@ export class DrivingScene extends Phaser.Scene {
   }
 
   preload(): void {
+    trackLoading(this);
+    // First, as only the catalogue in it tells how many images are still to come.
+    preloadWorld(this, this.mapName);
     preloadVehicle(this, this.vehicle.id);
     preloadTraffic(this);
     preloadSounds(this);
-    preloadWorld(this, this.mapName);
   }
 
   create(): void {
@@ -263,10 +266,12 @@ export class DrivingScene extends Phaser.Scene {
     this.settings = settings;
     this.touchControls.setSteering(settings.touchSteering);
     this.sounds.setLevel(settings.sound);
-    this.showKeyboardHint();
+    this.adaptHudToTouch();
   }
 
-  private showKeyboardHint(): void {
+  /** Thumbs leave less of the window to the game, so only what the player needs stays there. */
+  private adaptHudToTouch(): void {
+    this.hud.setSpeedVisible(!this.touchControls.pads);
     this.hud.setControlsVisible(this.settings.showControls && !this.touchControls.pads);
   }
 
@@ -279,7 +284,7 @@ export class DrivingScene extends Phaser.Scene {
     else keyboard.disableGlobalCapture();
     this.scene.setVisible(owner === 'car', HudScene.KEY);
     this.touchControls.setVisible(owner === 'car');
-    this.showKeyboardHint();
+    this.adaptHudToTouch();
   }
 
   private applyZoom(): void {

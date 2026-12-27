@@ -27,9 +27,11 @@ export interface HudLayout {
 const MARGIN = 16;
 /** The speed, the menu button, the clock and the parcels. */
 const TOP_CORNERS_HEIGHT = 145;
+/** With touch buttons, where the menu button is small and the speed and the points are left out. */
+const TOUCH_CORNERS_HEIGHT = 72;
 const BADGE_SIDE = 48;
-/** Small, to keep clear of the car in the middle; below the menu button there is room for an arrow. */
-const TOUCH_BADGE = { side: 34, top: TOP_CORNERS_HEIGHT + 25, scale: 0.78 } as const;
+/** Small, to keep clear of the car in the middle; below the corners there is room for an arrow. */
+const TOUCH_BADGE = { side: 34, top: TOUCH_CORNERS_HEIGHT + 25, scale: 0.78 } as const;
 /** Diameter of the circle, as a share of the shorter side of the window. */
 const MINIMAP = { share: 0.29, min: 140, max: 250 } as const;
 const OBJECTIVE_HEIGHT = 84;
@@ -47,14 +49,14 @@ export function layoutHud(window: Size, pads: TouchPads | undefined): HudLayout 
 }
 
 /** Tickets of an online match stand in a row between the corners, or below them on a phone. */
-const ORDERS = { height: 64, narrowWindow: 720 } as const;
+const ORDERS = { bottomOnPhone: 234, narrowWindow: 720 } as const;
 
 /** Makes room for the tickets with the orders where they would cover the badges. */
 export function belowOrders(layout: HudLayout, { width, height: windowHeight }: Size): HudLayout {
   const isUpright = windowHeight >= width;
   if (width > ORDERS.narrowWindow || !isUpright) return layout;
   const { x, y, width: badgesWidth, height } = layout.badges;
-  const badges = area(x, y + ORDERS.height, x + badgesWidth, y + height);
+  const badges = area(x, Math.max(y, ORDERS.bottomOnPhone), x + badgesWidth, y + height);
   return { ...layout, badges };
 }
 
@@ -107,7 +109,7 @@ function layoutAbovePads({ width, height }: Size, { left, right }: TouchPads): H
   const bottom = height - Math.max(left.height, right.height);
   return {
     objective: { x: width / 2, bottom, maxWidth: width - 2 * MARGIN },
-    warningTop: TOP_CORNERS_HEIGHT,
+    warningTop: TOUCH_CORNERS_HEIGHT,
     badges: area(
       TOUCH_BADGE.side,
       TOUCH_BADGE.top,

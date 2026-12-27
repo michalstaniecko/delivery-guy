@@ -27,6 +27,7 @@ export class TargetBadge {
   private readonly name: Phaser.GameObjects.Text;
   private readonly distance: Phaser.GameObjects.Text;
   private metres: number | undefined;
+  private hasName = true;
   private isNearest = false;
   private width = 0;
   private scale = 1;
@@ -73,6 +74,13 @@ export class TargetBadge {
     this.redraw();
   }
 
+  setNameVisible(isVisible: boolean): void {
+    if (isVisible === this.hasName) return;
+    this.hasName = isVisible;
+    this.name.setVisible(isVisible);
+    this.redraw();
+  }
+
   show(badge: Badge | undefined, dt: number): void {
     const wasVisible = this.container.visible;
     this.container.setVisible(badge !== undefined);
@@ -102,11 +110,12 @@ export class TargetBadge {
 
   private redraw(): void {
     const hasDistance = this.metres !== undefined;
-    const textWidth = this.name.width + (hasDistance ? TEXT_GAP + this.distance.width : 0);
+    const distanceLeft = this.hasName ? this.name.width + TEXT_GAP : 0;
+    const textWidth = hasDistance ? distanceLeft + this.distance.width : this.name.width;
     this.width = textWidth + 2 * PADDING;
     const left = -this.width / 2;
     this.name.setX(left + PADDING);
-    this.distance.setX(left + PADDING + this.name.width + TEXT_GAP);
+    this.distance.setX(left + PADDING + distanceLeft);
     recolourText(this.name, this.isNearest ? TEXT_COLOURS.onLight : TEXT_COLOURS.name);
     recolourText(this.distance, this.isNearest ? TEXT_COLOURS.onLight : TEXT_COLOURS.distance);
     this.frame

@@ -1,7 +1,7 @@
 .touch {
   --button: min(76px, 21vw);
   --edge: min(16px, 3vw);
-  --touch-face: rgb(22 34 46 / 0.6);
+  --touch-face: rgb(22 34 46 / 0.4);
   --touch-line: rgb(246 244 238 / 0.75);
 }
 
@@ -52,6 +52,7 @@
   border-radius: 14px;
   background: var(--touch-face);
   color: #f6f4ee;
+  text-shadow: 0 0 4px var(--ink);
   font:
     700 15px/1 system-ui,
     sans-serif;
@@ -80,6 +81,7 @@
   border-color: #f6f4ee;
   background: #f6f4ee;
   color: var(--ink);
+  text-shadow: none;
 }
 
 /* Large enough to put the thumb down without looking, but clear of the menu button. */
