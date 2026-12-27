@@ -70,7 +70,7 @@
         ],
         "shadow": {
           "image": "tree-shadow.webp",
-          "anchor": [22, 46]
+          "anchor": [24, 26]
         },
         "footprint": [
           [-5, 0],
@@ -110,7 +110,7 @@
         ],
         "shadow": {
           "image": "building-1-shadow.webp",
-          "anchor": [44, 54]
+          "anchor": [58, 38]
         }
       },
       "building-2": {
@@ -143,7 +143,7 @@
         ],
         "shadow": {
           "image": "building-2-shadow.webp",
-          "anchor": [44, 66]
+          "anchor": [58, 40]
         }
       },
       "building-3": {
@@ -181,7 +181,7 @@
         ],
         "shadow": {
           "image": "building-3-shadow.webp",
-          "anchor": [44, 78]
+          "anchor": [58, 44]
         }
       },
       "building-4": {
@@ -217,7 +217,7 @@
         ],
         "shadow": {
           "image": "building-4-shadow.webp",
-          "anchor": [44, 88]
+          "anchor": [58, 48]
         }
       }
     }

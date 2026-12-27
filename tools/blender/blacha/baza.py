@@ -5,6 +5,7 @@ argumenty = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
 p = argparse.ArgumentParser()
 p.add_argument('co', nargs='*'); p.add_argument('--out', default=os.path.join(BLENDER, 'frames', 'blacha'))
 p.add_argument('--probki', type=int, default=64)
+p.add_argument('--tylko-cienie', action='store_true', help='zostawia gotowe obrazki modeli, renderuje same cienie')
 opcje = p.parse_args(argumenty)
 sys.path[:0] = [TU, BLENDER]
 sys.argv = ['blacha', '--', '--auto', 'sedan']   # scena.py i ruch_uliczny.py czytaja wlasne opcje
@@ -105,8 +106,10 @@ def scal(nazwa):
     o = bpy.data.objects.new(nazwa, me); C.objects.link(o); w = o.modifiers.new('n', 'WEIGHTED_NORMAL'); w.keep_sharp = True
     bpy.context.view_layer.update(); wynik = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
     bpy.data.objects.remove(o); return wynik
+_podstawa = bpy.data.objects.new('podstawa', None); C.objects.link(_podstawa)
 def postaw(me, macierz):
-    o = bpy.data.objects.new(me.name, me); C.objects.link(o); o.matrix_world = macierz; return o
+    # matrix_world rozklada macierz na obrot i skale, wiec gubi sciecie z NA_ZIEMIE; macierz rodzica je zachowuje
+    o = bpy.data.objects.new(me.name, me); C.objects.link(o); o.parent = _podstawa; o.matrix_parent_inverse = macierz; return o
 def obrot(kat): return Matrix.Rotation(kat, 4, 'Z')
 def na_ekran(x, y, z=0):
     """Metry sceny -> piksele swiata gry, y w dol."""
@@ -158,6 +161,7 @@ def _ustaw_cycles():
     S.render.image_settings.file_format = 'PNG'; S.render.image_settings.color_mode = 'RGBA'
 def renderuj(nazwa, srodek, wymiar, gestosc, probki=None):
     """Obrazek `wymiar` pikseli swiata wokol punktu `srodek`, `gestosc` pikseli obrazka na piksel swiata."""
+    if opcje.tylko_cienie and '_cien' not in nazwa: return
     _kamera(*srodek, max(wymiar)); w, h = (round(q*gestosc) for q in wymiar)
     S.render.resolution_x, S.render.resolution_y = w, h; S.cycles.samples = probki or opcje.probki; S.cycles.use_denoising = probki is None
     S.render.filepath = os.path.join(os.path.abspath(opcje.out), nazwa+'.png'); start = time.time()

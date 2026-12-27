@@ -73,7 +73,7 @@ npx prettier --write public/assets/world/elements.json
 python tools/blender/karty_menu.py
 ```
 
-`render.sh` celowo używa dwóch wątków i najniższego priorytetu, żeby dało się pracować na komputerze. Nie uruchamiaj kilku renderów naraz. Do szybkiego podglądu dodaj `--probki 8 --out /inny/katalog`.
+`render.sh` celowo używa dwóch wątków i najniższego priorytetu, żeby dało się pracować na komputerze. Nie uruchamiaj kilku renderów naraz. Do szybkiego podglądu dodaj `--probki 8 --out /inny/katalog`. Po zmianie samych cieni wystarczy `--tylko-cienie` (działa z `swiat` i `auta`).
 
 Po każdej zmianie: `npm run verify`, a potem zrzut ekranu z gry (Playwright, `window.__DG__.placeCar`) z domami, wodą, skrzyżowaniem i autem gracza. Oceniaj w skali gry, nie na powiększonym renderze.
 
@@ -92,6 +92,8 @@ Po każdej zmianie: `npm run verify`, a potem zrzut ekranu z gry (Playwright, `w
 **Cienie budynków** (`*-shadow.webp`) są osobno i leżą na podłożu. Gra zbiera je razem i dopiero całość robi przezroczystą, żeby dwa cienie nie dawały ciemniejszej plamy (`GroundView.ts`).
 
 **Auta.** Arkusz ma 128 kierunków po 16 w rzędzie, klatka 0 patrzy w prawo ekranu, następne obracają się przeciwnie do ruchu wskazówek zegara. Klatka auta gracza ma 256 px, w ruchu ulicznym 128, 160 albo 192 px. Cień jest w klatce. Długość auta musi zostać zgodna z fizyką (`carSpec.ts`, `trafficKinds.ts`): `SKROCENIE_AUTA` razy `SKALA_AUTA` ma dawać około 1.
+
+**Cień w renderze** to model spłaszczony na ziemię macierzą `NA_ZIEMIE`. Ustawiaj modele tylko funkcją `postaw`: przypisanie do `matrix_world` w Blenderze gubi ścięcie i cień wychodzi w złą stronę.
 
 **Kierunek światła** jest zapisany w dwóch miejscach i musi być ten sam: `KLUCZ` w `styl.py` oraz `TO_LIGHT` i `SHADOW_SLANT` w `src/core/props/propPose.ts`.
 
