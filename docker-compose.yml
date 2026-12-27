@@ -17,9 +17,12 @@ services:
     ports:
       - '2567:2567'
     environment:
-      # Panel at http://localhost:2567/admin; without SMTP_URL the login codes are in the logs.
+      # Panel at http://localhost:2567/admin; without SMTP_HOST the login codes are in the logs.
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
-      SMTP_URL: ${SMTP_URL:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-}
     volumes:
       - game-data:/data

@@ -43,15 +43,18 @@ docker compose up --build    # całość w Dockerze: http://localhost:8080
 npx tsx tools/load-test.ts ws://localhost:2567 20   # 20 pokoi po 3 graczy (serwer z JOINS_PER_MINUTE=1000)
 ```
 
-| Kontener | Zmienna            | Znaczenie                                                                                                                                                                   |
-| -------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `web`    | `GAME_SERVER_URL`  | Adres serwera gry dla przeglądarek, np. `wss://gra-ws.example.com` (nie adres strony). Puste: ten sam host, 2567.                                                           |
-| `game`   | `MAX_ROOMS`        | Najwięcej pokoi naraz, domyślnie 20.                                                                                                                                        |
-| `game`   | `JOINS_PER_MINUTE` | Ile razy na minutę jeden adres IP może wejść do pokoju, domyślnie 60.                                                                                                       |
-| `game`   | `ADMIN_EMAIL`      | E-mail pierwszego administratora panelu.                                                                                                                                    |
-| `game`   | `SMTP_URL`         | Serwer poczty do wysyłania kodów, np. `smtps://login:haslo@smtp.example.com:465`. Znaki specjalne w haśle zakoduj jak w adresie URL. Puste: kody trafiają do logów serwera. |
-| `game`   | `MAIL_FROM`        | Nadawca kodów, np. `Delivery Guy <gra@example.com>`. Wymagany razem z `SMTP_URL`.                                                                                           |
-| `game`   | `DATABASE_FILE`    | Plik bazy SQLite, w obrazie `/data/delivery-guy.db`.                                                                                                                        |
+| Kontener | Zmienna            | Znaczenie                                                                                                         |
+| -------- | ------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `web`    | `GAME_SERVER_URL`  | Adres serwera gry dla przeglądarek, np. `wss://gra-ws.example.com` (nie adres strony). Puste: ten sam host, 2567. |
+| `game`   | `MAX_ROOMS`        | Najwięcej pokoi naraz, domyślnie 20.                                                                              |
+| `game`   | `JOINS_PER_MINUTE` | Ile razy na minutę jeden adres IP może wejść do pokoju, domyślnie 60.                                             |
+| `game`   | `ADMIN_EMAIL`      | E-mail pierwszego administratora panelu.                                                                          |
+| `game`   | `SMTP_HOST`        | Adres serwera poczty do wysyłania kodów, np. `smtp.example.com`. Puste: kody trafiają do logów serwera.           |
+| `game`   | `SMTP_PORT`        | Port serwera poczty, domyślnie 587 (STARTTLS). Port 465 szyfruje od początku połączenia.                          |
+| `game`   | `SMTP_USER`        | Login do serwera poczty.                                                                                          |
+| `game`   | `SMTP_PASSWORD`    | Hasło do serwera poczty, wpisane bez zmian.                                                                       |
+| `game`   | `MAIL_FROM`        | Nadawca kodów, np. `Delivery Guy <gra@example.com>`. Wymagany razem z `SMTP_HOST`.                                |
+| `game`   | `DATABASE_FILE`    | Plik bazy SQLite, w obrazie `/data/delivery-guy.db`.                                                              |
 
 Przed zamknięciem serwer czeka, aż skończą się trwające mecze (do ok. 5 minut), więc przy wdrożeniu daj mu na to czas.
 
