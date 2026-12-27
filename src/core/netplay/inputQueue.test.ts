@@ -42,6 +42,36 @@ describe('InputQueue', () => {
     expect(queue.ackSeq).toBe(20 - INPUT_QUEUE_RULES.maxWaiting + 1);
   });
 
+  it('gets rid of the delay that a hiccup leaves behind', () => {
+    const queue = new InputQueue();
+    for (let seq = 1; seq <= 3; seq++) queue.add({ seq, input: GAS });
+    const play = (steps: number, seq: number) => {
+      for (let i = 0; i < steps; i++) {
+        queue.next();
+        queue.add({ seq: seq + i, input: GAS });
+      }
+    };
+    play(INPUT_QUEUE_RULES.stepsToFindSpare + 1, 4);
+    const newestSeq = INPUT_QUEUE_RULES.stepsToFindSpare + 4;
+    expect(newestSeq - queue.ackSeq).toBeLessThanOrEqual(1);
+  });
+
+  it('keeps frames waiting that an uneven line needs', () => {
+    const queue = new InputQueue();
+    const seqs = Array.from({ length: 200 }, (_, i) => i + 1);
+    let previous = 0;
+    for (const seq of seqs) {
+      // Two frames arrive together every other step.
+      if (seq % 2 === 0) {
+        queue.add({ seq: seq - 1, input: GAS });
+        queue.add({ seq, input: GAS });
+      }
+      queue.next();
+      expect(queue.ackSeq - previous).toBeLessThanOrEqual(1);
+      previous = queue.ackSeq;
+    }
+  });
+
   it('ignores frames that are repeated or late', () => {
     const queue = new InputQueue();
     queue.add({ seq: 5, input: GAS });

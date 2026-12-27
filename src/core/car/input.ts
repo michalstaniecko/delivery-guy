@@ -18,3 +18,5 @@ export function combineInputs(a: CarInput, b: CarInput): CarInput {
     steerRight: a.steerRight || b.steerRight,
   };
 }
+
+export const HOLD_BRAKES: CarInput = { ...HANDS_OFF, handbrake: true };

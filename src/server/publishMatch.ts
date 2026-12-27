@@ -54,7 +54,7 @@ function publishPlayer(player: MatchPlayer, shared: PlayerState): void {
 function publishTraffic(vehicles: readonly TrafficVehicle[], { traffic }: RoomState): void {
   const ids = new Set(vehicles.map(({ id }) => String(id)));
   for (const id of [...traffic.keys()]) if (!ids.has(id)) traffic.delete(id);
-  for (const { id, kind, car } of vehicles) {
+  for (const { id, kind, car, mode } of vehicles) {
     const key = String(id);
     let shared = traffic.get(key);
     if (!shared) {
@@ -62,9 +62,8 @@ function publishTraffic(vehicles: readonly TrafficVehicle[], { traffic }: RoomSt
       shared.kind = TRAFFIC_KINDS.indexOf(kind);
       traffic.set(key, shared);
     }
-    shared.x = car.position.x;
-    shared.y = car.position.y;
-    shared.heading = car.heading;
+    writeCar(car, shared);
+    shared.isKnocked = mode.type === 'knocked';
   }
 }
 

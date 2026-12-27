@@ -9,6 +9,7 @@ import {
   type Match,
   type NewPlayer,
 } from '../core/match/match';
+import { encodeInput } from '../core/netplay/inputCodec';
 import { InputQueue } from '../core/netplay/inputQueue';
 import { NET_RULES, TICK_SECONDS } from '../core/netplay/netRules';
 import { randomRoomCode } from '../core/netplay/roomCode';
@@ -183,7 +184,11 @@ export class DeliveryRoom extends Room<{ state: RoomState }> {
 
   private publish(): void {
     if (this.match) publishMatch(this.match, this.state);
-    for (const [id, queue] of this.inputQueues) this.state.players.get(id)!.ackSeq = queue.ackSeq;
+    for (const [id, queue] of this.inputQueues) {
+      const player = this.state.players.get(id)!;
+      player.ackSeq = queue.ackSeq;
+      player.heldInput = encodeInput(queue.held);
+    }
     this.broadcastPatch();
   }
 

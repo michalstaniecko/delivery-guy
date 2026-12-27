@@ -116,6 +116,25 @@ describe('OnlineCity', () => {
     expect(idsNow().filter((id) => idsBefore.includes(id))).toEqual([]);
   });
 
+  it('stands still while the connection is broken and goes on from there', () => {
+    const rehearsal = new Rehearsal();
+    rehearsal.untilDriving();
+    for (let i = 0; i < 30; i++) rehearsal.tick(GAS, GAS);
+    const { city } = rehearsal;
+    const placesNow = () => {
+      const { players, vehicles } = city.frame(rehearsal.now, 0)!;
+      return [...players.values(), ...vehicles.map(({ car }) => car)].map((car) => car.position);
+    };
+    const before = placesNow();
+    city.interrupt();
+    rehearsal.now += 1;
+    expect(placesNow()).toEqual(before);
+    city.receive(rehearsal.state, rehearsal.now);
+    for (const [i, place] of placesNow().entries()) {
+      expect(distanceBetween(place, before[i]!)).toBeLessThan(1);
+    }
+  });
+
   it('does not race ahead after a pause', () => {
     const rehearsal = new Rehearsal();
     rehearsal.untilDriving();

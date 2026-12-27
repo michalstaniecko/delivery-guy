@@ -91,6 +91,13 @@ export function findEntryTouch(a: Party, b: Party): Touch | undefined {
   );
 }
 
+/** How far `b` must move to be clear of `a`; undefined when they do not touch. */
+export function wayClearOf(a: CrashCar, b: CrashCar): Vec2 | undefined {
+  if (!areWithinReach(a.car, a.spec, b.car, b.spec)) return undefined;
+  const { normal, depth } = separationOf(carCorners(a.car, a.spec), carCorners(b.car, b.spec));
+  return depth > 0 ? scale(normal, depth) : undefined;
+}
+
 /** Exchanges momentum between two bodies that touch, and moves them apart. */
 export function collide(
   a: Party,

@@ -36,7 +36,7 @@ npm run verify     # format + lint + typecheck + unit + build + e2e (to samo co 
 - `src/game/` – warstwa Phasera: sceny, renderowanie, wejście. Cienka, deleguje do `src/core`.
 - `src/server/` – serwer gry online (Node, Colyseus): pokoje i mecze na zasadach z `src/core/match`. Bez Phasera.
 - `src/net/` – stan pokoju i wiadomości wspólne dla gry i serwera. Zmiana, której starsza gra nie zrozumie, wymaga podniesienia `PROTOCOL_VERSION`.
-- `src/online/` – strona gracza: połączenie z pokojem i `OnlineCity`, czyli przewidywanie własnego auta i wygładzanie ruchu pozostałych (zasady w `src/core/netplay`).
+- `src/online/` – strona gracza: połączenie z pokojem i `OnlineCity`, czyli przewidywanie własnego auta i wszystkich pozostałych na tę samą chwilę (zasady w `src/core/netplay`).
 - `docker/` – obrazy `web` (nginx) i `game` (serwer gry), `docker-compose.yml` uruchamia całość lokalnie.
 - `src/ui/` – menu w HTML nad płótnem gry (start, pauza, wynik, pomoc, opcje). Stan menu i ustawienia są w `src/core`.
 - `window.__DG__` – hak testowy (stan auta, ruch uliczny, mapa) używany przez Playwright; nie używać w kodzie gry. Tryb online ma osobny: `window.__DG_ONLINE__`.
