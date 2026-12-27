@@ -5,6 +5,7 @@ import { engineMix, IDLING, stepEngine } from './engine';
 import { impactCue, impactSpeed } from './impact';
 import { progressCues, type Progress } from './progress';
 import { skidLoudness } from './skid';
+import { windMix } from './wind';
 import { glide, type Cue, type LoopMix } from './sounds';
 import { hornCues, propCues, type WaitingDriver } from './street';
 
@@ -27,10 +28,13 @@ export interface HearableGame {
   progress: Progress | undefined;
 }
 
+type Loops = Pick<Heard, 'engine' | 'skid' | 'wind'>;
+
 export interface Heard {
   cues: readonly Cue[];
   engine: LoopMix;
   skid: LoopMix;
+  wind: LoopMix;
 }
 
 const SILENT: LoopMix = { volume: 0, rate: 1 };
@@ -47,6 +51,8 @@ export class Soundscape {
   private engineState = IDLING;
   private engine = SILENT;
   private skid = SILENT;
+  private wind = SILENT;
+  private seconds = 0;
   private sinceImpact = Infinity;
   private sinceHorn = Infinity;
 
@@ -57,6 +63,7 @@ export class Soundscape {
       this.engineState = IDLING;
     }
     const { before } = this;
+    this.seconds += dt;
     this.sinceImpact += dt;
     this.sinceHorn += dt;
     if (!game.isRunning) {
@@ -95,7 +102,7 @@ export class Soundscape {
   }
 
   /** Undefined `game` lets the loops fade out. */
-  private mixLoops(game: HearableGame | undefined, dt: number): Pick<Heard, 'engine' | 'skid'> {
+  private mixLoops(game: HearableGame | undefined, dt: number): Loops {
     const isEngineOn = game !== undefined && !game.progress?.ending;
     if (game) {
       const { car, vehicle, input } = game;
@@ -111,7 +118,9 @@ export class Soundscape {
       rate: 0.9 + 0.2 * this.skid.volume,
       volume: follow(this.skid.volume, loudness, dt),
     };
-    return { engine: this.engine, skid: this.skid };
+    const wind = game ? windMix(game.car, this.seconds) : SILENT;
+    this.wind = { rate: wind.rate, volume: follow(this.wind.volume, wind.volume, dt) };
+    return { engine: this.engine, skid: this.skid, wind: this.wind };
   }
 }
 

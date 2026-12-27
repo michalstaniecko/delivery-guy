@@ -27,7 +27,7 @@ Sterowanie: **↑** gaz, **↓** hamulec / wsteczny, **← →** skręt, **spacj
 
 Na telefonie i tablecie: strzałki skrętu pod lewym kciukiem, **Gaz**, **Hamulec** i **Ręczny** pod prawym. W opcjach strzałki można zamienić na gałkę, która skręca auto tam, gdzie ją wychylisz. Przyciski są w `src/ui/TouchControls.ts`, a ich logika w `src/core/touch/`.
 
-Dźwięki (silnik osobny dla każdego auta, poślizg, zderzenia, klaksony, ładowanie, dostawa, kary i koniec czasu) mają trzy poziomy w opcjach: bez dźwięku, cicho i głośno. O tym, co i kiedy słychać, decyduje `src/core/sound/`, a głośność poszczególnych dźwięków jest w `src/game/sound/GameSounds.ts`. Pliki w `public/assets/sounds/` powstają z przepisów w `tools/sounds/recipes.ts` (`npx tsx tools/sounds/generate.ts`), więc nie mają cudzych licencji. Żeby użyć nagrania, podmień plik WAV o tej samej nazwie; pętle (`engine-*`, `skid`) muszą się kończyć tak, jak się zaczynają.
+Dźwięki (silnik osobny dla każdego auta, szum jazdy, poślizg, zderzenia, klaksony, ładowanie, dostawa, kary i koniec czasu) mają trzy poziomy w opcjach: bez dźwięku, cicho i głośno. Przy prędkości maksymalnej silnik wrzuca dłuższy bieg, cichnie i lekko faluje, żeby nie męczył jednym tonem. O tym, co i kiedy słychać, decyduje `src/core/sound/`, a głośność poszczególnych dźwięków jest w `src/game/sound/GameSounds.ts`. Pliki w `public/assets/sounds/` powstają z przepisów w `tools/sounds/recipes.ts` (`npx tsx tools/sounds/generate.ts`), więc nie mają cudzych licencji. Żeby użyć nagrania, podmień plik WAV o tej samej nazwie; pętle (`engine-*`, `skid`, `wind`) muszą się kończyć tak, jak się zaczynają.
 
 ## Gra online
 
