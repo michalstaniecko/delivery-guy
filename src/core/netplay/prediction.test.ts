@@ -103,7 +103,7 @@ describe('Prediction', () => {
   it('does not guess for long what others do when the server is silent', () => {
     const passing = { ...ahead(start, -400), speed: 200 };
     const others = [
-      { id: 7, car: passing, spec: VAN, course: courseOnLane(undefined, passing, 0) },
+      { id: 7, car: passing, spec: VAN, course: courseOnLane(undefined, passing, 0, VAN) },
     ];
     const prediction = new Prediction(level.map, PICKUP, { car: start, ackSeq: 0, others, props });
     const stepAndLook = (steps: number) => {
@@ -113,6 +113,35 @@ describe('Prediction', () => {
     expect(distanceBetween(stepAndLook(5), passing.position)).toBeGreaterThan(20);
     const last = stepAndLook(30);
     expect(stepAndLook(10)).toEqual(last);
+  });
+
+  it('lets others crash into each other and knock over props without waiting', () => {
+    const lamp = props.find(({ body }) => distanceBetween(body.position, start.position) < 900)!;
+    const { x, y } = lamp.body.position;
+    const ramming = { ...createCar({ x: x - 60, y }, 0), speed: 340 };
+    const hit = { ...createCar({ x: x - 60, y: y + 800 }, 0), speed: 340 };
+    const standing = createCar({ x: x + 60, y: y + 800 }, 0);
+    const others = [ramming, hit, standing].map((car, id) => ({
+      id,
+      car,
+      spec: VAN,
+      course: ROLLING,
+    }));
+    const prediction = new Prediction(level.map, PICKUP, { car: start, ackSeq: 0, others, props });
+    for (let i = 0; i < 8; i++) prediction.step(HANDS_OFF);
+    expect(prediction.props.find(({ id }) => id === lamp.id)!.phase).not.toBe('placed');
+    const drawn = prediction.draw(0, 0).others;
+    expect(drawn.get(2)!.speed).toBeGreaterThan(20);
+    const [a, b] = [1, 2].map((id) => ({ car: drawn.get(id)!, spec: VAN }));
+    expect(wayClearOf(a!, b!)).toBeUndefined();
+  });
+
+  it('lets go of the controls when the match is over', () => {
+    const view = { car: { ...start, speed: 200 }, ackSeq: 0, others: [], props };
+    const prediction = new Prediction(level.map, PICKUP, view);
+    for (let i = 0; i < 5; i++) prediction.step(GAS);
+    prediction.correct({ ...view, isOver: true }, 0);
+    expect(prediction.car.speed).toBeLessThan(200);
   });
 
   it('hides a correction at first and then lets it fade', () => {
