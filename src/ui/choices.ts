@@ -47,7 +47,7 @@ export function vehicleChoice(vehicle: VehicleId, onChoose: (id: VehicleId) => v
       el(
         'span',
         { class: 'vehicle__card' },
-        el('img', { src: `assets/vehicles/${id}-card.webp`, alt: '', width: '128', height: '88' }),
+        el('img', { src: `assets/vehicles/${id}-card.webp`, alt: '', width: '128', height: '104' }),
         el('b', {}, VEHICLE_LABELS[id].name),
         el('span', {}, `${Math.round(speedToKmh(spec.maxForwardSpeed))} km/h`),
         el('span', {}, parcels(parcelCapacity)),
