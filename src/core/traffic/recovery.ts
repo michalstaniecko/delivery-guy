@@ -1,6 +1,7 @@
 import { add, dot, scale, subtract, turnLeft } from '../car/carBody';
 import { groundSpeed, stepCar } from '../car/carPhysics';
 import type { CarSpec } from '../car/carSpec';
+import { HOLD_BRAKES } from '../car/input';
 import type { CarInput, CarState } from '../car/types';
 import { headingToVector, TILE_SIDE, worldToTile, type Vec2 } from '../iso';
 import { startDriving, poseOnRoute } from './laneDriving';
@@ -35,14 +36,6 @@ const RECOVERY = {
   /** Adds up to this share to the effort of a way back, so that a retry finds another one. */
   indecision: 0.5,
 } as const;
-
-const HOLD_BRAKES: CarInput = {
-  accelerate: false,
-  brakeOrReverse: false,
-  handbrake: true,
-  steerLeft: false,
-  steerRight: false,
-};
 
 /** Slides to a rest, and then sets off for the nearest lane. */
 export function comeToRest(

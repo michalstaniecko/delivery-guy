@@ -2,7 +2,7 @@ import type { CarPose } from '../car/carBody';
 import type { Vec2 } from '../iso';
 
 /** Further than any car drives between two updates, so it was put somewhere else. */
-const MAX_MOVE = 200;
+export const MAX_MOVE = 200;
 
 export function interpolatePose(from: CarPose, to: CarPose, progress: number): CarPose {
   if (distanceBetween(from.position, to.position) > MAX_MOVE) return to;

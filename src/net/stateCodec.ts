@@ -1,9 +1,9 @@
 import { inertiaOf } from '../core/car/carBody';
 import type { CarState } from '../core/car/types';
 import { specOf, type StreetProp } from '../core/props/streetProps';
-import type { PlayerState, PropState } from './roomState';
+import type { PropState, VehicleState } from './roomState';
 
-type SharedCar = Pick<PlayerState, 'x' | 'y' | 'heading' | 'speed' | 'sideSpeed' | 'spin'>;
+type SharedCar = Pick<VehicleState, 'x' | 'y' | 'heading' | 'speed' | 'sideSpeed' | 'spin'>;
 
 export function writeCar({ position, heading, speed, sideSpeed, spin }: CarState, to: SharedCar) {
   to.x = position.x;

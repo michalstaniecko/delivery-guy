@@ -12,6 +12,8 @@ export const PlayerState = schema(
     isConnected: t.boolean().default(true),
     /** Last input that the server has used for the car. */
     ackSeq: t.uint32().default(0),
+    /** Controls that the player holds, see `encodeInput`; tells the others where the car will go. */
+    heldInput: t.uint8().default(0),
     x: t.float32().default(0),
     y: t.float32().default(0),
     heading: t.float32().default(0),
@@ -42,6 +44,11 @@ export const VehicleState = schema(
     x: t.float32().default(0),
     y: t.float32().default(0),
     heading: t.float32().default(0),
+    speed: t.float32().default(0),
+    sideSpeed: t.float32().default(0),
+    spin: t.float32().default(0),
+    /** Whether a crash has thrown it off its way, so that it slides until it rests. */
+    isKnocked: t.boolean().default(false),
   },
   'VehicleState',
 );
