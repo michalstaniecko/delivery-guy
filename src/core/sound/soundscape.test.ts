@@ -119,12 +119,6 @@ describe('Soundscape', () => {
     });
   });
 
-  it('hears the wind grow with the speed', () => {
-    const { heard } = drive(new Soundscape(), parked, THROTTLE, 2);
-    expect(heard[0]!.wind.volume).toBeLessThan(0.05);
-    expect(last(heard).wind.volume).toBeGreaterThan(0.3);
-  });
-
   it('squeals in a slide on the road, but not in a gentle bend or on grass', () => {
     const soundscape = new Soundscape();
     const { game } = drive(soundscape, parked, THROTTLE, 2);

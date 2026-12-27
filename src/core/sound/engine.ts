@@ -24,7 +24,7 @@ const CRUISE = {
   afterSeconds: 0.35,
   gearTop: 1.9,
   /** A foot on the pedal is never quite still. */
-  revsSway: 0.055,
+  revsSway: 0.07,
   load: 0.3,
   loadSway: 0.18,
   /** How far the pedal goes down to keep the speed in a bend. */
