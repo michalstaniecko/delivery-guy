@@ -106,6 +106,7 @@ export class ShiftHud {
   ): string | undefined {
     if (shift.phase === 'finished') return undefined;
     const text = objectiveText(shift, places, hasTouchButtons);
+    if (shift.phase === 'ready') this.briefObjective.forget();
     if (!hasTouchButtons || shift.phase === 'ready') return text;
     // The bar over the car already shows that parcels are changing hands.
     return this.briefObjective.show(shift.service ? undefined : text, dt);

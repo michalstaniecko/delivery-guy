@@ -18,6 +18,14 @@ describe('BriefHint', () => {
     expect(brief.show('Jedź', 0)).toBe('Jedź');
   });
 
+  it('shows the same hint again once it was told to forget', () => {
+    const brief = new BriefHint();
+    brief.show('Jedź', 0);
+    brief.show('Jedź', 10);
+    brief.forget();
+    expect(brief.show('Jedź', 1)).toBe('Jedź');
+  });
+
   it('does not repeat a hint after a break without any', () => {
     const brief = new BriefHint();
     brief.show('Jedź', 0);
