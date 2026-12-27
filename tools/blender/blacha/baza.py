@@ -5,6 +5,7 @@ argumenty = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
 p = argparse.ArgumentParser()
 p.add_argument('co', nargs='*'); p.add_argument('--out', default=os.path.join(BLENDER, 'frames', 'blacha'))
 p.add_argument('--probki', type=int, default=64)
+p.add_argument('--kierunkow', type=int, default=128, help='auta: mniej kierunkow do szybkiego podgladu, wielokrotnosc 16')
 p.add_argument('--tylko-cienie', action='store_true', help='zostawia gotowe obrazki modeli, renderuje same cienie')
 opcje = p.parse_args(argumenty)
 sys.path[:0] = [TU, BLENDER]
@@ -36,10 +37,11 @@ def stozek(c, r1, r2, h, m, seg=32, bev=.06):
 # ---------------------------------------------------------------- materialy
 def liniowy(h): return [((int(h[i:i+2], 16)/255+.055)/1.055)**2.4 for i in (0, 2, 4)] + [1]
 _materialy = {}
-def M(kolor, r=.4, coat=0, metal=0, wzor=None, kolor2=None, relief=None):
+def M(kolor, r=.4, coat=0, metal=0, wzor=None, kolor2=None, relief=None, zuzycie=None, ziarno=None):
     """wzor: (rodzaj, skala, prog, miekkosc) miesza z kolor2; relief: (rodzaj, skala, sila, glebokosc) tloczy blache.
-    Rodzaje: cegla, szum (na metr) oraz plyty, kropki, fale (powtorzenia na kafelek)."""
-    klucz = repr((kolor, r, coat, metal, wzor, kolor2, relief))
+    Rodzaje: cegla, szum (na metr) oraz plyty, kropki, fale (powtorzenia na kafelek).
+    zuzycie: slowniki ZUZYCIE_* ze styl.py; ziarno: uklad plam, bez niego kazdy obiekt ma inny."""
+    klucz = repr((kolor, r, coat, metal, wzor, kolor2, relief, zuzycie, ziarno))
     if klucz in _materialy: return _materialy[klucz]
     m = bpy.data.materials.new('m%d' % len(_materialy)); _materialy[klucz] = m
     if m.node_tree is None: m.use_nodes = True
@@ -81,9 +83,42 @@ def M(kolor, r=.4, coat=0, metal=0, wzor=None, kolor2=None, relief=None):
     if relief:
         rodzaj, skala, sila, glebokosc = relief
         L.new(wezel('ShaderNodeBump', {'Height': wzorzec(rodzaj, skala), 'Strength': sila, 'Distance': glebokosc}).outputs[0], I['Normal'])
+    if not zuzycie: return m
+    def razy(*x):
+        w = x[0]
+        for y in x[1:]: w = licz('MULTIPLY', w, y)
+        return w
+    def prog(v, a, b): return wezel('ShaderNodeMapRange', {0: v, 1: a, 2: b}, interpolation_type='SMOOTHSTEP').outputs[0]
+    def mieszaj(ile, a, b, typ='RGBA'):
+        i = (6, 7, 2) if typ == 'RGBA' else (2, 3, 0); return wezel('ShaderNodeMix', {0: ile, i[0]: a, i[1]: b}, data_type=typ).outputs[i[2]]
+    def obecny(nazwa): return I[nazwa].links[0].from_socket if I[nazwa].links else (list(I[nazwa].default_value) if nazwa == 'Base Color' else I[nazwa].default_value)
+    xyz = wezel('ShaderNodeTexCoord').outputs['Object']; z = wezel('ShaderNodeSeparateXYZ', {0: xyz}).outputs[2]
+    w = ziarno if ziarno is not None else licz('MULTIPLY', wezel('ShaderNodeObjectInfo').outputs['Random'], 90)
+    def plamy(skala, rozciagnij=(1, 1, 1), detal=3):
+        v = wezel('ShaderNodeMapping', {'Vector': xyz, 'Scale': rozciagnij}).outputs[0]
+        return wezel('ShaderNodeTexNoise', {'Vector': v, 'W': w, 'Scale': skala, 'Detail': detal, 'Roughness': .6}, noise_dimensions='4D').outputs[0]
+    duze, male = plamy(1.1), plamy(3.3, detal=4); geo = wezel('ShaderNodeNewGeometry').outputs; kolor_, chropowatosc, metalicznosc = obecny('Base Color'), obecny('Roughness'), obecny('Metallic'); lakieru = 1
+    if zuzycie['zacieki']:
+        smugi = razy(prog(plamy(1.6, (1, 1, .12)), .5, .72), prog(duze, .35, .6), zuzycie['zacieki'])
+        kolor_ = mieszaj(smugi, kolor_, liniowy(styl.SADZA)); chropowatosc = mieszaj(smugi, chropowatosc, .7, 'FLOAT')
+    przy_ziemi = prog(licz('ADD', z, razy(licz('SUBTRACT', duze, .5), 1.4)), zuzycie['siega'], 0); w_gore = prog(wezel('ShaderNodeSeparateXYZ', {0: geo['Normal']}).outputs[2], .6, .95)
+    kurz = razy(licz('MAXIMUM', razy(przy_ziemi, licz('ADD', razy(male, .8), .55)), razy(w_gore, prog(duze, .42, .7), .4)), zuzycie['kurz']); kurz = licz('MINIMUM', kurz, .9)
+    kolor_ = mieszaj(kurz, kolor_, liniowy(styl.KURZ)); chropowatosc = mieszaj(kurz, chropowatosc, .85, 'FLOAT'); lakieru = licz('SUBTRACT', 1, kurz)
+    if zuzycie['odpryski']:
+        szlif = wezel('ShaderNodeBevel', {'Radius': .09}, samples=4).outputs[0]
+        krawedz = prog(licz('SUBTRACT', 1, wezel('ShaderNodeVectorMath', {0: szlif, 1: geo['True Normal']}, operation='DOT_PRODUCT').outputs['Value']), .01, .12)
+        farba = licz('ADD', licz('ADD', male, razy(krawedz, .15)), razy(licz('SUBTRACT', prog(duze, .5, .68), .75), .09)); od = .8-.24*zuzycie['odpryski']
+        ruda = razy(prog(farba, od-.035, od-.01), zuzycie['rdza']); goly = prog(farba, od, od+.02)
+        kolor_ = mieszaj(goly, mieszaj(ruda, kolor_, liniowy(styl.RDZA)), liniowy(styl.GOLA_BLACHA))
+        metalicznosc = mieszaj(goly, metalicznosc, .7, 'FLOAT'); chropowatosc = mieszaj(goly, chropowatosc, .4, 'FLOAT'); lakieru = razy(lakieru, licz('SUBTRACT', 1, licz('MAXIMUM', ruda, goly)))
+    for nazwa, v in (('Base Color', kolor_), ('Roughness', chropowatosc), ('Metallic', metalicznosc), ('Coat Weight', licz('MULTIPLY', lakieru, coat))):
+        if hasattr(v, 'links'): L.new(v, I[nazwa])
     return m
 def lakier(kolor): return M(kolor, **styl.LAKIER)
 def metal(): return M(styl.METAL, .2, metal=1)
+def metal_domu(): return M(styl.METAL, .3, metal=1, zuzycie=styl.ZUZYCIE_DOMU)
+def lakier_drzewa(kolor): return M(kolor, **styl.LAKIER, zuzycie=styl.ZUZYCIE_DRZEWA)
+def lakier_domu(kolor, **wiecej): return M(kolor, **styl.LAKIER, zuzycie=styl.ZUZYCIE_DOMU, **wiecej)
 
 # ---------------------------------------------------------------- modele i ich rozstawianie
 def scal(nazwa):

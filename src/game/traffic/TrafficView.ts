@@ -1,10 +1,12 @@
 import type Phaser from 'phaser';
+import { trafficPaint } from '../../core/car/paints';
 import { SIMULATION } from '../../core/car/simulation';
 import { headingToFrame, worldToScreen } from '../../core/iso';
 import { carSilhouette, depthBeside, type Silhouette } from '../../core/occlusion';
 import { growRect, rectsOverlap, type ScreenRect } from '../../core/screenRect';
 import type { TrafficKindId } from '../../core/traffic/trafficKinds';
 import type { TrafficVehicle } from '../../core/traffic/trafficVehicle';
+import { paintSprite } from '../car/paintwork';
 import {
   FRAME_PIXELS_PER_METRE,
   groundPivot,
@@ -50,6 +52,7 @@ export class TrafficView {
       .sprite(0, 0, trafficTextureKey(kind), 0)
       .setOrigin(pivot.x, pivot.y)
       .setScale(DISPLAY_SCALE);
+    paintSprite(sprite, trafficPaint(kind, id));
     this.sprites.set(id, sprite);
     return sprite;
   }

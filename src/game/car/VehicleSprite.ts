@@ -1,8 +1,10 @@
 import Phaser from 'phaser';
+import { usualPaint } from '../../core/car/paints';
 import type { CarState } from '../../core/car/types';
 import type { VehicleId } from '../../core/car/vehicles';
 import { headingToFrame, worldToScreen } from '../../core/iso';
 import { depthForWorld } from '../world/depth';
+import { paintSprite } from './paintwork';
 
 const textureKey = (id: VehicleId) => `vehicle-${id}`;
 
@@ -36,9 +38,10 @@ export class VehicleSprite extends Phaser.GameObjects.Sprite {
   }
 
   /** Keeps the previous car's looks until the sheet of a newly chosen one arrives. */
-  show(id: VehicleId, car: CarState): void {
+  show(id: VehicleId, car: CarState, paint = usualPaint(id)): void {
     const wanted = textureKey(id);
     if (this.texture.key !== wanted && this.scene.textures.exists(wanted)) this.setTexture(wanted);
+    if (this.texture.key === wanted && this.tint !== paint) paintSprite(this, paint);
     const screen = worldToScreen(car.position);
     this.setPosition(screen.x, screen.y);
     this.setFrame(headingToFrame(car.heading, DIRECTION_COUNT));
