@@ -16,6 +16,7 @@ import { randomRoomCode } from '../core/netplay/roomCode';
 import { REFUSALS } from '../net/protocol';
 import { PlayerState, RoomState } from '../net/roomState';
 import type { OnlineMap } from './levels';
+import type { MatchLog, MatchRecord } from './matchLog';
 import { clearMatch, publishMatch } from './publishMatch';
 import {
   fieldOf,
@@ -30,6 +31,7 @@ export interface RoomSetup {
   maps: ReadonlyMap<string, OnlineMap>;
   maxRooms: number;
   matchSeconds: number | undefined;
+  matchLog: MatchLog;
 }
 
 /** An honest browser sends 30 inputs a second, and more only for a moment after a hiccup. */
@@ -44,6 +46,7 @@ export class DeliveryRoom extends Room<{ state: RoomState }> {
   private setup!: RoomSetup;
   private map!: OnlineMap;
   private match: Match | undefined;
+  private matchRecord: MatchRecord | undefined;
   private isClosing = false;
   private readonly inputQueues = new Map<string, InputQueue>();
 
@@ -83,6 +86,7 @@ export class DeliveryRoom extends Room<{ state: RoomState }> {
     this.state.players.set(id, player);
     if (!this.state.hostId) this.state.hostId = id;
     if (this.match && this.match.phase !== 'finished') {
+      this.matchRecord?.countPlayers(this.state.players.size);
       this.match = withPlayer(this.match, this.toNewPlayer(id));
       this.publish();
     }
@@ -105,6 +109,10 @@ export class DeliveryRoom extends Room<{ state: RoomState }> {
     this.inputQueues.delete(id);
     if (this.match) this.match = withoutPlayer(this.match, id);
     if (this.state.hostId === id) this.state.hostId = [...this.state.players.keys()][0] ?? '';
+  }
+
+  override onDispose(): void {
+    if (this.isPlaying) this.matchRecord?.end('abandoned');
   }
 
   /** Lets a match in progress finish when a new version replaces this server. */
@@ -154,6 +162,12 @@ export class DeliveryRoom extends Room<{ state: RoomState }> {
       { mode: readMode(this.state.mode)!, durationSeconds: this.setup.matchSeconds },
       Math.random,
     );
+    this.matchRecord = this.setup.matchLog.start({
+      mapId: this.state.mapId,
+      mode: this.match.mode,
+      players: ids.length,
+      seconds: this.match.secondsUntilStart + this.match.secondsLeft,
+    });
     this.publish();
   }
 
@@ -179,6 +193,7 @@ export class DeliveryRoom extends Room<{ state: RoomState }> {
       Math.random,
     );
     const hasFinished = match.phase === 'driving' && this.match.phase === 'finished';
+    if (hasFinished) this.matchRecord?.end('finished');
     if (hasFinished && this.isClosing) this.closeSoon();
   }
 

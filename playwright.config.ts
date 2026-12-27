@@ -32,7 +32,12 @@ export default defineConfig({
       command: 'npx tsx src/server/main.ts',
       port: GAME_SERVER_PORT,
       reuseExistingServer: !process.env.CI,
-      env: { PORT: String(GAME_SERVER_PORT), MATCH_SECONDS: '6', JOINS_PER_MINUTE: '1000' },
+      env: {
+        PORT: String(GAME_SERVER_PORT),
+        MATCH_SECONDS: '6',
+        JOINS_PER_MINUTE: '1000',
+        DATABASE_FILE: ':memory:',
+      },
     },
   ],
 });

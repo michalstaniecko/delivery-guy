@@ -16,4 +16,9 @@ describe('readServerConfig', () => {
   it('refuses a setting that makes no sense', () => {
     expect(() => readServerConfig({ MAX_ROOMS: 'many' })).toThrow('MAX_ROOMS');
   });
+
+  it('refuses an admin without a real email and a mail server without a sender', () => {
+    expect(() => readServerConfig({ ADMIN_EMAIL: 'szef' })).toThrow('ADMIN_EMAIL');
+    expect(() => readServerConfig({ SMTP_URL: 'smtp://localhost' })).toThrow('MAIL_FROM');
+  });
 });
