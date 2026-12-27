@@ -5,7 +5,7 @@ import { traceRoundedRect } from './traceRoundedRect';
 export const INK = cssColour(DELIVERY_COLOURS.panel);
 const BORDER = 2;
 const BORDER_COLOUR = '#ffffff';
-const CAR_COLOUR = '#f08a24';
+const CAR_COLOUR = '#c8372d';
 const CAR_LENGTH = 11;
 
 /** An address. All marks are as large as `radius` with their border. */

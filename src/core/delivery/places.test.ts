@@ -5,8 +5,8 @@ import type { MapLegend } from '../world/elements';
 import { isInPlace, parsePlaces, placeCentre, type Place } from './places';
 
 const legend: MapLegend = {
-  '#': { ground: { id: 'road', group: 'roads', images: ['road'], solid: false } },
-  '~': { ground: { id: 'water', group: 'water', images: ['water'], solid: true } },
+  '#': { ground: { id: 'road', group: 'roads', solid: false } },
+  '~': { ground: { id: 'water', group: 'water', solid: true } },
 };
 const map = parseCityMap(['####', '####', '###~'], legend);
 const place = (id: string, col: number, row: number): Place => ({

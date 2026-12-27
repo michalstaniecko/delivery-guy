@@ -1,15 +1,17 @@
 import type Phaser from 'phaser';
-import { TILE_HEIGHT, TILE_WIDTH, tileCenterToWorld, worldToScreen } from '../../core/iso';
+import { TILE_WIDTH, tileCenterToWorld, worldToScreen } from '../../core/iso';
 import type { CityMap } from '../../core/map/cityMap';
-import { roadCentreLines, type Segment } from '../../core/map/roadMarkings';
+import { pedestrianCrossings, roadCentreLines, type Segment } from '../../core/map/roadMarkings';
 import { growRect, rectsOverlap, type ScreenRect } from '../../core/screenRect';
-import { fillPolygon, type Point } from './drawing';
+import { fillPolygon, fillSmoothPolygon, type Point } from './drawing';
 import { PALETTE } from './palette';
 
-/** Height of the earth cut shown along the map's two front edges. */
-export const MAP_SKIRT_HEIGHT = 26;
+/** Height of the tray's sides, seen along the map's two front edges. */
+export const TRAY_HEIGHT = 26;
 const CENTRE_DASH_FRACTION = 0.42;
-const CENTRE_LINE_WIDTH = 3;
+const CENTRE_LINE_WIDTH = 4;
+/** Covers all of the ground drawn beyond the map, see `GROUND_MARGIN`, and its overlap. */
+const RIM_WIDTH_IN_TILES = 0.54;
 
 interface Dash {
   from: Point;
@@ -20,6 +22,7 @@ interface Dash {
 export class GroundOverlay {
   private readonly graphics: Phaser.GameObjects.Graphics;
   private readonly dashes: readonly Dash[];
+  private readonly stripes: readonly Point[][];
 
   constructor(
     scene: Phaser.Scene,
@@ -27,21 +30,25 @@ export class GroundOverlay {
   ) {
     this.graphics = scene.make.graphics({}, false);
     this.dashes = roadCentreLines(map).map(toDash);
+    this.stripes = pedestrianCrossings(map).map((corners) => corners.map(worldToScreen));
     scene.events.once('shutdown', () => this.graphics.destroy());
   }
 
-  /** Drawn at map coordinates; leaves out what lies outside `area`, which is most of the map. */
+  /** Drawn at map coordinates; leaves out road paint outside `area`, which is most of the map. */
   drawnFor(area: ScreenRect): Phaser.GameObjects.Graphics {
     this.graphics.clear();
-    this.drawRoadCentreLines(area);
-    drawMapSkirt(this.graphics, this.map, area);
+    this.drawRoadPaint(area);
+    drawTray(this.graphics, this.map);
     return this.graphics;
   }
 
-  private drawRoadCentreLines(area: ScreenRect): void {
-    this.graphics.lineStyle(CENTRE_LINE_WIDTH, PALETTE.roadCentreLine, 1);
+  private drawRoadPaint(area: ScreenRect): void {
+    this.graphics.lineStyle(CENTRE_LINE_WIDTH, PALETTE.roadPaint, 1);
     for (const { from, to } of this.dashes) {
       if (isNear(area, from)) this.graphics.lineBetween(from.x, from.y, to.x, to.y);
+    }
+    for (const stripe of this.stripes) {
+      if (isNear(area, stripe[0]!)) fillSmoothPolygon(this.graphics, PALETTE.roadPaint, stripe);
     }
   }
 }
@@ -62,41 +69,46 @@ function isNear(area: ScreenRect, { x, y }: Point): boolean {
   return rectsOverlap(growRect(area, TILE_WIDTH), { x, y, width: 0, height: 0 });
 }
 
-/** Earth cut-away under the front edges so the map reads as a diorama. */
-function drawMapSkirt(g: Phaser.GameObjects.Graphics, map: CityMap, area: ScreenRect) {
-  const halfW = TILE_WIDTH / 2;
-  const halfH = TILE_HEIGHT / 2;
-  const extrude = (top: Point[], color: number) => {
-    const [a, b] = top as [Point, Point];
-    fillPolygon(g, color, [
-      a,
-      b,
-      { x: b.x, y: b.y + MAP_SKIRT_HEIGHT },
-      { x: a.x, y: a.y + MAP_SKIRT_HEIGHT },
-    ]);
-    g.lineStyle(3, PALETTE.mapSkirtLip, 1);
-    g.lineBetween(a.x, a.y + 1, b.x, b.y + 1);
-  };
-  for (let col = 0; col < map.cols; col++) {
-    const centre = worldToScreen(tileCenterToWorld({ col, row: map.rows - 1 }));
-    if (!isNear(area, centre)) continue;
-    extrude(
-      [
-        { x: centre.x - halfW, y: centre.y },
-        { x: centre.x, y: centre.y + halfH },
-      ],
-      PALETTE.mapSkirtLeft,
-    );
+/** The map lies in a tin tray, like a toy city: a flat rim all around it and sides at the front. */
+function drawTray(g: Phaser.GameObjects.Graphics, map: CityMap): void {
+  const inner = mapCorners(map, 0);
+  const outer = mapCorners(map, RIM_WIDTH_IN_TILES);
+  drawRing(g, PALETTE.tray, inner, outer);
+  drawRing(g, PALETTE.trayHighlight, inner, mapCorners(map, 0.06));
+  drawRing(g, PALETTE.trayStripe, mapCorners(map, 0.22), mapCorners(map, 0.32));
+  const [, right, bottom, left] = outer;
+  drawSide(g, PALETTE.traySideLeft, left, bottom);
+  drawSide(g, PALETTE.traySideRight, bottom, right);
+}
+
+type Corners = readonly [top: Point, right: Point, bottom: Point, left: Point];
+
+/** Corners on screen of the map grown by `margin` tiles. */
+function mapCorners({ cols, rows }: CityMap, margin: number): Corners {
+  const near = -0.5 - margin;
+  const right = cols - 0.5 + margin;
+  const bottom = rows - 0.5 + margin;
+  const toScreen = (col: number, row: number) => worldToScreen(tileCenterToWorld({ col, row }));
+  return [
+    toScreen(near, near),
+    toScreen(right, near),
+    toScreen(right, bottom),
+    toScreen(near, bottom),
+  ];
+}
+
+function drawRing(g: Phaser.GameObjects.Graphics, color: number, inner: Corners, outer: Corners) {
+  for (let i = 0; i < 4; i++) {
+    const next = (i + 1) % 4;
+    fillPolygon(g, color, [inner[i]!, outer[i]!, outer[next]!, inner[next]!]);
   }
-  for (let row = 0; row < map.rows; row++) {
-    const centre = worldToScreen(tileCenterToWorld({ col: map.cols - 1, row }));
-    if (!isNear(area, centre)) continue;
-    extrude(
-      [
-        { x: centre.x, y: centre.y + halfH },
-        { x: centre.x + halfW, y: centre.y },
-      ],
-      PALETTE.mapSkirtRight,
-    );
-  }
+}
+
+function drawSide(g: Phaser.GameObjects.Graphics, color: number, from: Point, to: Point): void {
+  fillPolygon(g, color, [
+    from,
+    to,
+    { x: to.x, y: to.y + TRAY_HEIGHT },
+    { x: from.x, y: from.y + TRAY_HEIGHT },
+  ]);
 }

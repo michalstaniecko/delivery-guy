@@ -7,7 +7,7 @@ const HEADING_ALONG_COLS = -Math.PI / 4;
 const BEHIND_TOWER = { col: 4, row: 4 };
 const TOWER = { col: 5, row: 5 };
 const OPEN_ROAD = { col: 6, row: 15 };
-const BEHIND_TREE = { col: 8, row: 16 };
+const BEHIND_TREE = { col: 7.4, row: 16.4 };
 const TREE = { col: 8, row: 17 };
 
 async function placeCar(page: Page, tile: TileCoord): Promise<void> {

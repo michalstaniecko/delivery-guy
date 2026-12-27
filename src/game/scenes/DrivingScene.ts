@@ -22,7 +22,7 @@ import { scoreShift, type ShiftResult } from '../../core/delivery/score';
 import { createShift, startShift, stepShift, type ShiftState } from '../../core/delivery/shift';
 import { layoutHud } from '../../core/hud/hudLayout';
 import { tileCenterToWorld, worldToScreen, type Vec2 } from '../../core/iso';
-import type { Delivery, Level } from '../../core/map/level';
+import type { Delivery } from '../../core/map/level';
 import { carSilhouette } from '../../core/occlusion';
 import { growRect, rectsOverlap } from '../../core/screenRect';
 import {
@@ -59,7 +59,14 @@ import { GameSounds, preloadSounds } from '../sound/GameSounds';
 import { TrafficView } from '../traffic/TrafficView';
 import { preloadTraffic } from '../traffic/trafficSheets';
 import { CityMapView } from '../world/CityMapView';
-import { createLevel, listMaps, preloadWorld, requestedMapName } from '../world/worldAssets';
+import { GROUND_DEPTH } from '../world/depth';
+import {
+  createLevel,
+  listMaps,
+  preloadWorld,
+  requestedMapName,
+  type DrawnLevel,
+} from '../world/worldAssets';
 import { HudScene } from './HudScene';
 import { DRIVING_SCENE, ONLINE_SCENE } from './sceneKeys';
 
@@ -71,7 +78,7 @@ export class DrivingScene extends Phaser.Scene {
   private mapName = requestedMapName();
   /** Where to go back to when a map chosen in the menu fails to load. */
   private workingMapName: string | undefined;
-  private level!: Level;
+  private level!: DrawnLevel;
   private tuning = loadTuning();
   private gameTuning = tunedGame(this.tuning);
   private vehicle: Vehicle = tunedVehicle(loadVehicleId(), this.tuning);
@@ -128,7 +135,7 @@ export class DrivingScene extends Phaser.Scene {
     }
   }
 
-  private startLevel(level: Level): void {
+  private startLevel(level: DrawnLevel): void {
     const { map, delivery } = level;
     const hudScene = this.scene.get<HudScene>(HudScene.KEY);
     hudScene.clear();
@@ -137,7 +144,7 @@ export class DrivingScene extends Phaser.Scene {
     this.city = createCity(level);
     this.beginShift();
 
-    this.view = new CityMapView(this, map);
+    this.view = new CityMapView(this, map, level.groundSheet);
     this.vehicleSprite = new VehicleSprite(this, this.vehicle.id, this.car);
     this.trafficView = new TrafficView(this);
     this.propsView = new PropsView(this, level.props);
@@ -182,6 +189,11 @@ export class DrivingScene extends Phaser.Scene {
       getShift: () => this.shift,
       getDrivingRecord: () => this.drivingRecord,
       getGuidance: () => this.deliveryView?.guidance,
+      showOnlyGround: () => {
+        hudScene.scene.setVisible(false);
+        const aboveGround = this.children.list.filter((child) => !isGround(child));
+        for (const camera of this.cameras.cameras) camera.ignore(aboveGround);
+      },
       getZoom: () => this.cameras.main.zoom,
       places: delivery?.places,
       map,
@@ -439,6 +451,10 @@ export class DrivingScene extends Phaser.Scene {
     if (this.shift?.phase === 'finished') return HANDS_OFF;
     return combineInputs(readKeys(this.cursors), this.touchControls.readInput(this.car));
   }
+}
+
+function isGround(child: Phaser.GameObjects.GameObject): boolean {
+  return 'depth' in child && child.depth === GROUND_DEPTH;
 }
 
 function waitingDrivers({ traffic }: City): WaitingDriver[] {

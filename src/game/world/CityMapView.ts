@@ -9,7 +9,7 @@ import {
   type Silhouette,
 } from '../../core/occlusion';
 import { growRect, rectsOverlap, type ScreenRect } from '../../core/screenRect';
-import { pickImage, type ObjectElement } from '../../core/world/elements';
+import { pickVariant, type GroundSheet, type ObjectElement } from '../../core/world/elements';
 import { GroundView } from './GroundView';
 import { WORLD_TEXTURE_KEY } from './worldAssets';
 
@@ -30,13 +30,13 @@ export interface TallObject {
  * stands on the ground with `depthForWorld`.
  */
 export class CityMapView {
-  /** Everything drawn, including tree tops above the back edge and the earth skirt. */
+  /** Everything drawn, including tree tops above the back edge and the tray. */
   readonly cameraBounds: ScreenRect;
   readonly tallObjects: readonly TallObject[];
   private readonly ground: GroundView;
 
-  constructor(scene: Phaser.Scene, map: CityMap) {
-    this.ground = new GroundView(scene, map);
+  constructor(scene: Phaser.Scene, map: CityMap, groundSheet: GroundSheet) {
+    this.ground = new GroundView(scene, map, groundSheet);
     this.tallObjects = addTallObjects(scene, map);
     this.cameraBounds = enclosingRect([
       this.ground.bounds,
@@ -80,15 +80,18 @@ function addTallObject(scene: Phaser.Scene, element: ObjectElement, tile: TileCo
   const world = tileCenterToWorld(tile);
   const screen = worldToScreen(world);
   const silhouette = objectSilhouette(element, world);
-  const { anchor } = element;
-  const frame = pickImage(element, tile.row, tile.col);
+  const { anchor, images, pixelRatio } = element;
+  const frame = pickVariant(images, tile.row, tile.col);
   const image = scene.add.image(screen.x, screen.y, WORLD_TEXTURE_KEY, frame);
-  image.setOrigin(anchor.x / image.width, anchor.y / image.height).setDepth(silhouette.depth);
+  image
+    .setScale(1 / pixelRatio)
+    .setOrigin(anchor.x / image.displayWidth, anchor.y / image.displayHeight)
+    .setDepth(silhouette.depth);
   const imageArea = {
     x: screen.x - anchor.x,
     y: screen.y - anchor.y,
-    width: image.width,
-    height: image.height,
+    width: image.displayWidth,
+    height: image.displayHeight,
   };
   return { tile, image, imageArea, silhouette };
 }

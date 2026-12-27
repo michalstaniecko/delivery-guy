@@ -12,9 +12,9 @@ const catalogue = parseProps({
   symbols: { P: 'post' },
 });
 const legend: MapLegend = {
-  '#': { ground: { id: 'road', group: 'roads', images: ['road'], solid: false } },
-  ':': { ground: { id: 'sidewalk', group: 'sidewalks', images: ['sidewalk'], solid: false } },
-  '~': { ground: { id: 'water', group: 'water', images: ['water'], solid: true } },
+  '#': { ground: { id: 'road', group: 'roads', solid: false } },
+  ':': { ground: { id: 'sidewalk', group: 'sidewalks', solid: false } },
+  '~': { ground: { id: 'water', group: 'water', solid: true } },
 };
 const layout = ['###', '###', '##~'];
 const spawnAt = (col: number, row: number, direction: string) =>

@@ -7,3 +7,4 @@ blob-report
 .DS_Store
 *.log
 __pycache__/
+tools/blender/frames

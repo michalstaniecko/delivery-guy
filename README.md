@@ -19,7 +19,7 @@ Parametry aut są w `src/core/car/carSpec.ts`, a ładowność w `src/core/car/ve
 
 Punkty są za dostawy (100 za paczkę), za czas (5 za sekundę zapasu po komplecie) i za jazdę ulicą zgodnie z kierunkiem pasa (1 za 10 m). Kary: 20 za każde 2 s jazdy pod prąd, 10 za każde 2 s jazdy po chodniku, 25 za wjechanie w inny pojazd. Stawki są w `src/core/delivery/score.ts`, a zasady ruchu w `src/core/roadRules/`. Dozwolone kierunki pochodzą z sieci pasów (`src/core/traffic/laneNetwork.ts`), więc drogi jednokierunkowe i wielopasmowe wymagają zmiany tylko tam.
 
-Po mieście jeździ też ruch uliczny: dziesięć rodzajów pojazdów, od małych osobowych po wywrotkę i koparkę. Trzymają się prawej strony, przepuszczają się na skrzyżowaniach i hamują przed przeszkodą. Uderzone odlatują tym dalej, im są lżejsze (od 0,95 do 18 t), a gdy się zatrzymają, wracają na swój pas. Ich wymiary, masy i prędkości są w `src/core/traffic/trafficKinds.ts`, a modele w `tools/blender/ruch_uliczny.py`.
+Po mieście jeździ też ruch uliczny: dziesięć rodzajów pojazdów, od małych osobowych po wywrotkę i koparkę. Trzymają się prawej strony, przepuszczają się na skrzyżowaniach i hamują przed przeszkodą. Uderzone odlatują tym dalej, im są lżejsze (od 0,95 do 18 t), a gdy się zatrzymają, wracają na swój pas. Ich wymiary, masy i prędkości są w `src/core/traffic/trafficKinds.ts`, a modele w `tools/blender/ruch_uliczny.py` (lakier i proporcje w `tools/blender/blacha/`).
 
 Na chodnikach stoją elementy, które można zniszczyć: hydranty, latarnie, sygnalizacja, znaki, ławki, kosze, skrzynki pocztowe, donice i ogródki restauracyjne. Liczy się masa i prędkość tego, co uderza, więc działają tak samo pod autem gracza, pod potrąconym pojazdem z ruchu i pod innym odrzuconym elementem. To, co jest zakotwione w ziemi, zatrzymuje powolne auto, a szybkiemu zabiera część pędu i odrywa się. Fizyka jest w `src/core/props/`, a wygląd, masy i wytrzymałość w `public/assets/world/props.json`. „Od nowa” stawia wszystko z powrotem.
 
@@ -28,6 +28,8 @@ Sterowanie: **↑** gaz, **↓** hamulec / wsteczny, **← →** skręt, **spacj
 Na telefonie i tablecie: strzałki skrętu pod lewym kciukiem, **Gaz**, **Hamulec** i **Ręczny** pod prawym. W opcjach strzałki można zamienić na gałkę, która skręca auto tam, gdzie ją wychylisz. Przyciski są w `src/ui/TouchControls.ts`, a ich logika w `src/core/touch/`.
 
 Dźwięki (silnik osobny dla każdego auta, szum jazdy, poślizg, zderzenia, klaksony, ładowanie, dostawa, kary i koniec czasu) mają trzy poziomy w opcjach: bez dźwięku, cicho i głośno. Przy prędkości maksymalnej silnik wrzuca dłuższy bieg, cichnie i lekko faluje, żeby nie męczył jednym tonem. O tym, co i kiedy słychać, decyduje `src/core/sound/`, a głośność poszczególnych dźwięków jest w `src/game/sound/GameSounds.ts`. Pliki w `public/assets/sounds/` powstają z przepisów w `tools/sounds/recipes.ts` (`npx tsx tools/sounds/generate.ts`), więc nie mają cudzych licencji. Żeby użyć nagrania, podmień plik WAV o tej samej nazwie; pętle (`engine-*`, `skid`, `wind`) muszą się kończyć tak, jak się zaczynają.
+
+Grafika ma jeden styl, zabawkę z tłoczonej blachy, i powstaje ze skryptów Blendera. Zasady, paleta i przebudowa: [`docs/grafika.md`](docs/grafika.md).
 
 ## Gra online
 

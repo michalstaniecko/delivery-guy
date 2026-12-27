@@ -68,7 +68,13 @@ import { GameSounds, preloadSounds } from '../sound/GameSounds';
 import { TrafficView } from '../traffic/TrafficView';
 import { preloadTraffic } from '../traffic/trafficSheets';
 import { CityMapView } from '../world/CityMapView';
-import { createLevel, listMaps, preloadWorld, requestedMapName } from '../world/worldAssets';
+import {
+  createLevel,
+  listMaps,
+  preloadWorld,
+  requestedMapName,
+  type DrawnLevel,
+} from '../world/worldAssets';
 import { HudScene } from './HudScene';
 import { DRIVING_SCENE, ONLINE_SCENE } from './sceneKeys';
 
@@ -83,7 +89,7 @@ export class OnlineScene extends Phaser.Scene {
   private workingMapName: string | undefined;
   private room: OnlineRoom | undefined;
   private city: OnlineCity | undefined;
-  private level!: Level;
+  private level!: DrawnLevel;
 
   private name = '';
   private code = '';
@@ -177,7 +183,7 @@ export class OnlineScene extends Phaser.Scene {
   private buildCity({ map, props, delivery, spawn }: Level): void {
     const hudScene = this.scene.get<HudScene>(HudScene.KEY);
     hudScene.clear();
-    this.view = new CityMapView(this, map);
+    this.view = new CityMapView(this, map, this.level.groundSheet);
     this.crewView = new CrewView(this);
     this.trafficView = new TrafficView(this);
     this.propsView = new PropsView(this, props);

@@ -34,12 +34,12 @@ const CAMERA_SIN = 0.5;
 const CAMERA_COS = Math.cos(Math.PI / 6);
 /** Toward the camera, with x to the right of the screen, y toward the viewer and z up. */
 const TO_CAMERA: Vec3 = [0, CAMERA_COS, CAMERA_SIN];
-/** Tuned so that the sides are shaded like those of the trees and buildings. */
-const TO_LIGHT: Vec3 = [-0.5, 0.25, 0.83];
-const BASE_BRIGHTNESS = 0.8;
-const LIGHT_STRENGTH = 0.25;
+/** The same as `KLUCZ` in `tools/blender/blacha/styl.py`, which lights the trees and buildings. */
+const TO_LIGHT: Vec3 = [-0.41, 0.17, 0.9];
+const BASE_BRIGHTNESS = 0.72;
+const LIGHT_STRENGTH = 0.34;
 /** Where the shadow of a point falls for each pixel of its height. */
-const SHADOW_SLANT: Vec2 = { x: 0.45, y: 0.25 };
+const SHADOW_SLANT: Vec2 = { x: 0.46, y: -0.19 };
 
 /** `isLit` shows lamps in the colour in which they flash. */
 export function drawProp({ parts }: PropKind, pose: PropPose, isLit: boolean): PropDrawing {

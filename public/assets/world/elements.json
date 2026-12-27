@@ -1,34 +1,77 @@
 {
+  "groundSheet": {
+    "image": "ground.webp",
+    "frameWidth": 198,
+    "frameHeight": 102,
+    "pixelRatio": 1.5,
+    "surfaces": ["grass", "road", "sidewalk", "water"],
+    "plainFrames": {
+      "grass": [0, 0, 256, 257],
+      "road": [85, 85, 85, 85, 258],
+      "sidewalk": [170],
+      "water": [255, 255, 259]
+    }
+  },
   "ground": {
     "grass": {
       "grass": {
-        "images": ["grass-1.svg", "grass-2.svg", "grass-3.svg"],
         "solid": false,
         "speedLimitKmh": 40
       }
     },
-    "roads": { "road": { "images": ["road.svg"], "solid": false } },
-    "sidewalks": { "sidewalk": { "images": ["sidewalk.svg"], "solid": false } },
-    "water": { "water": { "images": ["water.svg"], "solid": true } }
+    "roads": {
+      "road": {
+        "solid": false
+      }
+    },
+    "sidewalks": {
+      "sidewalk": {
+        "solid": false
+      }
+    },
+    "water": {
+      "water": {
+        "solid": true
+      }
+    }
   },
   "objects": {
     "trees": {
       "tree": {
-        "images": ["tree.svg"],
+        "images": ["tree-1.webp", "tree-2.webp", "tree-3.webp", "tree-4.webp", "tree-5.webp"],
+        "pixelRatio": 2,
         "solid": true,
-        "anchor": [66, 126],
+        "anchor": [33.0, 89.0],
         "outline": [
-          [-32.91, -64.82],
-          [-25.98, -87.7],
-          [-18.19, -106.19],
-          [0, -114.38],
-          [18.19, -106.19],
-          [25.98, -87.7],
-          [32.91, -64.82],
-          [32.91, -35.18],
-          [0, -20.36],
-          [-32.91, -35.18]
+          [-32, -30],
+          [-30, -57],
+          [-27, -65],
+          [-25, -69],
+          [-23, -72],
+          [-15, -79],
+          [-2, -87],
+          [2, -87],
+          [15, -79],
+          [23, -72],
+          [25, -69],
+          [27, -65],
+          [30, -57],
+          [32, -30],
+          [32, -21],
+          [15, -2],
+          [14, -1],
+          [11, 1],
+          [5, 3],
+          [-5, 3],
+          [-11, 1],
+          [-14, -1],
+          [-15, -2],
+          [-32, -21]
         ],
+        "shadow": {
+          "image": "tree-shadow.webp",
+          "anchor": [24, 26]
+        },
         "footprint": [
           [-5, 0],
           [0, -2.5],
@@ -40,91 +83,177 @@
     "buildings": {
       "building-1": {
         "images": [
-          "building-1-cream.svg",
-          "building-1-terracotta.svg",
-          "building-1-mint.svg",
-          "building-1-blue.svg",
-          "building-1-mustard.svg"
+          "building-1-1.webp",
+          "building-1-2.webp",
+          "building-1-3.webp",
+          "building-1-4.webp",
+          "building-1-5.webp"
         ],
+        "pixelRatio": 2,
         "solid": true,
-        "anchor": [66, 65],
+        "anchor": [60.0, 66.0],
         "outline": [
-          [-54, -36],
-          [0, -63],
-          [54, -36],
-          [54, 0],
-          [0, 27],
-          [-54, 0]
-        ]
+          [-58, -34],
+          [-48, -41],
+          [-37, -47],
+          [-1, -65],
+          [1, -65],
+          [30, -63],
+          [37, -60],
+          [58, -34],
+          [58, -31],
+          [55, -3],
+          [1, 24],
+          [-1, 24],
+          [-55, -3],
+          [-58, -31]
+        ],
+        "shadow": {
+          "image": "building-1-shadow.webp",
+          "anchor": [58, 38]
+        }
       },
       "building-2": {
         "images": [
-          "building-2-cream.svg",
-          "building-2-terracotta.svg",
-          "building-2-mint.svg",
-          "building-2-blue.svg",
-          "building-2-mustard.svg"
+          "building-2-1.webp",
+          "building-2-2.webp",
+          "building-2-3.webp",
+          "building-2-4.webp",
+          "building-2-5.webp",
+          "building-2-piekarnia.webp",
+          "building-2-kwiaciarnia.webp"
         ],
+        "pixelRatio": 2,
         "solid": true,
-        "anchor": [66, 91],
+        "anchor": [62.0, 96.0],
         "outline": [
-          [-54, -62],
-          [0, -89],
-          [54, -62],
-          [54, 0],
-          [0, 27],
-          [-54, 0]
-        ]
+          [-60, -21],
+          [-58, -66],
+          [0, -95],
+          [30, -91],
+          [37, -88],
+          [58, -66],
+          [60, -21],
+          [60, -19],
+          [55, -3],
+          [1, 24],
+          [-1, 24],
+          [-55, -3],
+          [-60, -19]
+        ],
+        "shadow": {
+          "image": "building-2-shadow.webp",
+          "anchor": [58, 40]
+        }
       },
       "building-3": {
         "images": [
-          "building-3-cream.svg",
-          "building-3-terracotta.svg",
-          "building-3-mint.svg",
-          "building-3-blue.svg",
-          "building-3-mustard.svg"
+          "building-3-1.webp",
+          "building-3-2.webp",
+          "building-3-3.webp",
+          "building-3-4.webp",
+          "building-3-5.webp",
+          "building-3-pizzeria.webp",
+          "building-3-warsztat.webp"
         ],
+        "pixelRatio": 2,
         "solid": true,
-        "anchor": [66, 117],
+        "anchor": [62.0, 135.0],
         "outline": [
-          [-54, -88],
-          [0, -115],
-          [54, -88],
-          [54, 0],
-          [0, 27],
-          [-54, 0]
-        ]
+          [-60, -21],
+          [-58, -96],
+          [-13, -129],
+          [-9, -131],
+          [-6, -132],
+          [-1, -133],
+          [1, -133],
+          [6, -132],
+          [9, -131],
+          [13, -129],
+          [58, -96],
+          [60, -21],
+          [60, -19],
+          [55, -3],
+          [1, 24],
+          [-1, 24],
+          [-55, -3],
+          [-60, -19]
+        ],
+        "shadow": {
+          "image": "building-3-shadow.webp",
+          "anchor": [58, 44]
+        }
       },
       "building-4": {
         "images": [
-          "building-4-cream.svg",
-          "building-4-terracotta.svg",
-          "building-4-mint.svg",
-          "building-4-blue.svg",
-          "building-4-mustard.svg"
+          "building-4-1.webp",
+          "building-4-2.webp",
+          "building-4-3.webp",
+          "building-4-4.webp",
+          "building-4-5.webp"
         ],
+        "pixelRatio": 2,
         "solid": true,
-        "anchor": [66, 143],
+        "anchor": [60.0, 163.0],
         "outline": [
-          [-54, -114],
-          [0, -141],
-          [54, -114],
-          [54, 0],
-          [0, 27],
-          [-54, 0]
-        ]
+          [-58, -124],
+          [-57, -125],
+          [-15, -156],
+          [-9, -159],
+          [-6, -160],
+          [-1, -161],
+          [1, -161],
+          [6, -160],
+          [9, -159],
+          [15, -156],
+          [57, -125],
+          [58, -124],
+          [58, -115],
+          [55, -3],
+          [1, 24],
+          [-1, 24],
+          [-55, -3],
+          [-58, -115]
+        ],
+        "shadow": {
+          "image": "building-4-shadow.webp",
+          "anchor": [58, 48]
+        }
       }
     }
   },
   "symbols": {
-    "1": { "ground": "sidewalk", "object": "building-1" },
-    "2": { "ground": "sidewalk", "object": "building-2" },
-    "3": { "ground": "sidewalk", "object": "building-3" },
-    "4": { "ground": "sidewalk", "object": "building-4" },
-    ".": { "ground": "grass" },
-    "#": { "ground": "road" },
-    ":": { "ground": "sidewalk" },
-    "~": { "ground": "water" },
-    "T": { "ground": "grass", "object": "tree" }
+    "1": {
+      "ground": "sidewalk",
+      "object": "building-1"
+    },
+    "2": {
+      "ground": "sidewalk",
+      "object": "building-2"
+    },
+    "3": {
+      "ground": "sidewalk",
+      "object": "building-3"
+    },
+    "4": {
+      "ground": "sidewalk",
+      "object": "building-4"
+    },
+    ".": {
+      "ground": "grass"
+    },
+    "#": {
+      "ground": "road"
+    },
+    ":": {
+      "ground": "sidewalk"
+    },
+    "~": {
+      "ground": "water"
+    },
+    "T": {
+      "ground": "grass",
+      "object": "tree"
+    }
   }
 }

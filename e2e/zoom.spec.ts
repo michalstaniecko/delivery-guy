@@ -22,12 +22,9 @@ for (const cameraHeight of [100, 200]) {
       localStorage.setItem('delivery-guy:tuning', JSON.stringify(tuning));
     }, cameraHeight);
     await openStartScreen(page);
-    await page.getByRole('button', { name: 'Opcje' }).click();
-    // Lines of text on the screen would pass for seams.
-    await page.getByText('Wyłączone').click();
-    await page.getByLabel('Podpowiedź sterowania').uncheck();
-    await page.getByRole('button', { name: 'Wróć' }).click();
     await page.getByRole('button', { name: 'Zacznij zmianę' }).click();
+    // Walls, windows and text have straight edges that would pass for seams.
+    await page.evaluate(() => window.__DG__!.showOnlyGround());
     for (const tile of VIEWS) {
       await page.evaluate((to) => window.__DG__!.placeCar(to, 0.3), tile);
       await page.waitForTimeout(1200);

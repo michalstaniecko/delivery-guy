@@ -1,4 +1,4 @@
-"""Pickup terenowy. Opcje renderu: scena.py."""
+"""Pickup terenowy. Tu sa same bryly; lakier, kola, cien i arkusze gry robi blacha/auta.py (docs/grafika.md)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from scena import *
