@@ -2,13 +2,16 @@
 
 Wszystko, z czego zbudowana jest plansza, leży w tym folderze. Dodanie elementu lub mapy nie wymaga zmian w kodzie gry.
 
-| Co                                                                       | Gdzie                                                              |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| Obrazki elementów, folder na grupę                                       | `grass/`, `roads/`, `sidewalks/`, `water/`, `trees/`, `buildings/` |
-| Katalog elementów: grupy, kolizje, zakotwiczenie, znaki używane w mapach | `elements.json`                                                    |
-| Elementy uliczne, które można zniszczyć: model, masa, zestawy, znaki     | `props.json`                                                       |
-| Mapy                                                                     | `maps/*.json`                                                      |
-| Lista map do wyboru w menu                                               | `maps.json`                                                        |
+Obrazki powstają ze skryptów Blendera. Zanim zmienisz wygląd, przeczytaj [`docs/grafika.md`](../../../docs/grafika.md): styl, paleta i przebudowa.
+
+| Co                                                                       | Gdzie                  |
+| ------------------------------------------------------------------------ | ---------------------- |
+| Podłoże: trawa, droga, chodnik i woda w każdym układzie                  | `ground.webp`          |
+| Obrazki obiektów i ich cieni, folder na grupę                            | `trees/`, `buildings/` |
+| Katalog elementów: grupy, kolizje, zakotwiczenie, znaki używane w mapach | `elements.json`        |
+| Elementy uliczne, które można zniszczyć: model, masa, zestawy, znaki     | `props.json`           |
+| Mapy                                                                     | `maps/*.json`          |
+| Lista map do wyboru w menu                                               | `maps.json`            |
 
 ## Nowa mapa
 
@@ -25,7 +28,7 @@ Utwórz `maps/nazwa.json` i otwórz grę z `?map=nazwa` w adresie. Bez parametru
 - `spawn.direction`: kierunek jazdy na starcie, `+col` (w prawo w dół ekranu), `-col`, `+row` (w lewo w dół) lub `-row`.
 - `places` (opcjonalnie): magazyn (`depot`) i adresy (`deliveries`), każdy z polami `id`, `name`, `col`, `row`, `cols`, `rows`. To prostokąty kafelków, na których auto się zatrzymuje. Na mapie bez `places` można tylko jeździć. Razem z `places` podaj `shift`: czas zmiany (`durationSeconds`) i czas na trzecią gwiazdkę (`threeStarSeconds`), w sekundach. Przykład: `maps/zielona-dolina.json`.
 - `street` (opcjonalnie): elementy uliczne, rysowane tak samo jak `layout` i w tym samym rozmiarze, spacja to brak elementu. Znaki są niżej.
-- Droga o szerokości dwóch kafelków dostaje linię środkową automatycznie.
+- Droga o szerokości dwóch kafelków dostaje automatycznie linię środkową, a przed skrzyżowaniem przejście dla pieszych. Chodniki i trawniki same dostają krawężniki.
 - `npm test` sprawdza każdą mapę z tego folderu: czy drogi się łączą, nie dochodzą do krawędzi, a auto startuje na drodze i ma miejsce.
 
 ## Znaki
@@ -67,17 +70,22 @@ Nowy element to wpis w `props.json`, bez zmian w kodzie:
 
 ## Nowy element
 
-1. Wrzuć obrazek SVG, PNG lub WebP do folderu grupy. Nowa grupa to nowy folder.
-2. Dodaj wpis w `elements.json`, pod `ground` (podłoże) albo `objects` (to, co stoi na podłożu).
+Obiekt, czyli coś, co stoi na podłożu:
+
+1. Dodaj model w `tools/blender/blacha/` i wyrenderuj go według [`docs/grafika.md`](../../../docs/grafika.md) albo wrzuć obrazek WebP, PNG lub SVG do folderu grupy. Nowa grupa to nowy folder.
+2. Dodaj wpis w `elements.json` pod `objects`.
 3. Przypisz mu znak w `symbols`: podłoże i opcjonalnie obiekt na nim.
 
-Pola wpisu:
+Pola wpisu (wszystkie pozycje w pikselach świata, nie obrazka):
 
 - `images`: warianty wyglądu. Gra wybiera jeden dla każdego kafelka, zawsze ten sam.
+- `pixelRatio` (domyślnie 1): ile pikseli obrazka przypada na piksel świata. Obrazki z Blendera mają 2, żeby były ostre z bliska.
 - `solid`: czy auto się od niego odbija.
-- `speedLimitKmh` (tylko podłoże, opcjonalnie): najwyższa prędkość auta na tym podłożu.
-- `anchor` (tylko obiekty): piksel obrazka, licząc od lewego górnego rogu, który stoi na środku kafelka.
-- `outline` (tylko obiekty): punkty obrysu względem `anchor`. Na ich podstawie obiekt robi się przezroczysty, gdy zasłania auto.
-- `footprint` (tylko obiekty z `solid: true`, opcjonalnie): punkty obszaru, który obiekt zajmuje na ziemi, w pikselach obrazka względem `anchor`. Auto odbija się tylko od niego, więc pod szerszą górą, np. koroną drzewa, da się przejechać. Podaj co najmniej 3 punkty (gra bierze ich wypukły obrys) i nie wychodź poza kafelek. Pień o szerokości 10 px to `[[-5, 0], [0, -2.5], [5, 0], [0, 2.5]]`. Bez `footprint` obiekt zajmuje cały kafelek. Tak zostaw budynki i murki, które stoją obok siebie, bo pełne kafelki łączą się w gładką ścianę.
+- `anchor`: punkt obrazka, licząc od lewego górnego rogu, który stoi na środku kafelka.
+- `shadow` (opcjonalnie): obrazek cienia na ziemi (`image`, zawsze 1 piksel na piksel świata) i jego `anchor`. Cień maluj pełnym kolorem, gra sama robi go przezroczystym.
+- `outline`: punkty obrysu względem `anchor`. Na ich podstawie obiekt robi się przezroczysty, gdy zasłania auto.
+- `footprint` (tylko z `solid: true`, opcjonalnie): punkty obszaru, który obiekt zajmuje na ziemi, względem `anchor`. Auto odbija się tylko od niego, więc pod szerszą górą, np. koroną drzewa, da się przejechać. Podaj co najmniej 3 punkty (gra bierze ich wypukły obrys) i nie wychodź poza kafelek. Pień o szerokości 10 px to `[[-5, 0], [0, -2.5], [5, 0], [0, 2.5]]`. Bez `footprint` obiekt zajmuje cały kafelek. Tak zostaw budynki i murki, które stoją obok siebie, bo pełne kafelki łączą się w gładką ścianę.
 
-Kafelek to romb 128×64 px. Obrazek podłoża ma 132×68 px, żeby sąsiednie kafelki zachodziły na siebie bez szpar. Obiekt zajmuje jeden kafelek. Grupa `roads` oznacza drogi, więc nowe nawierzchnie dróg dodawaj do niej.
+Kafelek to romb 128×64 px. Obiekt zajmuje jeden kafelek.
+
+Podłoże ma w `elements.json` tylko zachowanie: `solid` i `speedLimitKmh` (opcjonalnie, najwyższa prędkość auta). Wygląd jest w `ground.webp`, opisanym w `groundSheet`: jedna klatka pokazuje róg między czterema kafelkami, więc nową powierzchnię trzeba wyrenderować razem z pozostałymi. Grupa `roads` oznacza drogi, a `sidewalks` chodniki.

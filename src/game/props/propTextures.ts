@@ -10,8 +10,8 @@ const TEXTURE_MAX_WIDTH = 2048;
 const TEXTURE_GAP = 2;
 /** Drawn larger than shown, as the camera can come closer. */
 const TEXTURE_SCALE = 2;
-export const SHADOW_COLOR = 0x1f2b1c;
-export const SHADOW_ALPHA = 0.25;
+export const SHADOW_COLOR = 0x16222e;
+export const SHADOW_ALPHA = 0.34;
 
 interface PropImage {
   drawing: PropDrawing;

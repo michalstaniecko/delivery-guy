@@ -31,7 +31,7 @@ export interface MeshPart {
   blinkColor: number | undefined;
 }
 
-const DEFAULT_SIDES = 8;
+const DEFAULT_SIDES = 12;
 
 export function buildPart(id: string, part: PartEntry): MeshPart {
   const { at = [0, 0, 0], color, blinkColor } = part;

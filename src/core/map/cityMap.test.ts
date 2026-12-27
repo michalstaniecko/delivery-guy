@@ -5,13 +5,14 @@ import type { MapLegend } from '../world/elements';
 import { CityMap, mapScreenBounds, parseCityMap } from './cityMap';
 import { roadCentreLines } from './roadMarkings';
 
-const grass = { id: 'grass', group: 'grass', images: ['grass'], solid: false };
-const road = { id: 'road', group: 'roads', images: ['road'], solid: false };
-const water = { id: 'water', group: 'water', images: ['water'], solid: true };
+const grass = { id: 'grass', group: 'grass', solid: false };
+const road = { id: 'road', group: 'roads', solid: false };
+const water = { id: 'water', group: 'water', solid: true };
 const tree = {
   id: 'tree',
   group: 'trees',
   images: ['tree'],
+  pixelRatio: 1,
   solid: true,
   anchor: { x: 0, y: 0 },
   outline: [],
@@ -152,9 +153,9 @@ describe('mapScreenBounds', () => {
 
 describe('roadCentreLines', () => {
   it('marks the middle of a two-tile road but not its crossing', () => {
-    const map = parseCityMap(['.##.', '####', '####', '.##.'], legend);
+    const map = parseCityMap(['..##..', '..##..', '######', '######', '..##..', '..##..'], legend);
     const lines = roadCentreLines(map);
-    // Arms: north (row 0) and south (row 3) run along rows; west/east (col 0, 3) along cols.
+    // Arms: north (row 0) and south (row 5) run along rows; west/east (col 0, 5) along cols.
     expect(lines).toHaveLength(4);
   });
 

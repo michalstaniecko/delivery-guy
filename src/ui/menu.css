@@ -1,13 +1,13 @@
 :root {
-  --paper: #f6ecd6;
-  --paper-shade: #e9dbbb;
-  --ink: #1d2a1f;
-  --ink-soft: #4c5a4c;
-  --address: #c92f66;
-  --depot: #3f7fe0;
-  --served: #4fa65a;
-  --parcel: #d9a05b;
-  --star: #e0a526;
+  --paper: #f1f5f4;
+  --paper-shade: #d3e0e0;
+  --ink: #16222e;
+  --ink-soft: #45586a;
+  --address: #c2205e;
+  --depot: #1d4e7a;
+  --served: #2f8f46;
+  --parcel: #f2b705;
+  --star: #f2b705;
 }
 
 .menu {
@@ -17,7 +17,7 @@
   place-items: center;
   padding: 24px;
   box-sizing: border-box;
-  background: rgb(29 42 31 / 0.55);
+  background: rgb(22 34 46 / 0.55);
   color: var(--ink);
   font:
     17px/1.45 system-ui,
@@ -25,7 +25,7 @@
 }
 
 .menu[data-root='start'] {
-  background: linear-gradient(90deg, rgb(29 42 31 / 0.6), rgb(29 42 31 / 0) 75%);
+  background: linear-gradient(90deg, rgb(22 34 46 / 0.6), rgb(22 34 46 / 0) 75%);
 }
 
 .menu[hidden],
@@ -164,7 +164,7 @@
   display: grid;
   justify-items: center;
   padding: 4px 6px 8px;
-  border: 2px solid rgb(29 42 31 / 0.35);
+  border: 2px solid rgb(22 34 46 / 0.35);
   border-radius: 6px;
   font-size: 15px;
   line-height: 1.35;
@@ -230,8 +230,8 @@
 }
 
 .button--primary:hover {
-  border-color: #a92053;
-  background: #a92053;
+  border-color: #a11a4e;
+  background: #a11a4e;
 }
 
 .menu :focus-visible,
@@ -246,9 +246,9 @@
   top: 84px;
   left: 16px;
   padding: 6px 12px;
-  border-color: rgb(241 228 200 / 0.7);
-  background: rgb(29 42 31 / 0.85);
-  color: #f1e4c8;
+  border-color: rgb(246 244 238 / 0.7);
+  background: rgb(22 34 46 / 0.85);
+  color: #f6f4ee;
   font-size: 15px;
 }
 
@@ -271,7 +271,7 @@
 }
 
 .star {
-  color: #c9bb9b;
+  color: #b9cccd;
 }
 
 .star--earned {
@@ -371,16 +371,16 @@ kbd {
   border: 2px solid var(--address);
   border-radius: 8px;
   background: var(--ink);
-  color: #f1e4c8;
+  color: #f6f4ee;
   font-size: 14px;
 }
 
 .badge b {
-  color: #f4d27a;
+  color: #ffd34a;
 }
 
 .badge--nearest {
-  background: #f1e4c8;
+  background: #f6f4ee;
   color: var(--ink);
   font-weight: 700;
 }

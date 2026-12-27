@@ -21,10 +21,10 @@ import {
 const VIEW_MARGIN = 128;
 /** Flashing yellow means that drivers sort out the right of way themselves, as they do here. */
 const BLINK_SECONDS = 0.5;
-const WATER_COLOR = 0xdaf3ff;
-const PUDDLE_COLOR = 0x5f9fc0;
+const WATER_COLOR = 0xcfeaf5;
+const PUDDLE_COLOR = 0x2f9fcf;
 const PUDDLE_RADIUS = 44;
-const STUMP_COLOR = 0x3a3f45;
+const STUMP_COLOR = 0x16222e;
 
 /** One prop on screen: a ready image while it is untouched, drawn anew once it was hit. */
 interface PropFigure {

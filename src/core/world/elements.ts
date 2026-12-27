@@ -3,6 +3,7 @@ import { convexHull, type ConvexPolygon } from '../polygon';
 
 /** Shape of `public/assets/world/elements.json`; elements are listed as group → id → element. */
 export interface WorldElementsFile {
+  groundSheet: GroundSheet;
   ground: Groups<GroundEntry>;
   objects: Groups<ObjectEntry>;
   symbols: Readonly<Record<string, { ground: string; object?: string }>>;
@@ -10,17 +11,35 @@ export interface WorldElementsFile {
 
 type Groups<Entry> = Readonly<Record<string, Readonly<Record<string, Entry>>>>;
 
+/** One image with the ground drawn around every possible corner between four tiles. */
+export interface GroundSheet {
+  /** File name in `public/assets/world`. */
+  image: string;
+  frameWidth: number;
+  frameHeight: number;
+  /** Pixels of the image for each pixel of the world. */
+  pixelRatio: number;
+  /** Ids of ground elements, in the order that numbers the frames. */
+  surfaces: readonly string[];
+  /** Frames for a corner inside a single surface, one of which is picked for each corner. */
+  plainFrames: Readonly<Record<string, readonly number[]>>;
+}
+
 interface GroundEntry {
-  /** File names inside the group's folder; each tile gets one of them. */
-  images: readonly string[];
   solid: boolean;
   /** Fastest a car can go on this ground; left out when nothing slows it. */
   speedLimitKmh?: number;
 }
 
 interface ObjectEntry extends GroundEntry {
-  /** Pixel of the image, from its top left, that stands on the centre of the tile. */
+  /** File names inside the group's folder; each tile gets one of them. */
+  images: readonly string[];
+  /** Pixels of the images for each pixel of the world, which all positions below are given in. */
+  pixelRatio?: number;
+  /** Point of the image, from its top left, that stands on the centre of the tile. */
   anchor: Pixel;
+  /** What is in shade on the ground, painted with full strength; the game makes it see-through. */
+  shadow?: { image: string; anchor: Pixel };
   /** Points around the object on screen, relative to the anchor. */
   outline: readonly Pixel[];
   /**
@@ -36,15 +55,17 @@ type Pixel = readonly [x: number, y: number];
 export interface GroundElement {
   id: string;
   group: string;
-  /** Paths relative to `public/assets/world`, which are also the texture keys. */
-  images: readonly string[];
   solid: boolean;
   speedLimitKmh?: number;
 }
 
 /** Something that rises above a tile, e.g. a tree or a building. */
 export interface ObjectElement extends GroundElement {
+  /** Paths relative to `public/assets/world`, which are also the texture keys. */
+  images: readonly string[];
+  pixelRatio: number;
   anchor: Vec2;
+  shadow?: { image: string; anchor: Vec2 };
   outline: ConvexPolygon;
   /** Solid area on the ground in world space, relative to the tile's centre; else the whole tile. */
   footprint?: ConvexPolygon;
@@ -60,6 +81,8 @@ export interface MapCell {
 export type MapLegend = Readonly<Record<string, MapCell>>;
 
 export interface WorldElements {
+  groundSheet: GroundSheet;
+  /** Every image of an object or its shadow. */
   images: readonly string[];
   legend: MapLegend;
 }
@@ -67,35 +90,56 @@ export interface WorldElements {
 export function parseWorldElements(file: WorldElementsFile): WorldElements {
   const ground = indexById(file.ground, toGroundElement);
   const objects = indexById(file.objects, (id, group, entry): ObjectElement => {
-    const { anchor, outline, footprint } = entry;
+    const { images, pixelRatio = 1, anchor, outline, shadow, footprint } = entry;
+    if (images.length === 0) throw new Error(`World element '${id}' has no images`);
     return {
       ...toGroundElement(id, group, entry),
+      images: images.map((file) => `${group}/${file}`),
+      pixelRatio,
       anchor: toPoint(anchor),
+      ...(shadow && {
+        shadow: { image: `${group}/${shadow.image}`, anchor: toPoint(shadow.anchor) },
+      }),
       outline: convexHull(outline.map(toPoint)),
       ...(footprint && { footprint: toFootprint(id, entry.solid, footprint) }),
     };
   });
+  for (const id of ground.keys()) assertIsDrawn(id, file.groundSheet);
   const legend = Object.entries(file.symbols).map(([symbol, cell]) => {
     if ([...symbol].length !== 1) throw new Error(`Map symbol '${symbol}' must be one character`);
     return [symbol, toCell(symbol, cell, ground, objects)] as const;
   });
   return {
-    images: [...ground.values(), ...objects.values()].flatMap(({ images }) => images),
+    groundSheet: file.groundSheet,
+    images: [...objects.values()].flatMap(({ images, shadow }) =>
+      shadow ? [...images, shadow.image] : images,
+    ),
     legend: Object.fromEntries(legend),
   };
 }
 
-/** Stable pseudo-random choice of an image, so a tile looks the same on every run. */
-export function pickImage({ images }: GroundElement, seedA: number, seedB: number): string {
-  const hash = (Math.imul(seedA + 1, 73856093) ^ Math.imul(seedB + 1, 19349663)) >>> 0;
-  return images[hash % images.length]!;
+/** Stable pseudo-random choice, so a tile looks the same on every run. */
+export function pickVariant<Variant>(
+  variants: readonly Variant[],
+  seedA: number,
+  seedB: number,
+): Variant {
+  let hash = Math.imul(seedA + 1, 73856093) ^ Math.imul(seedB + 1, 19349663);
+  // Without mixing, a few variants would form diagonal stripes across the map.
+  hash = Math.imul(hash ^ (hash >>> 15), 0x2c1b3c6d);
+  hash = (hash ^ (hash >>> 13)) >>> 0;
+  return variants[hash % variants.length]!;
+}
+
+function assertIsDrawn(id: string, { surfaces, plainFrames }: GroundSheet): void {
+  if (!surfaces.includes(id) || !plainFrames[id]?.length) {
+    throw new Error(`The ground sheet does not show world element '${id}'`);
+  }
 }
 
 function toGroundElement(id: string, group: string, entry: GroundEntry): GroundElement {
-  if (entry.images.length === 0) throw new Error(`World element '${id}' has no images`);
-  const images = entry.images.map((file) => `${group}/${file}`);
   const { solid, speedLimitKmh } = entry;
-  return { id, group, images, solid, ...(speedLimitKmh !== undefined && { speedLimitKmh }) };
+  return { id, group, solid, ...(speedLimitKmh !== undefined && { speedLimitKmh }) };
 }
 
 function toPoint([x, y]: Pixel): Vec2 {

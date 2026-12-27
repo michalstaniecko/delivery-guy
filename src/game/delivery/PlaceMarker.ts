@@ -8,7 +8,7 @@ import { DELIVERY_COLOURS } from './deliveryStyle';
 /** What a place means to the player now; also names its colour. */
 export type MarkerStatus = 'depot' | 'address' | 'served' | 'idle';
 
-const FILL_ALPHA = { depot: 0.55, address: 0.55, served: 0.35, idle: 0.25 } as const;
+const FILL_ALPHA = { depot: 0.8, address: 0.8, served: 0.35, idle: 0.25 } as const;
 const LABEL_GAP = 6;
 
 /** The painted stopping area of a place. Targets are named by their `TargetBadge` instead. */

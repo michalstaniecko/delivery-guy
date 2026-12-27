@@ -1,7 +1,10 @@
-/** Colours of what is drawn from the map's shape; world elements have their own images. */
+/** Colours of what is drawn from the map's shape; the rest of the style is in `docs/grafika.md`. */
 export const PALETTE = {
-  roadCentreLine: 0xf4d27a,
-  mapSkirtLeft: 0x8a6a48,
-  mapSkirtRight: 0x6e523a,
-  mapSkirtLip: 0x79b25d,
+  roadPaint: 0xf2efe6,
+  /** The tin tray that the city stands on. */
+  tray: 0xc8372d,
+  trayHighlight: 0xe8735f,
+  trayStripe: 0xf2efe6,
+  traySideLeft: 0xa52b23,
+  traySideRight: 0x7f1f1a,
 } as const;

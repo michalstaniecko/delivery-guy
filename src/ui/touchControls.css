@@ -1,8 +1,8 @@
 .touch {
   --button: min(76px, 21vw);
   --edge: min(16px, 3vw);
-  --touch-face: rgb(29 42 31 / 0.6);
-  --touch-line: rgb(241 228 200 / 0.75);
+  --touch-face: rgb(22 34 46 / 0.6);
+  --touch-line: rgb(246 244 238 / 0.75);
 }
 
 .touch[hidden] {
@@ -51,7 +51,7 @@
   border: 2px solid var(--touch-line);
   border-radius: 14px;
   background: var(--touch-face);
-  color: #f1e4c8;
+  color: #f6f4ee;
   font:
     700 15px/1 system-ui,
     sans-serif;
@@ -77,8 +77,8 @@
 }
 
 .touch__button--held {
-  border-color: #f1e4c8;
-  background: #f1e4c8;
+  border-color: #f6f4ee;
+  background: #f6f4ee;
   color: var(--ink);
 }
 
@@ -113,5 +113,5 @@
 
 .touch__knob {
   inset: 28px;
-  background: #f1e4c8;
+  background: #f6f4ee;
 }

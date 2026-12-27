@@ -1,10 +1,10 @@
 export const DELIVERY_COLOURS = {
-  depot: 0x3f7fe0,
-  address: 0xe0457b,
-  served: 0x4fa65a,
+  depot: 0x1d4e7a,
+  address: 0xd9276b,
+  served: 0x2f8f46,
   idle: 0x8b919b,
-  parcel: 0xd9a05b,
-  panel: 0x1d2a1f,
-  light: 0xf1e4c8,
-  star: 0xf4d27a,
+  parcel: 0xf2b705,
+  panel: 0x16222e,
+  light: 0xf6f4ee,
+  star: 0xffd34a,
 } as const;

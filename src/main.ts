@@ -20,7 +20,7 @@ function drawWithOneShader(game: Phaser.Game): void {
 new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
-  backgroundColor: '#1d2a1f',
+  backgroundColor: '#16222e',
   scale: {
     mode: Phaser.Scale.RESIZE,
     width: window.innerWidth,

@@ -7,7 +7,7 @@ const PIXELS_PER_TILE = 16;
 const BLOCK_CORNER_RADIUS = 1.1;
 /** Hides the thin gaps between neighbouring tiles. */
 const OVERLAP = 0.04;
-const COLOURS = { street: '#ffffff', water: '#5fb4e6' } as const;
+const COLOURS = { street: '#ffffff', water: '#2f9fcf' } as const;
 
 /** Streets and water of the whole map along its grid, transparent elsewhere. */
 export interface MinimapGround {

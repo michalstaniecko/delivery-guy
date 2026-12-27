@@ -1,50 +1,62 @@
 import type Phaser from 'phaser';
 import { tileCenterToWorld, worldToScreen } from '../../core/iso';
 import { mapScreenBounds, type CityMap } from '../../core/map/cityMap';
-import { splitIntoChunks, type MapChunk } from '../../core/map/mapChunks';
+import { itemsIn, splitIntoChunks } from '../../core/map/mapChunks';
 import { growRect, rectsOverlap, type ScreenRect } from '../../core/screenRect';
-import { pickImage } from '../../core/world/elements';
+import type { GroundSheet } from '../../core/world/elements';
+import { GROUND_MARGIN, groundCorners, type GroundCorner } from '../../core/world/groundCorners';
 import { GROUND_DEPTH } from './depth';
-import { GroundOverlay, MAP_SKIRT_HEIGHT } from './groundOverlay';
-import { WORLD_TEXTURE_KEY } from './worldAssets';
+import { GroundOverlay, TRAY_HEIGHT } from './groundOverlay';
+import { GROUND_TEXTURE_KEY, WORLD_TEXTURE_KEY } from './worldAssets';
 
 const CHUNK_SIZE = 1024;
-/** Ground images are this much larger than a tile on each side so neighbours overlap without seams. */
-const GROUND_IMAGE_OVERLAP = 2;
 /** Wide enough to cover a whole screen pixel when the camera is zoomed out. */
 const CHUNK_OVERLAP = 4;
 /** Far enough ahead that chunks are ready before they come into view, one per frame. */
 const BAKE_MARGIN = 512;
 /** Larger than BAKE_MARGIN, so driving back and forth does not bake the same chunk again. */
 const RELEASE_MARGIN = 1024;
+const SHADOW_ALPHA = 0.34;
+const SHADOW_SIZE = CHUNK_SIZE + 2 * CHUNK_OVERLAP;
 
-interface GroundChunk extends MapChunk {
+interface GroundChunk {
+  area: ScreenRect;
   texture?: Phaser.GameObjects.RenderTexture | undefined;
 }
 
+interface GroundShadow {
+  image: string;
+  area: ScreenRect;
+}
+
 /**
- * The flat part of a map, baked in chunks that exist only near the camera. A single
- * texture would exceed the GPU's size limit on larger maps.
+ * The flat part of a map with the shadows of its buildings and trees, baked in chunks that exist
+ * only near the camera. A single texture would exceed the GPU's size limit on larger maps.
  */
 export class GroundView {
   readonly bounds: ScreenRect;
   private readonly chunks: GroundChunk[];
+  private readonly corners: readonly GroundCorner[];
+  private readonly shadows: readonly GroundShadow[];
   private readonly overlay: GroundOverlay;
+  /** Shadows are gathered here first, as they do not add up where they overlap. */
+  private readonly shade: Phaser.GameObjects.RenderTexture;
 
   constructor(
     private readonly scene: Phaser.Scene,
     map: CityMap,
+    private readonly sheet: GroundSheet,
   ) {
-    const tiles = mapScreenBounds(map);
-    this.bounds = { ...tiles, height: tiles.height + MAP_SKIRT_HEIGHT };
-    this.chunks = splitIntoChunks(
-      map,
-      this.bounds,
-      CHUNK_SIZE,
-      GROUND_IMAGE_OVERLAP,
-      CHUNK_OVERLAP,
-    );
+    this.bounds = groundBounds(map);
+    this.chunks = splitIntoChunks(this.bounds, CHUNK_SIZE, CHUNK_OVERLAP).map((area) => ({
+      area,
+    }));
+    this.corners = groundCorners(map, sheet);
+    this.shadows = groundShadows(scene, map);
     this.overlay = new GroundOverlay(scene, map);
+    const size = { width: SHADOW_SIZE, height: SHADOW_SIZE };
+    this.shade = scene.make.renderTexture(size, false).setOrigin(0).setAlpha(SHADOW_ALPHA);
+    scene.events.once('shutdown', () => this.shade.destroy());
   }
 
   /**
@@ -57,9 +69,9 @@ export class GroundView {
     const keepArea = growRect(view, RELEASE_MARGIN);
     for (const chunk of this.chunks) {
       if (!chunk.texture && rectsOverlap(chunk.area, view)) {
-        chunk.texture = this.bake(chunk);
+        chunk.texture = this.bake(chunk.area);
       } else if (!chunk.texture && mayBakeAhead && rectsOverlap(chunk.area, bakeArea)) {
-        chunk.texture = this.bake(chunk);
+        chunk.texture = this.bake(chunk.area);
         mayBakeAhead = false;
       } else if (chunk.texture && !rectsOverlap(chunk.area, keepArea)) {
         chunk.texture.destroy();
@@ -68,18 +80,62 @@ export class GroundView {
     }
   }
 
-  private bake({ area, tiles }: MapChunk): Phaser.GameObjects.RenderTexture {
+  /** As sharp as the ground sheet, as the camera shows the world larger than one to one. */
+  private bake(area: ScreenRect): Phaser.GameObjects.RenderTexture {
+    const { pixelRatio } = this.sheet;
     const texture = this.scene.add
-      .renderTexture(area.x, area.y, area.width, area.height)
+      .renderTexture(area.x, area.y, area.width * pixelRatio, area.height * pixelRatio)
       .setOrigin(0)
+      .setScale(1 / pixelRatio)
       .setDepth(GROUND_DEPTH);
-    for (const { col, row, cell } of tiles) {
-      const screen = worldToScreen(tileCenterToWorld({ col, row }));
-      const image = pickImage(cell.ground, col, row);
-      texture.stamp(WORLD_TEXTURE_KEY, image, screen.x - area.x, screen.y - area.y);
+    for (const { frame, area: place } of itemsIn(this.corners, area)) {
+      texture.stamp(
+        GROUND_TEXTURE_KEY,
+        frame,
+        (place.x - area.x) * pixelRatio,
+        (place.y - area.y) * pixelRatio,
+        { originX: 0, originY: 0 },
+      );
     }
-    texture.draw(this.overlay.drawnFor(area), -area.x, -area.y);
+    const paint = this.overlay.drawnFor(area).setScale(pixelRatio);
+    texture.draw(paint, -area.x * pixelRatio, -area.y * pixelRatio);
+    this.castShadows(area);
+    texture.draw(this.shade.setScale(pixelRatio));
     texture.render();
     return texture;
   }
+
+  private castShadows(area: ScreenRect): void {
+    this.shade.clear();
+    for (const { image, area: place } of itemsIn(this.shadows, area)) {
+      this.shade.stamp(WORLD_TEXTURE_KEY, image, place.x - area.x, place.y - area.y, {
+        originX: 0,
+        originY: 0,
+      });
+    }
+    this.shade.render();
+  }
+}
+
+function groundBounds(map: CityMap): ScreenRect {
+  const { x, y, width, height } = mapScreenBounds(map);
+  return {
+    x: x - GROUND_MARGIN.width,
+    y: y - GROUND_MARGIN.height,
+    width: width + 2 * GROUND_MARGIN.width,
+    height: height + 2 * GROUND_MARGIN.height + TRAY_HEIGHT,
+  };
+}
+
+function groundShadows(scene: Phaser.Scene, map: CityMap): GroundShadow[] {
+  const shadows: GroundShadow[] = [];
+  for (const { col, row, cell } of map.tilesBackToFront()) {
+    const shadow = cell.object?.shadow;
+    if (!shadow) continue;
+    const { image, anchor } = shadow;
+    const { x, y } = worldToScreen(tileCenterToWorld({ col, row }));
+    const { width, height } = scene.textures.getFrame(WORLD_TEXTURE_KEY, image)!;
+    shadows.push({ image, area: { x: x - anchor.x, y: y - anchor.y, width, height } });
+  }
+  return shadows;
 }

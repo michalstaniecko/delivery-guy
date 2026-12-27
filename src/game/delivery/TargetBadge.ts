@@ -15,8 +15,8 @@ const NEAREST_SCALE = 1.12;
 const SLIDE_RATE = 14;
 const TEXT_COLOURS = {
   name: HUD_TEXT_STYLE.color,
-  distance: '#f4d27a',
-  onLight: '#1d2a1f',
+  distance: '#ffd34a',
+  onLight: '#16222e',
 } as const;
 
 /** The name of a target and its distance in a frame, with an arrow circling it. */

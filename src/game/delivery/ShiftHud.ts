@@ -9,7 +9,7 @@ import { DELIVERY_COLOURS } from './deliveryStyle';
 const PARCEL_SIZE = 22;
 const PARCEL_GAP = 6;
 const OBJECTIVE_PADDING = { x: 16, y: 8 } as const;
-const OBJECTIVE_BACKGROUND = 'rgba(29, 42, 31, 0.85)';
+const OBJECTIVE_BACKGROUND = 'rgba(22, 34, 46, 0.85)';
 const LAST_SECONDS = 30;
 const LAST_SECONDS_COLOUR = '#ff8f7a';
 

@@ -12,7 +12,7 @@ import { drawMinimapGround, type MinimapGround } from './minimapGround';
 import './minimap.css';
 
 const GRID_TURN = Math.PI / 4;
-const DISC = { colour: '20, 28, 24', alpha: 0.72, solidShare: 0.8 } as const;
+const DISC = { colour: '22, 34, 46', alpha: 0.72, solidShare: 0.8 } as const;
 const STREET_ALPHA = 0.95;
 /** Half of the width that a mark takes, border included. */
 const MARK_RADIUS = { nearest: 10.5, depot: 8.5, other: 6.5 } as const;

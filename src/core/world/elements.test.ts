@@ -1,18 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { parseWorldElements, pickImage, type WorldElementsFile } from './elements';
+import { parseWorldElements, pickVariant, type WorldElementsFile } from './elements';
 import { readElementsFile, worldFileExists } from './worldFiles';
 
 const file: WorldElementsFile = {
-  ground: {
-    grass: { meadow: { images: ['a.svg', 'b.svg'], solid: false } },
-    water: { pond: { images: ['pond.svg'], solid: true } },
+  groundSheet: {
+    image: 'ground.webp',
+    frameWidth: 132,
+    frameHeight: 68,
+    pixelRatio: 1,
+    surfaces: ['meadow', 'pond'],
+    plainFrames: { meadow: [0, 16], pond: [15] },
   },
+  ground: { grass: { meadow: { solid: false } }, water: { pond: { solid: true } } },
   objects: {
     trees: {
       oak: {
-        images: ['oak.png'],
+        images: ['oak-1.png', 'oak-2.png'],
         solid: true,
         anchor: [10, 30],
+        shadow: { image: 'oak-shadow.png', anchor: [2, 3] },
         outline: [
           [-5, 0],
           [0, -20],
@@ -29,19 +35,20 @@ describe('parseWorldElements', () => {
 
   it('resolves map symbols to elements with their group and image paths', () => {
     expect(legend['.']).toEqual({
-      ground: {
-        id: 'meadow',
-        group: 'grass',
-        images: ['grass/a.svg', 'grass/b.svg'],
-        solid: false,
-      },
+      ground: { id: 'meadow', group: 'grass', solid: false },
     });
     expect(legend.o?.ground.id).toBe('meadow');
-    expect(legend.o?.object).toMatchObject({ id: 'oak', group: 'trees', anchor: { x: 10, y: 30 } });
+    expect(legend.o?.object).toMatchObject({
+      id: 'oak',
+      group: 'trees',
+      pixelRatio: 1,
+      anchor: { x: 10, y: 30 },
+      shadow: { image: 'trees/oak-shadow.png', anchor: { x: 2, y: 3 } },
+    });
   });
 
   it('lists every image to load', () => {
-    expect(images).toEqual(['grass/a.svg', 'grass/b.svg', 'water/pond.svg', 'trees/oak.png']);
+    expect(images).toEqual(['trees/oak-1.png', 'trees/oak-2.png', 'trees/oak-shadow.png']);
   });
 
   it('rejects mistakes in the file by name', () => {
@@ -50,13 +57,17 @@ describe('parseWorldElements', () => {
     expect(withSymbols({ x: { ground: 'lava' } })).toThrow(/'x' uses unknown.*'lava'/);
     expect(withSymbols({ x: { ground: 'pond', object: 'elm' } })).toThrow(/'elm'/);
     expect(withSymbols({ xy: { ground: 'pond' } })).toThrow(/'xy' must be one character/);
-    const element = { images: ['a.svg'], solid: false };
+    const element = { solid: false };
     expect(() =>
       parseWorldElements({ ...file, ground: { ...file.ground, more: { meadow: element } } }),
     ).toThrow(/'meadow' is defined twice/);
     expect(() =>
-      parseWorldElements({ ...file, ground: { grass: { meadow: { images: [], solid: false } } } }),
-    ).toThrow(/'meadow' has no images/);
+      parseWorldElements({ ...file, ground: { ...file.ground, more: { lava: element } } }),
+    ).toThrow(/ground sheet does not show.*'lava'/);
+    const oak = { ...file.objects.trees!.oak!, images: [] };
+    expect(() => parseWorldElements({ ...file, objects: { trees: { oak } } })).toThrow(
+      /'oak' has no images/,
+    );
   });
 });
 
@@ -101,19 +112,19 @@ describe('footprints', () => {
   });
 });
 
-describe('pickImage', () => {
-  it('is stable per tile and uses every image', () => {
-    const { ground } = parseWorldElements(file).legend['.']!;
-    const pick = () => Array.from({ length: 50 }, (_, col) => pickImage(ground, col, 3));
+describe('pickVariant', () => {
+  it('is stable per tile and uses every variant', () => {
+    const variants = ['a', 'b', 'c', 'd'];
+    const pick = () => Array.from({ length: 50 }, (_, col) => pickVariant(variants, col, 3));
     expect(pick()).toEqual(pick());
-    expect(new Set(pick())).toEqual(new Set(ground.images));
+    expect(new Set(pick())).toEqual(new Set(variants));
   });
 });
 
 describe('the game’s world elements', () => {
   it('only refer to images that exist', () => {
-    const { images } = parseWorldElements(readElementsFile());
+    const { images, groundSheet } = parseWorldElements(readElementsFile());
     expect(images.length).toBeGreaterThan(0);
-    expect(images.filter((image) => !worldFileExists(image))).toEqual([]);
+    expect([...images, groundSheet.image].filter((image) => !worldFileExists(image))).toEqual([]);
   });
 });
