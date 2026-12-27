@@ -26,6 +26,10 @@ export class SpeedHud {
       .setDepth(HUD_DEPTH);
   }
 
+  setSpeedVisible(isVisible: boolean): void {
+    this.speedText.setVisible(isVisible);
+  }
+
   setControlsVisible(isVisible: boolean): void {
     this.controls.setVisible(isVisible);
   }

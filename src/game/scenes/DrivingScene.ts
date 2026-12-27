@@ -266,10 +266,12 @@ export class DrivingScene extends Phaser.Scene {
     this.settings = settings;
     this.touchControls.setSteering(settings.touchSteering);
     this.sounds.setLevel(settings.sound);
-    this.showKeyboardHint();
+    this.adaptHudToTouch();
   }
 
-  private showKeyboardHint(): void {
+  /** Thumbs leave less of the window to the game, so only what the player needs stays there. */
+  private adaptHudToTouch(): void {
+    this.hud.setSpeedVisible(!this.touchControls.pads);
     this.hud.setControlsVisible(this.settings.showControls && !this.touchControls.pads);
   }
 
@@ -282,7 +284,7 @@ export class DrivingScene extends Phaser.Scene {
     else keyboard.disableGlobalCapture();
     this.scene.setVisible(owner === 'car', HudScene.KEY);
     this.touchControls.setVisible(owner === 'car');
-    this.showKeyboardHint();
+    this.adaptHudToTouch();
   }
 
   private applyZoom(): void {

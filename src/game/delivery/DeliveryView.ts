@@ -64,8 +64,8 @@ export class DeliveryView {
     for (const marker of this.markers) marker.show(this.statusOf(marker.place.id, shift, targets));
     this.guide.show(targets, car, settings, layout, dt);
     this.serviceBar.show(shift.service, car);
-    this.hud.show(shift, points, this.places, layout.objective, hasTouchButtons);
-    this.conductHud.show(drivingRecord, layout.warningTop);
+    this.hud.show(shift, points, this.places, layout.objective, hasTouchButtons, dt);
+    this.conductHud.show(drivingRecord, layout.warningTop, hasTouchButtons);
   }
 
   private statusOf(

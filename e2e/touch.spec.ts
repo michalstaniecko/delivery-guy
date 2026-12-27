@@ -80,6 +80,15 @@ test.describe('on a phone', () => {
     await expect.poll(() => readPace(page)).toBeLessThan(1);
   });
 
+  test('a small menu button in the corner opens the menu', async ({ page }) => {
+    await startGame(page);
+    const menuButton = pedal(page, 'Menu');
+    const { x, y, width, height } = (await menuButton.boundingBox())!;
+    expect(Math.max(x + width, y + height)).toBeLessThanOrEqual(60);
+    await menuButton.tap();
+    await expect(page.getByRole('button', { name: 'Wróć do jazdy' })).toBeVisible();
+  });
+
   test('the stick from the options turns the car to where it points', async ({
     page,
   }, testInfo) => {
