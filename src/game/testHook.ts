@@ -27,6 +27,8 @@ export interface TestHook {
   getDrivingRecord(): DrivingRecord;
   /** What now leads to the targets, or undefined on a map without places. */
   getGuidance(): Guidance | undefined;
+  /** Hides all that stands on the ground or is written over it, until the page is reloaded. */
+  showOnlyGround(): void;
   /** Magnification of the driving camera. */
   getZoom(): number;
   places: Places | undefined;

@@ -59,6 +59,7 @@ import { GameSounds, preloadSounds } from '../sound/GameSounds';
 import { TrafficView } from '../traffic/TrafficView';
 import { preloadTraffic } from '../traffic/trafficSheets';
 import { CityMapView } from '../world/CityMapView';
+import { GROUND_DEPTH } from '../world/depth';
 import {
   createLevel,
   listMaps,
@@ -188,6 +189,11 @@ export class DrivingScene extends Phaser.Scene {
       getShift: () => this.shift,
       getDrivingRecord: () => this.drivingRecord,
       getGuidance: () => this.deliveryView?.guidance,
+      showOnlyGround: () => {
+        hudScene.scene.setVisible(false);
+        const aboveGround = this.children.list.filter((child) => !isGround(child));
+        for (const camera of this.cameras.cameras) camera.ignore(aboveGround);
+      },
       getZoom: () => this.cameras.main.zoom,
       places: delivery?.places,
       map,
@@ -445,6 +451,10 @@ export class DrivingScene extends Phaser.Scene {
     if (this.shift?.phase === 'finished') return HANDS_OFF;
     return combineInputs(readKeys(this.cursors), this.touchControls.readInput(this.car));
   }
+}
+
+function isGround(child: Phaser.GameObjects.GameObject): boolean {
+  return 'depth' in child && child.depth === GROUND_DEPTH;
 }
 
 function waitingDrivers({ traffic }: City): WaitingDriver[] {

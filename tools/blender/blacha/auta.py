@@ -7,7 +7,7 @@ KIERUNKOW, W_RZEDZIE = 128, 4
 GRACZ = {'van': 'van_sprites.py', 'pickup': 'pickup_sprites.py', 'sport': 'sport_sprites.py'}
 KADR = {'courier': 7.5, 'truck': 9, 'tipper': 9, 'excavator': 9, 'loader': 9}   # metry; reszta 6. Musi zgadzac sie z FRAME_METRES w src/game/traffic/trafficSheets.ts
 WYSOKOSC_CELU = .8                                                              # na te wysokosc patrzy srodek klatki, jak w scena.py
-KLUCZYK = {'van': (-.66, 2.42), 'pickup': (-.07, 2.1), 'sport': (-.3, 1.37)}    # miejsce na dachu: wzdluz auta i wysokosc
+KLUCZYK = {'van': (-.66, 2.42, .56), 'pickup': (-.07, 2.1, .82), 'sport': (-.3, 1.37, .82)}   # miejsce na dachu: wzdluz auta, wysokosc i wielkosc; na vanie mniejszy, bo wychodzi z klatki
 CZESCI_KOL = ('opona', 'felga', 'piasta', 'klocek', 'otwor', 'scianka', 'snorkel', 'snorkel_g')
 POWIEKSZENIE_KOL = {'pickup': 1, 'excavator': 1, 'loader': 1, 'sport': 1.06, 'offroader': 1.03, 'truck': 1.05, 'tipper': 1.05}
 
@@ -36,9 +36,9 @@ def kolo(x, y, z, r, szer, strona):
     lico = y+strona*szer/2; blysk = M('D4D8DC', .16, metal=1)
     cyl('k', (x, y, z), r, szer, M('1B1D21', .62), 'Y', 40, .05); cyl('k', (x, lico-strona*.005, z), r*.8, .03, M('F2F3F0', .4), 'Y', 36, .01)
     cyl('k', (x, lico+strona*.01, z), r*.6, .06, blysk, 'Y', 32, .025); cyl('k', (x, lico+strona*.05, z), r*.3, .06, blysk, 'Y', 24, .03)
-def kluczyk(x, z):
+def kluczyk(x, z, s):
     """Nakrecany kluczyk, po ktorym poznaje sie auto gracza."""
-    zloty = M(ZOLTY, .2, .3, .6); s = .82; walec(x, 0, z, .09*s, .7*s, zloty, .01, 14)
+    zloty = M(ZOLTY, .2, .3, .6); walec(x, 0, z, .09*s, .7*s, zloty, .01, 14)
     for strona in (-1, 1):
         ucho = cyl('ucho', (x, strona*.4*s, z+1.0*s), .44*s, .15*s, zloty, 'X', 36, .03); otwor = cyl('otwor', (x, strona*.42*s, z+1.0*s), .22*s, 1, zloty, 'X', 28, 0)
         otwor.hide_render = otwor.hide_viewport = True; otwor.modifiers.clear()
