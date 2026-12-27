@@ -65,6 +65,17 @@ function skid(random: Random): Samples {
   ]);
 }
 
+function wind(random: Random): Samples {
+  const seconds = 4;
+  const air = normalize(bandPass(noise(seconds, random), 520, 0.6, true), 1);
+  const swell = normalize(lowPass(noise(seconds, random), 1.5, true), 1);
+  const road = normalize(lowPass(noise(seconds, random), 220, true), 1);
+  return mix(seconds, [
+    { samples: air.map((value, i) => value * (0.75 + 0.25 * swell[i]!)), volume: 0.8 },
+    { samples: road, volume: 0.6 },
+  ]);
+}
+
 /** Struck metal: tones that are not multiples of each other. */
 function metal(seconds: number, random: Random, pitch: number, ringSeconds: number) {
   const ratios = [1, 1.52, 2.37, 2.93, 4.1, 5.43, 6.79];
@@ -194,6 +205,7 @@ const RECIPES: Readonly<Record<SoundId, (random: Random) => Samples>> = {
       drive: 1.6,
     }),
   skid,
+  wind,
   crash,
   clatter,
   horn,
@@ -257,7 +269,13 @@ const RECIPES: Readonly<Record<SoundId, (random: Random) => Samples>> = {
     ]),
 };
 
-const LOOPS: ReadonlySet<string> = new Set(['engine-sport', 'engine-pickup', 'engine-van', 'skid']);
+const LOOPS: ReadonlySet<string> = new Set([
+  'engine-sport',
+  'engine-pickup',
+  'engine-van',
+  'skid',
+  'wind',
+]);
 
 /** The finished sound; always the same, so that a file changes only together with its recipe. */
 export function makeSound(id: SoundId): Samples {

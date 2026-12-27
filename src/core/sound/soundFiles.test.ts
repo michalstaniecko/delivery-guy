@@ -5,6 +5,6 @@ import { EFFECTS } from './sounds';
 
 it('has a file for every sound', () => {
   const engines = VEHICLE_IDS.map((id) => `engine-${id}`);
-  const expected = [...EFFECTS, ...engines, 'skid'].map((id) => `${id}.wav`);
+  const expected = [...EFFECTS, ...engines, 'skid', 'wind'].map((id) => `${id}.wav`);
   expect(readdirSync('public/assets/sounds').sort()).toEqual(expected.sort());
 });

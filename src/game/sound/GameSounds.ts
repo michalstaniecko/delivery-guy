@@ -13,12 +13,17 @@ import {
   type SoundId,
 } from '../../core/sound/sounds';
 
-const LOOPS: readonly Loop[] = [...VEHICLE_IDS.map((id) => `engine-${id}` as const), 'skid'];
+const LOOPS: readonly Loop[] = [
+  ...VEHICLE_IDS.map((id) => `engine-${id}` as const),
+  'skid',
+  'wind',
+];
 
 /** The loudest moments of all files are about equally loud, so this decides what stands out. */
-const LOUDNESS: Readonly<Record<Effect | 'engine' | 'skid', number>> = {
+const LOUDNESS: Readonly<Record<Effect | 'engine' | 'skid' | 'wind', number>> = {
   engine: 0.4,
   skid: 0.3,
+  wind: 0.3,
   click: 0.25,
   crash: 1,
   bump: 0.7,
@@ -88,10 +93,11 @@ export class GameSounds {
 
   /** Call once per frame. */
   update(game: HearableGame, dt: number): void {
-    const { cues, engine, skid } = this.soundscape.listen(game, dt);
+    const { cues, engine, skid, wind } = this.soundscape.listen(game, dt);
     for (const heard of cues) this.play(heard);
     this.playEngine(game.vehicle.id, engine);
     this.playLoop('skid', skid, LOUDNESS.skid);
+    this.playLoop('wind', wind, LOUDNESS.wind);
   }
 
   /** Call while there is nothing to listen to. */

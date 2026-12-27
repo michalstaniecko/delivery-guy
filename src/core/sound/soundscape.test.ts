@@ -81,7 +81,48 @@ describe('Soundscape', () => {
     expect(Math.max(...rates)).toBeGreaterThan(rates[0]! * 1.5);
     const isFalling = (rate: number, i: number) => i > 0 && rate < rates[i - 1]!;
     expect(rates.some(isFalling)).toBe(true);
-    expect(last(heard).engine.volume).toBeGreaterThan(0.6);
+    expect(Math.max(...heard.map(({ engine }) => engine.volume))).toBeGreaterThan(0.6);
+  });
+
+  describe.each(VEHICLE_IDS)('at the top speed of the %s', (id) => {
+    const soundscape = new Soundscape();
+    const accelerating = drive(soundscape, { ...parked, vehicle: VEHICLES[id] }, THROTTLE, 4);
+    const cruising = drive(soundscape, accelerating.game, THROTTLE, 20);
+    const ratesOf = (heard: readonly Heard[]) => heard.map(({ engine }) => engine.rate);
+
+    it('lets the engine calm down instead of holding it at full revs', () => {
+      const highest = Math.max(...ratesOf(accelerating.heard));
+      expect(Math.max(...ratesOf(cruising.heard))).toBeLessThan(highest * 0.85);
+      const loudest = Math.max(...accelerating.heard.map(({ engine }) => engine.volume));
+      expect(Math.max(...cruising.heard.map(({ engine }) => engine.volume))).toBeLessThan(
+        loudest * 0.8,
+      );
+    });
+
+    it('never holds one tone for long', () => {
+      const rates = ratesOf(cruising.heard);
+      const window = 3 / FRAME;
+      for (let start = 0; start + window <= rates.length; start += window) {
+        const part = rates.slice(start, start + window);
+        expect(Math.max(...part) / Math.min(...part)).toBeGreaterThan(1.03);
+      }
+    });
+
+    it('pulls harder in a bend, and shifts down to pick up speed again', () => {
+      const bend = drive(soundscape, cruising.game, { ...THROTTLE, steerLeft: true }, 0.5);
+      expect(last(bend.heard).engine.volume).toBeGreaterThan(last(cruising.heard).engine.volume);
+      const { car, vehicle } = cruising.game;
+      const slowed = { ...car, speed: vehicle.spec.maxForwardSpeed * 0.75 };
+      const before = last(bend.heard).engine.rate;
+      const again = drive(soundscape, { ...cruising.game, car: slowed }, THROTTLE, 0.15);
+      expect(last(again.heard).engine.rate).toBeGreaterThan(before * 1.1);
+    });
+  });
+
+  it('hears the wind grow with the speed', () => {
+    const { heard } = drive(new Soundscape(), parked, THROTTLE, 2);
+    expect(heard[0]!.wind.volume).toBeLessThan(0.05);
+    expect(last(heard).wind.volume).toBeGreaterThan(0.3);
   });
 
   it('squeals in a slide on the road, but not in a gentle bend or on grass', () => {

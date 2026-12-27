@@ -19,7 +19,7 @@ export const EFFECTS = [
 export type Effect = (typeof EFFECTS)[number];
 
 /** Repeated without a seam for as long as they are heard. */
-export type Loop = `engine-${VehicleId}` | 'skid';
+export type Loop = `engine-${VehicleId}` | 'skid' | 'wind';
 
 export type SoundId = Effect | Loop;
 
