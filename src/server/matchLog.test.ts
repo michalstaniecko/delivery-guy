@@ -1,19 +1,26 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MatchLog, type NewMatch } from './matchLog';
-import { createTestDatabase, emptyTables } from './testDatabase';
+import { createTestDatabase, emptyTables } from '../../tools/localDatabase';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 const MATCH: NewMatch = { mapId: 'zakole', mode: 'coop', players: 2, seconds: 180 };
 
-const database = createTestDatabase();
+const database = await createTestDatabase();
 let now: number;
 let log: MatchLog;
+
+/** Plays a whole match. */
+const playMatch = async (playedLog = log) => {
+  const record = playedLog.start(MATCH);
+  record.end('abandoned');
+  await record.settled();
+};
 
 /** A match whose start is certainly in the database. */
 const startMatch = async () => {
   const record = log.start(MATCH);
-  await record.countPlayers(0);
+  await record.settled();
   return record;
 };
 
@@ -29,20 +36,22 @@ describe('the match log', () => {
     expect(await log.live()).toMatchObject([{ mapId: 'zakole', mode: 'coop', players: 2 }]);
     expect(await log.past(10)).toEqual([]);
     now += 3 * MINUTE;
-    await record.end('finished');
+    record.end('finished');
+    await record.settled();
     expect(await log.live()).toEqual([]);
     expect(await log.past(10)).toMatchObject([{ outcome: 'finished', endedAt: new Date(now) }]);
   });
 
   it('keeps the order of what happens before the database answers', async () => {
-    await log.start(MATCH).end('abandoned');
+    await playMatch();
     expect(await log.past(10)).toMatchObject([{ outcome: 'abandoned' }]);
   });
 
   it('remembers the most players that were in the match at one time', async () => {
     const record = log.start(MATCH);
-    void record.countPlayers(3);
-    await record.countPlayers(2);
+    record.countPlayers(3);
+    record.countPlayers(2);
+    await record.settled();
     expect(await log.live()).toMatchObject([{ players: 3 }]);
   });
 
@@ -54,7 +63,7 @@ describe('the match log', () => {
   });
 
   it('gives past matches in parts, the latest first', async () => {
-    for (let i = 0; i < 3; i++) await log.start(MATCH).end('abandoned');
+    for (let i = 0; i < 3; i++) await playMatch();
     const [latest, middle] = await log.past(2);
     expect(latest!.id).toBeGreaterThan(middle!.id);
     expect(await log.past(2, middle!.id)).toHaveLength(1);
@@ -73,9 +82,9 @@ describe('the match log', () => {
   it('lets the match go on when it cannot be written down', async () => {
     const complaint = vi.spyOn(console, 'error').mockImplementation(() => {});
     const query = () => Promise.reject(new Error('down'));
-    await new MatchLog({ query }).start(MATCH).end('finished');
+    await playMatch(new MatchLog({ query }));
     expect(complaint).toHaveBeenCalled();
     complaint.mockRestore();
-    await new MatchLog(undefined).start(MATCH).end('finished');
+    await playMatch(new MatchLog(undefined));
   });
 });

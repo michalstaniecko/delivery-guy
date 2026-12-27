@@ -34,8 +34,10 @@ export interface MatchCounts {
 
 /** Nobody has to wait for the writing: it keeps its order and never fails. */
 export interface MatchRecord {
-  countPlayers(players: number): Promise<void>;
-  end(outcome: MatchOutcome): Promise<void>;
+  countPlayers(players: number): void;
+  end(outcome: MatchOutcome): void;
+  /** Resolves once everything so far is written, for a server that is about to stop. */
+  settled(): Promise<void>;
 }
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -56,7 +58,7 @@ export class MatchLog {
 
   start({ mapId, mode, players, seconds }: NewMatch): MatchRecord {
     const { database } = this;
-    if (!database) return { countPlayers: async () => {}, end: async () => {} };
+    if (!database) return { countPlayers: () => {}, end: () => {}, settled: async () => {} };
     const startedAt = this.now();
     const endsBy = new Date(startedAt + seconds * 1000 + OVERDUE);
     let id: number | undefined;
@@ -75,11 +77,11 @@ export class MatchLog {
           await database.query(`UPDATE matches SET ${change} WHERE id = $1`, [id, ...values]);
         }),
       );
-      return written;
     };
     return {
       countPlayers: (count) => update('players = greatest(players, $2)', count),
       end: (outcome) => update('ended_at = $2, outcome = $3', new Date(this.now()), outcome),
+      settled: () => written,
     };
   }
 

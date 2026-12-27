@@ -11,7 +11,7 @@ import { PROTOCOL_VERSION, REFUSALS, ROOM_NAME, type CreateOptions } from '../ne
 import type { RoomState } from '../net/roomState';
 import { createGameServer } from './gameServer';
 import { MatchLog } from './matchLog';
-import { createTestDatabase, emptyTables } from './testDatabase';
+import { createTestDatabase, emptyTables } from '../../tools/localDatabase';
 import { readServerConfig } from './serverConfig';
 
 const MATCH_SECONDS = 2;
@@ -19,7 +19,7 @@ const GAS = encodeInput({ ...HANDS_OFF, accelerate: true });
 const PLAYER = { protocolVersion: PROTOCOL_VERSION, name: '', vehicle: 'van' };
 const NEW_ROOM = { ...PLAYER, mapId: 'zielona-dolina', mode: 'coop' };
 
-const database = createTestDatabase();
+const database = await createTestDatabase();
 const matchLog = new MatchLog(database);
 
 let client: Client;

@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Database } from '../database';
 import { MatchLog } from '../matchLog';
-import { createTestDatabase, emptyTables } from '../testDatabase';
+import { createTestDatabase, emptyTables } from '../../../tools/localDatabase';
 import { createAdminPanel } from './adminPanel';
 
 const HOST = 'gra.example.com';
 const OWNER = 'szef@example.com';
 
-const database = createTestDatabase();
+const database = await createTestDatabase();
 let matchLog: MatchLog;
 let mailbox: { email: string; code: string }[];
 let answer: ReturnType<typeof createAdminPanel>;
@@ -184,9 +184,7 @@ describe('admins', () => {
 
 describe('matches', () => {
   it('are listed with their map, mode and players', async () => {
-    await matchLog
-      .start({ mapId: 'zakole', mode: 'race', players: 3, seconds: 60 })
-      .countPlayers(3);
+    await matchLog.start({ mapId: 'zakole', mode: 'race', players: 3, seconds: 60 }).settled();
     const page = await (await (await loggedIn()).get('/admin')).text();
     expect(page).toContain('Zakole');
     expect(page).toContain('Wyścig kurierów');
@@ -195,9 +193,9 @@ describe('matches', () => {
 
   it('are split into pages', async () => {
     for (let i = 0; i < 51; i++) {
-      await matchLog
-        .start({ mapId: 'zakole', mode: 'coop', players: 1, seconds: 60 })
-        .end('finished');
+      const record = matchLog.start({ mapId: 'zakole', mode: 'coop', players: 1, seconds: 60 });
+      record.end('finished');
+      await record.settled();
     }
     const admin = await loggedIn();
     const rowsOf = (page: string) => page.match(/<td>Zakole<\/td>/g)?.length;
@@ -235,6 +233,8 @@ describe('the panel', () => {
     expect((await new Browser().get('/admin')).status).toBe(500);
     isUp = true;
     expect((await (await loggedIn()).get('/admin')).status).toBe(200);
+    isUp = false;
+    expect((await new Browser().post('/admin/login', { email: OWNER })).status).toBe(500);
   });
 
   it('says what is missing when the server has no database', async () => {

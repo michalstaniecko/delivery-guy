@@ -1,33 +1,49 @@
-import type { AddressInfo } from 'node:net';
+import { spawn } from 'node:child_process';
 import { Client } from '@colyseus/sdk';
-import { expect, test } from '@playwright/test';
+import { expect, test as baseTest } from '@playwright/test';
 import { PROTOCOL_VERSION, ROOM_NAME } from '../src/net/protocol';
-import { createGameServer } from '../src/server/gameServer';
-import { createTestDatabase } from '../src/server/testDatabase';
-import { readServerConfig } from '../src/server/serverConfig';
+import { startMailServer } from './support/mailServer';
 
 const OWNER = 'szef@example.com';
 
-/** Its own server, so that the test can read the emails with codes. */
-async function startServer() {
-  const mailbox = new Map<string, string>();
-  const config = readServerConfig({ ADMIN_EMAIL: OWNER });
-  const server = createGameServer(config, {
-    database: createTestDatabase(),
-    sendCode: async (email, code) => void mailbox.set(email, code),
-  });
-  await server.listen(0);
-  const { port } = server.transport.server!.address() as AddressInfo;
-  return { server, mailbox, address: `localhost:${port}` };
-}
+/** Another server than the one of the online tests, whose matches would get in the way. */
+const PORT = 2568;
 
-test('an admin logs in with a code, watches a match and shares the panel', async ({ page }) => {
-  const { server, mailbox, address } = await startServer();
+const test = baseTest.extend<{ mail: Awaited<ReturnType<typeof startMailServer>> }>({
+  mail: async ({ request }, use) => {
+    const mail = await startMailServer();
+    const env = {
+      ...process.env,
+      PORT: String(PORT),
+      ADMIN_EMAIL: OWNER,
+      SMTP_HOST: 'localhost',
+      SMTP_PORT: String(mail.port),
+      MAIL_FROM: 'Delivery Guy <gra@example.com>',
+    };
+    const command = ['--import', 'tsx', 'tools/local-server.ts'];
+    const server = spawn(process.execPath, command, { env, stdio: 'inherit' });
+    const isUp = () =>
+      request.get(`http://localhost:${PORT}/admin/login`).then(
+        (response) => response.ok(),
+        () => false,
+      );
+    await expect.poll(isUp).toBe(true);
+    await use(mail);
+    server.kill('SIGKILL');
+    mail.stop();
+  },
+});
+
+test('an admin logs in with a code, watches a match and shares the panel', async ({
+  page,
+  mail,
+}) => {
+  const address = `localhost:${PORT}`;
   const logIn = async (email: string) => {
     await page.getByLabel('E-mail').fill(email);
     await page.getByRole('button', { name: 'Wyślij kod' }).click();
-    await expect.poll(() => mailbox.has(email)).toBe(true);
-    await page.getByLabel('Kod', { exact: true }).fill(mailbox.get(email)!);
+    await expect.poll(() => mail.codeFor(email)).toBeDefined();
+    await page.getByLabel('Kod', { exact: true }).fill(mail.codeFor(email)!);
     await page.getByRole('button', { name: 'Zaloguj się' }).click();
     await expect(page.getByRole('heading', { name: 'Mecze online' })).toBeVisible();
   };
@@ -61,5 +77,8 @@ test('an admin logs in with a code, watches a match and shares the panel', async
   await page.getByRole('link', { name: 'Administratorzy' }).click();
   await page.getByRole('button', { name: `Usuń ${OWNER}` }).click();
   await expect(page.getByRole('listitem')).toHaveText(/ola@example\.com \(Ty\)/);
-  await server.gracefullyShutdown(false);
+});
+
+test('the built server reaches its database', async ({ request }) => {
+  expect((await request.get('http://localhost:2567/admin/login')).ok()).toBe(true);
 });

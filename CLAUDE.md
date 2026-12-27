@@ -24,17 +24,25 @@ Izometryczna gra 2D w przeglądarce: Phaser 4, TypeScript, Vite.
 
 ```bash
 npm run dev        # serwer deweloperski
-npm run dev:server # serwer gry online (port 2567), potrzebny do trybu online
+npm run dev:server # serwer gry online (port 2567) z własną bazą i panelem /admin (admin@example.com, kod w logu)
 npm test           # testy jednostkowe (Vitest)
 npm run test:e2e   # testy w przeglądarce (Playwright, buduje i serwuje grę)
-npm run verify     # format + lint + typecheck + unit + build + e2e (to samo co CI)
+npm run verify     # format + lint + typecheck + unit + build + e2e, bez Dockera i bez własnej bazy
+```
+
+CI sprawdza ponadto dwie rzeczy, które potrzebują Dockera. Po zmianie bazy, obrazów lub `docker-compose.yml` uruchom je też lokalnie (gdy Docker nie działa, spróbuj `dockerd &`):
+
+```bash
+docker compose up --build --wait   # cała gra z PostgreSQL: http://localhost:8080 i http://localhost:2567/admin
+docker run -d --name dg-test-db -p 5433:5432 -e POSTGRES_PASSWORD=local postgres:17-alpine
+TEST_DATABASE_URL=postgres://postgres:local@localhost:5433/postgres npx vitest run src/server
 ```
 
 ## Architektura
 
 - `src/core/` – czysta logika gry bez importów z Phasera (fizyka, projekcja izometryczna, mapa, ruch uliczny, elementy uliczne). Deterministyczna, testowana jednostkowo.
 - `src/game/` – warstwa Phasera: sceny, renderowanie, wejście. Cienka, deleguje do `src/core`.
-- `src/server/` – serwer gry online (Node, Colyseus): pokoje i mecze na zasadach z `src/core/match`. Bez Phasera. Baza PostgreSQL (`database.ts`) trzyma tylko dziennik meczów i administratorów; mecze nigdy na nią nie czekają, a w testach działa w procesie (PGlite, `testDatabase.ts`).
+- `src/server/` – serwer gry online (Node, Colyseus): pokoje i mecze na zasadach z `src/core/match`. Bez Phasera. Baza PostgreSQL (`database.ts`) trzyma tylko dziennik meczów i administratorów; mecze nigdy na nią nie czekają, a lokalnie i w testach baza działa w procesie (PGlite, `tools/localDatabase.ts`).
 - `src/server/admin/` – panel administratora pod `/admin`: strony HTML składane na serwerze, bez skryptów w przeglądarce.
 - `src/net/` – stan pokoju i wiadomości wspólne dla gry i serwera. Zmiana, której starsza gra nie zrozumie, wymaga podniesienia `PROTOCOL_VERSION`.
 - `src/online/` – strona gracza: połączenie z pokojem i `OnlineCity`, czyli przewidywanie własnego auta i wszystkich pozostałych na tę samą chwilę (zasady w `src/core/netplay`).

@@ -38,7 +38,7 @@ Grafika ma jeden styl, zabawkę z tłoczonej blachy, i powstaje ze skryptów Ble
 Miasto liczy serwer (`src/server/`, Node i [Colyseus](https://docs.colyseus.io)), a przeglądarka od razu przewiduje własne auto, więc sterowanie nie czeka na sieć.
 
 ```bash
-npm run dev:server           # serwer gry na porcie 2567, obok `npm run dev`
+npm run dev:server           # serwer gry na porcie 2567 z własną bazą, obok `npm run dev`
 docker compose up --build    # całość w Dockerze: http://localhost:8080
 npx tsx tools/load-test.ts ws://localhost:2567 20   # 20 pokoi po 3 graczy (serwer z JOINS_PER_MINUTE=1000)
 ```

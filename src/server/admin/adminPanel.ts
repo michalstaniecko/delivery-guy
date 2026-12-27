@@ -95,10 +95,6 @@ export function createAdminPanel(
     );
   });
 
-  const sendToAdmin = async (email: string, code: string) => {
-    if (await admins.has(email)) await sendCode(email, code);
-  };
-
   const sendLoginCode: Handler = async (request) => {
     const email = parseEmail((await readForm(request)).get('email') ?? '');
     if (!email) return show(loginPage('Podaj poprawny adres e-mail.'), 400);
@@ -108,11 +104,14 @@ export function createAdminPanel(
       (await isWithin(codesForEmailAtAddress, `${address} ${email}`)) &&
       (await isWithin(codesForEmail, email));
     if (!isAllowed) return show(loginPage(TOO_MANY), 429);
+    const isAdmin = await admins.has(email);
     const { loginId, code } = codes.create(email);
     // Not awaited: the time of the answer would tell strangers which addresses are admins.
-    sendToAdmin(email, code).catch((error: unknown) =>
-      console.error('Could not send a login code', error),
-    );
+    if (isAdmin) {
+      sendCode(email, code).catch((error: unknown) =>
+        console.error('Could not send a login code', error),
+      );
+    }
     return redirect(PATHS.code, cookie(request, LOGIN_COOKIE, loginId, CODE_MINUTES * 60));
   };
 
