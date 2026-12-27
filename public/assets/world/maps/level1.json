@@ -1,5 +1,9 @@
 {
-  "spawn": { "col": 6, "row": 15, "direction": "+col" },
+  "spawn": {
+    "col": 6,
+    "row": 15,
+    "direction": "+col"
+  },
   "layout": [
     ".T...T..T....T..T...T....T..T.",
     ".::::::::::::::::::::::::::::.",
@@ -31,5 +35,37 @@
     "T:##########################:.",
     ".::::::::::::::::::::::::::::.",
     ".T..T....T...T..T....T..T...T."
+  ],
+  "street": [
+    "                              ",
+    "  L B Z L  P  L O O L D B L   ",
+    " L                            ",
+    "                              ",
+    "    Z B L K  S  SGGL K   Z  P ",
+    " P              H        L    ",
+    "    O        L                ",
+    "                            L ",
+    " L  O           L        P    ",
+    "             H              O ",
+    " O  L           K             ",
+    "                         L  O ",
+    " O  D        L                ",
+    "    S L  P  LS  S L D B LS  L ",
+    " L                            ",
+    "                            D ",
+    " D  S R K RL S  SL KM  L S    ",
+    "                         L  B ",
+    " B  K        L  Z             ",
+    "                         D  L ",
+    " L           B  L             ",
+    "    L                    B  K ",
+    " K           Z                ",
+    "                P        L    ",
+    "    H        L              L ",
+    " L  ZGGP  L OS  S D B L KZ    ",
+    "                              ",
+    "                            H ",
+    "  B L K  L  H  L K   L B Z L  ",
+    "                              "
   ]
 }

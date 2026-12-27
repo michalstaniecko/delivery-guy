@@ -13,6 +13,9 @@ export interface CameraFeel {
 
 export const DRIVING_CAMERA: CameraFeel = { leadSeconds: 0.35, speedZoomOut: 0.12 };
 
+/** Magnification of the standing camera in a roomy window. */
+export const DRIVING_ZOOM = 1.3;
+
 /** What the car's motion adds to a camera centred on it. */
 export interface CameraMotion {
   /** Offset from the car in screen space, before zooming. */
@@ -57,4 +60,14 @@ function velocityOf({ heading, speed, sideSpeed }: CarState): Vec2 {
 
 function clamp(value: number, limit: number): number {
   return Math.max(-limit, Math.min(limit, value));
+}
+
+/** Shorter side of a window, in pixels, that shows enough of the road without zooming out. */
+const ROOMY_SIDE = 560;
+/** Cars and streets on a phone would get too small to read beyond this. */
+const MIN_FITTING_ZOOM = 0.7;
+
+/** Zooms out in the small window of a phone, so that the player sees the next junction. */
+export function zoomToFit({ width, height }: { width: number; height: number }): number {
+  return Math.max(MIN_FITTING_ZOOM, Math.min(1, Math.min(width, height) / ROOMY_SIDE));
 }

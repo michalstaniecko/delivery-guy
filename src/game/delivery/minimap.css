@@ -1,0 +1,4 @@
+.minimap {
+  position: fixed;
+  pointer-events: none;
+}

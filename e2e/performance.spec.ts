@@ -75,6 +75,19 @@ test('driving through the city compiles no shaders', async ({ page }) => {
   expect(after.compiledPrograms).toBe(before.compiledPrograms);
 });
 
+test('knocking things over compiles no shaders', async ({ page }) => {
+  const before = await gpuCounts(page);
+  // Along the curb, right in front of a lamp.
+  await page.evaluate(() => window.__DG__!.placeCar({ col: 12.5, row: 1.28 }, -Math.PI / 4, 420));
+  await page.waitForFunction(() =>
+    window
+      .__DG__!.getProps()
+      .some(({ kind, phase }) => kind.id === 'street-lamp' && phase !== 'placed'),
+  );
+  await waitFrames(page, 20);
+  expect((await gpuCounts(page)).compiledPrograms).toBe(before.compiledPrograms);
+});
+
 test('the display is not redrawn while nothing on it changes', async ({ page }) => {
   // Lets the camera settle, as the ground around it is prepared over several frames.
   await waitFrames(page, 60);

@@ -2,15 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { add, scale, turnLeft } from '../car/carBody';
 import { headingToVector, TILE_SIDE, worldToTile } from '../iso';
 import { parseLevel } from '../map/level';
+import { parseProps } from '../props/propCatalogue';
 import { parseWorldElements } from '../world/elements';
-import { mapFiles, readElementsFile, readMapFile } from '../world/worldFiles';
+import { mapFiles, readElementsFile, readPropsFile, readMapFile } from '../world/worldFiles';
 import { buildLaneNetwork, type LaneNode } from './laneNetwork';
 import { pathEnd } from './lanePath';
 
 const { legend } = parseWorldElements(readElementsFile());
+const catalogue = parseProps(readPropsFile());
 
 describe.each(mapFiles())('lanes of %s', (file) => {
-  const { map } = parseLevel(readMapFile(file), legend);
+  const { map } = parseLevel(readMapFile(file), legend, catalogue);
   const network = buildLaneNetwork(map);
 
   it('cover every road tile', () => {

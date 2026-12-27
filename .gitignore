@@ -1,7 +1,9 @@
 node_modules
 dist
+dist-server
 playwright-report
 test-results
+blob-report
 .DS_Store
 *.log
 __pycache__/

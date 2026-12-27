@@ -11,6 +11,9 @@
         height: 100%;
         background: #1d2a1f;
         overflow: hidden;
+        /* Keeps a phone from zooming or reloading the page under the player's thumbs. */
+        touch-action: manipulation;
+        overscroll-behavior: none;
       }
       #game {
         width: 100%;

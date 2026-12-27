@@ -2,6 +2,8 @@ import { worldToScreen, type Vec2 } from '../../core/iso';
 
 /** Below everything that stands on the ground. */
 export const GROUND_DEPTH = -1_000_000;
+/** On the ground, but under everything that stands on it. */
+export const PUDDLE_DEPTH = GROUND_DEPTH + 1;
 
 /**
  * Draw order for anything standing on the ground: further down the screen is

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { kmhToSpeed } from '../src/core/car/carPhysics';
-import { CAMERA_ZOOM } from '../src/core/settings/settings';
+import { DRIVING_ZOOM } from '../src/core/camera/cameraMotion';
 import { openStartScreen, startGame } from './support/game';
 
 const HEADING_ALONG_COLS = -Math.PI / 4;
@@ -45,6 +45,8 @@ test('a new top speed works at once, and the arrows still drive', async ({ page 
 });
 
 test('changes survive a reload, can be copied and can be undone', async ({ page, context }) => {
+  // Two page loads and many clicks take over 30 s on a slow CI browser.
+  test.setTimeout(60_000);
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await startGame(page);
   await page.keyboard.press('t');
@@ -76,11 +78,56 @@ test('the camera moves back at speed and returns when the car stops', async ({ p
   test.setTimeout(60_000);
   await startGame(page);
   const readZoom = () => page.evaluate(() => window.__DG__!.getZoom());
-  expect(await readZoom()).toBe(CAMERA_ZOOM.normal);
+  expect(await readZoom()).toBe(DRIVING_ZOOM);
   await page.evaluate(
     (heading) => window.__DG__!.placeCar({ col: 5, row: 16 }, heading, 400),
     HEADING_ALONG_COLS,
   );
-  await expect.poll(readZoom).toBeLessThan(CAMERA_ZOOM.normal * 0.97);
-  await expect.poll(readZoom, { timeout: 30_000 }).toBeCloseTo(CAMERA_ZOOM.normal, 2);
+  await expect.poll(readZoom).toBeLessThan(DRIVING_ZOOM * 0.97);
+  await expect.poll(readZoom, { timeout: 30_000 }).toBeCloseTo(DRIVING_ZOOM, 2);
+});
+
+test('the camera hangs as high as it is set', async ({ page }, testInfo) => {
+  await startGame(page);
+  const readZoom = () => page.evaluate(() => window.__DG__!.getZoom());
+  await page.keyboard.press('t');
+  await setField(page, 'Wysokość kamery', 200);
+  await expect.poll(readZoom).toBeCloseTo(DRIVING_ZOOM / 2);
+  await testInfo.attach('high camera', { body: await page.screenshot(), contentType: 'image/png' });
+  await setField(page, 'Wysokość kamery', 50);
+  await expect.poll(readZoom).toBeCloseTo(DRIVING_ZOOM * 2);
+});
+
+test('the camera stays at its height at speed once that is switched off', async ({ page }) => {
+  test.setTimeout(60_000);
+  await startGame(page);
+  await page.keyboard.press('t');
+  const zoomOutSwitch = panel(page).getByRole('switch', { name: 'Oddalenie przy prędkości' });
+  await setField(page, 'Oddalenie przy prędkości', 30);
+  await zoomOutSwitch.uncheck();
+  await expect(field(page, 'Oddalenie przy prędkości')).toHaveValue('0');
+
+  const lowestZoom = await page.evaluate(async (heading) => {
+    const game = window.__DG__!;
+    game.placeCar({ col: 5, row: 16 }, heading, 400);
+    let lowest = game.getZoom();
+    const end = performance.now() + 1500;
+    while (performance.now() < end) {
+      await new Promise(requestAnimationFrame);
+      lowest = Math.min(lowest, game.getZoom());
+    }
+    return lowest;
+  }, HEADING_ALONG_COLS);
+  expect(lowestZoom).toBe(DRIVING_ZOOM);
+
+  await panel(page).getByRole('button', { name: 'Sportowe' }).click();
+  await zoomOutSwitch.check();
+  await expect(field(page, 'Oddalenie przy prędkości')).toHaveValue('30');
+  await expect(zoomOutSwitch).not.toBeFocused();
+
+  await field(page, 'Kamera wyprzedza auto o').focus();
+  for (let i = 0; i < 2; i++) await page.keyboard.press('Tab');
+  await expect(zoomOutSwitch).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(zoomOutSwitch).not.toBeChecked();
 });

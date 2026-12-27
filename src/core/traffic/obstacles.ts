@@ -5,7 +5,7 @@ import { headingToVector, type Vec2 } from '../iso';
 
 /** A car as other drivers see it. */
 export interface Obstacle {
-  /** Undefined for the player. */
+  /** Undefined for a player. */
   vehicleId: number | undefined;
   position: Vec2;
   forward: Vec2;

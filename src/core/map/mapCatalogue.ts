@@ -4,4 +4,6 @@ export interface MapEntry {
   id: string;
   name: string;
   size: string;
+  /** Most players that the map has room and addresses for in an online match. */
+  maxPlayers: number;
 }

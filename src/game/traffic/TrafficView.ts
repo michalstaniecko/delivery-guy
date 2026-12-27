@@ -16,6 +16,9 @@ import {
 const VIEW_MARGIN = 128;
 const DISPLAY_SCALE = SIMULATION.pixelsPerMetre / FRAME_PIXELS_PER_METRE;
 
+/** What there is to see of a vehicle, whoever drives it. */
+export type DrawnVehicle = Pick<TrafficVehicle, 'id' | 'kind' | 'car'>;
+
 /** Draws the traffic near the camera, with one sprite for each vehicle. */
 export class TrafficView {
   private readonly sprites = new Map<number, Phaser.GameObjects.Sprite>();
@@ -23,7 +26,7 @@ export class TrafficView {
   constructor(private readonly scene: Phaser.Scene) {}
 
   /** Call once per frame; `player` decides which vehicles are in front of the player's car. */
-  update(vehicles: readonly TrafficVehicle[], view: ScreenRect, player: Silhouette): void {
+  update(vehicles: readonly DrawnVehicle[], view: ScreenRect, player: Silhouette): void {
     this.removeSpritesWithout(vehicles);
     const shownArea = growRect(view, VIEW_MARGIN);
     for (const vehicle of vehicles) {
@@ -51,7 +54,7 @@ export class TrafficView {
     return sprite;
   }
 
-  private removeSpritesWithout(vehicles: readonly TrafficVehicle[]): void {
+  private removeSpritesWithout(vehicles: readonly DrawnVehicle[]): void {
     const ids = new Set(vehicles.map(({ id }) => id));
     for (const [id, sprite] of this.sprites) {
       if (ids.has(id)) continue;

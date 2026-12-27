@@ -1,23 +1,46 @@
 import Phaser from 'phaser';
-import { createCar, stepCar } from '../../core/car/carPhysics';
+import { createCar } from '../../core/car/carPhysics';
 import { SIMULATION } from '../../core/car/simulation';
+import { combineInputs, HANDS_OFF } from '../../core/car/input';
 import type { CarInput, CarState } from '../../core/car/types';
 import type { Vehicle, VehicleId } from '../../core/car/vehicles';
-import { STILL_CAMERA, stepCameraMotion } from '../../core/camera/cameraMotion';
+import {
+  createCity,
+  resetCity,
+  stepCity,
+  withTrafficAround,
+  type City,
+} from '../../core/city/city';
+import {
+  DRIVING_ZOOM,
+  STILL_CAMERA,
+  stepCameraMotion,
+  zoomToFit,
+} from '../../core/camera/cameraMotion';
 import { isNewBest, type BestResult } from '../../core/delivery/bestResult';
-import { scoreShift } from '../../core/delivery/score';
+import { scoreShift, type ShiftResult } from '../../core/delivery/score';
 import { createShift, startShift, stepShift, type ShiftState } from '../../core/delivery/shift';
+import { layoutHud } from '../../core/hud/hudLayout';
 import { tileCenterToWorld, worldToScreen, type Vec2 } from '../../core/iso';
 import type { Delivery, Level } from '../../core/map/level';
 import { carSilhouette } from '../../core/occlusion';
 import { growRect, rectsOverlap } from '../../core/screenRect';
-import { CAMERA_ZOOM, type Settings } from '../../core/settings/settings';
+import {
+  CLEAN_RECORD,
+  OFFENCES,
+  stepDrivingRecord,
+  type DrivingRecord,
+} from '../../core/roadRules/drivingRecord';
+import type { Progress } from '../../core/sound/progress';
+import type { WaitingDriver } from '../../core/sound/street';
+import { type Settings } from '../../core/settings/settings';
 import { isTuned, tunedGame, tunedVehicle, type Tuning } from '../../core/tuning/tuning';
-import { createTraffic, stepTraffic, withDensity, type Traffic } from '../../core/traffic/traffic';
 import { GameMenu } from '../../ui/GameMenu';
+import { TouchControls } from '../../ui/TouchControls';
 import { TuningPanel } from '../../ui/TuningPanel';
 import { preloadVehicle, VehicleSprite } from '../car/VehicleSprite';
 import { DeliveryView } from '../delivery/DeliveryView';
+import { readKeys } from '../car/keyboard';
 import { showLoadError } from '../hud/loadError';
 import { SpeedHud } from '../hud/SpeedHud';
 import {
@@ -30,25 +53,19 @@ import {
   saveTuning,
   saveVehicleId,
 } from '../playerData';
+import { PropsView } from '../props/PropsView';
 import { exposeTestHook } from '../testHook';
+import { GameSounds, preloadSounds } from '../sound/GameSounds';
 import { TrafficView } from '../traffic/TrafficView';
 import { preloadTraffic } from '../traffic/trafficSheets';
 import { CityMapView } from '../world/CityMapView';
 import { createLevel, listMaps, preloadWorld, requestedMapName } from '../world/worldAssets';
 import { HudScene } from './HudScene';
+import { DRIVING_SCENE, ONLINE_SCENE } from './sceneKeys';
 
 const CAMERA_LERP = 0.12;
-/** Traffic does not appear closer than this to the player's car. */
-const CLEAR_AROUND_PLAYER = 300;
 /** Far enough outside the window that a vehicle can appear or vanish unnoticed. */
 const OUT_OF_SIGHT_MARGIN = 200;
-const HANDS_OFF: CarInput = {
-  accelerate: false,
-  brakeOrReverse: false,
-  handbrake: false,
-  steerLeft: false,
-  steerRight: false,
-};
 
 export class DrivingScene extends Phaser.Scene {
   private mapName = requestedMapName();
@@ -61,16 +78,22 @@ export class DrivingScene extends Phaser.Scene {
   private car!: CarState;
   /** Undefined on a map without places, where there is nothing to deliver. */
   private shift: ShiftState | undefined;
+  private drivingRecord: DrivingRecord = CLEAN_RECORD;
   private deliveryView: DeliveryView | undefined;
   private view!: CityMapView;
   private vehicleSprite!: VehicleSprite;
-  private traffic!: Traffic;
+  private city!: City;
   private trafficView!: TrafficView;
+  private propsView!: PropsView;
   /** Set by tests instead of the density from the tuning. */
   private trafficDensityOverride: number | undefined;
   private hud!: SpeedHud;
   private cameraMotion = STILL_CAMERA;
+  private sounds!: GameSounds;
+  /** Counts the shifts, so that putting the car back is not heard as a crash. */
+  private round = 0;
   private menu!: GameMenu;
+  private touchControls!: TouchControls;
   private tuningPanel!: TuningPanel;
   private isTuningPanelOpen = false;
   /** Driven at least partly with changed values, so it cannot set a record. */
@@ -80,12 +103,13 @@ export class DrivingScene extends Phaser.Scene {
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
 
   constructor() {
-    super('Driving');
+    super(DRIVING_SCENE);
   }
 
   preload(): void {
     preloadVehicle(this, this.vehicle.id);
     preloadTraffic(this);
+    preloadSounds(this);
     preloadWorld(this, this.mapName);
   }
 
@@ -110,26 +134,31 @@ export class DrivingScene extends Phaser.Scene {
     hudScene.clear();
     this.level = level;
     this.best = loadBestResult(this.mapName, this.vehicle.id);
-    this.traffic = createTraffic(map);
+    this.city = createCity(level);
     this.beginShift();
 
     this.view = new CityMapView(this, map);
     this.vehicleSprite = new VehicleSprite(this, this.vehicle.id, this.car);
     this.trafficView = new TrafficView(this);
+    this.propsView = new PropsView(this, level.props);
     this.hud = new SpeedHud(hudScene);
     const keyboard = this.input.keyboard!;
     this.cursors = keyboard.createCursorKeys();
     keyboard.on(`${Phaser.Input.Keyboard.Events.KEY_DOWN}R`, () => this.restart());
-    this.deliveryView = delivery && new DeliveryView(this, hudScene, delivery.places);
+    this.deliveryView = delivery && new DeliveryView(this, hudScene, map, delivery.places);
 
     const { x, y, width, height } = this.view.cameraBounds;
     this.cameras.main
       .setBounds(x, y, width, height)
       .startFollow(this.vehicleSprite, true, CAMERA_LERP, CAMERA_LERP);
+    this.sounds = new GameSounds(this, this.settings.sound);
+    this.touchControls = new TouchControls(this.settings.touchSteering);
     this.tuningPanel = this.createTuningPanel();
     this.menu = this.createMenu();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.menu.destroy();
+      this.sounds.destroy();
+      this.touchControls.destroy();
       this.tuningPanel.destroy();
     });
     this.applySettings(this.settings);
@@ -142,7 +171,8 @@ export class DrivingScene extends Phaser.Scene {
       placeCar: (tile, heading, speed = 0) => {
         this.car = { ...createCar(tileCenterToWorld(tile), heading), speed };
       },
-      getTraffic: () => this.traffic.vehicles,
+      getTraffic: () => this.city.traffic.vehicles,
+      getProps: () => this.city.props,
       setTrafficDensity: (density) => {
         this.trafficDensityOverride = density;
         this.fillRoads();
@@ -150,7 +180,8 @@ export class DrivingScene extends Phaser.Scene {
       getTallObjectAlpha: ({ col, row }) =>
         this.view.tallObjects.find(({ tile }) => tile.col === col && tile.row === row)?.image.alpha,
       getShift: () => this.shift,
-      getWaypoints: () => this.deliveryView?.waypoints ?? [],
+      getDrivingRecord: () => this.drivingRecord,
+      getGuidance: () => this.deliveryView?.guidance,
       getZoom: () => this.cameras.main.zoom,
       places: delivery?.places,
       map,
@@ -172,8 +203,9 @@ export class DrivingScene extends Phaser.Scene {
         this.applySettings(settings);
       },
       onRestart: () => this.restart(),
+      onPlayOnline: () => this.scene.start(ONLINE_SCENE),
       onOpenTuning: () => this.tuningPanel.open(),
-      onToggle: (isOpen) => this.handKeyboardTo(isOpen ? 'menu' : 'car'),
+      onToggle: (isOpen) => this.handControlsTo(isOpen ? 'menu' : 'car'),
     });
   }
 
@@ -217,42 +249,50 @@ export class DrivingScene extends Phaser.Scene {
 
   private applySettings(settings: Settings): void {
     this.settings = settings;
-    this.applyZoom();
-    this.hud.setControlsVisible(settings.showControls);
+    this.touchControls.setSteering(settings.touchSteering);
+    this.sounds.setLevel(settings.sound);
+    this.showKeyboardHint();
+  }
+
+  private showKeyboardHint(): void {
+    this.hud.setControlsVisible(this.settings.showControls && !this.touchControls.pads);
   }
 
   /** Phaser swallows the arrows and space wherever they are pressed, so the menu needs them back. */
-  private handKeyboardTo(owner: 'menu' | 'car'): void {
+  private handControlsTo(owner: 'menu' | 'car'): void {
     const keyboard = this.input.keyboard!;
     keyboard.resetKeys();
     keyboard.enabled = owner === 'car';
     if (owner === 'car') keyboard.enableGlobalCapture();
     else keyboard.disableGlobalCapture();
     this.scene.setVisible(owner === 'car', HudScene.KEY);
+    this.touchControls.setVisible(owner === 'car');
+    this.showKeyboardHint();
   }
 
   private applyZoom(): void {
     const { zoomFactor } = this.cameraMotion;
-    this.cameras.main.setZoom(CAMERA_ZOOM[this.settings.camera] * zoomFactor);
+    const fittingZoom = zoomToFit(this.scale);
+    const standingZoom = DRIVING_ZOOM / this.gameTuning.cameraHeight;
+    this.cameras.main.setZoom(standingZoom * fittingZoom * zoomFactor);
   }
 
   private beginShift(): void {
     this.isTestDrive = isTuned(this.tuning);
+    this.round++;
     this.cameraMotion = STILL_CAMERA;
     const { spawn, delivery } = this.level;
     this.car = createCar(tileCenterToWorld(spawn.tile), spawn.heading);
     this.shift =
       delivery && createShift(delivery.places, delivery.goals, this.vehicle.parcelCapacity);
-    this.traffic = { ...this.traffic, vehicles: [] };
+    this.drivingRecord = CLEAN_RECORD;
+    this.city = resetCity(this.city, this.level);
     this.fillRoads();
   }
 
   private fillRoads(): void {
     const density = this.trafficDensityOverride ?? this.gameTuning.trafficDensity;
-    const { position } = this.car;
-    const isAwayFromPlayer = ({ x, y }: Vec2) =>
-      Math.hypot(x - position.x, y - position.y) > CLEAR_AROUND_PLAYER;
-    this.traffic = withDensity(this.traffic, density, Math.random, isAwayFromPlayer);
+    this.city = withTrafficAround(this.city, density, [this.car], Math.random);
   }
 
   private restart(): void {
@@ -285,20 +325,51 @@ export class DrivingScene extends Phaser.Scene {
     // Slow frames are cut short for the car, so the shift clock must run at the same pace.
     const dt = Math.min(deltaMs / 1000, SIMULATION.maxFrameDt);
     if (!this.menu.freezesGame) this.drive(dt);
-    if (this.shift) this.deliveryView?.update(this.shift, this.car, this.settings, dt);
+    this.showDelivery(dt);
     this.frameCar();
     this.vehicleSprite.show(this.vehicle.id, this.car);
     const { worldView } = this.cameras.main;
     const silhouette = carSilhouette(this.car, this.vehicle.spec);
     this.view.update(worldView, silhouette, dt);
-    this.trafficView.update(this.traffic.vehicles, worldView, silhouette);
+    this.trafficView.update(this.city.traffic.vehicles, worldView, silhouette);
+    this.propsView.update(this.city.props, worldView, silhouette, this.menu.freezesGame ? 0 : dt);
     this.hud.showSpeed(this.car.speed);
+    this.playSounds(dt);
+  }
+
+  private playSounds(dt: number): void {
+    const { round, car, vehicle, city } = this;
+    this.sounds.update(
+      {
+        round,
+        isRunning: !this.menu.freezesGame,
+        car,
+        vehicle,
+        input: this.driverInput(),
+        isOnRoad: this.level.map.speedLimitAt(car.position) === undefined,
+        carSeconds: dt,
+        props: city.props,
+        drivers: waitingDrivers(city),
+        progress: this.shift && progressOf(this.shift, this.drivingRecord),
+      },
+      dt,
+    );
+  }
+
+  private showDelivery(dt: number): void {
+    const { delivery } = this.level;
+    if (!this.shift || !delivery) return;
+    const { points } = this.score(this.shift, delivery);
+    const progress = { shift: this.shift, drivingRecord: this.drivingRecord, points };
+    const { pads } = this.touchControls;
+    const hud = { layout: layoutHud(this.scale, pads), hasTouchButtons: pads !== undefined };
+    this.deliveryView?.update(progress, this.car, this.settings, hud, dt);
   }
 
   private drive(dt: number): void {
-    const input = this.shift?.phase === 'finished' ? HANDS_OFF : this.readInput();
-    this.car = stepCar(this.car, this.vehicle.spec, input, dt, this.level.map);
-    this.moveTraffic(dt);
+    const input = this.driverInput();
+    const hasCausedCrash = this.moveCity(input, dt);
+    this.recordDriving(hasCausedCrash, dt);
     this.updateShift(input, dt);
     const { worldView } = this.cameras.main;
     this.cameraMotion = stepCameraMotion(
@@ -310,15 +381,29 @@ export class DrivingScene extends Phaser.Scene {
     );
   }
 
-  private moveTraffic(dt: number): void {
+  /** Returns whether the player has driven into someone. */
+  private moveCity(input: CarInput, dt: number): boolean {
     const { worldView } = this.cameras.main;
     const shownArea = growRect(worldView, OUT_OF_SIGHT_MARGIN);
     const isInSight = (point: Vec2) =>
       rectsOverlap(shownArea, { ...worldToScreen(point), width: 0, height: 0 });
-    const player = { car: this.car, spec: this.vehicle.spec };
-    const { traffic, playerCar } = stepTraffic(this.traffic, player, dt, Math.random, isInSight);
-    this.traffic = traffic;
-    this.car = playerCar;
+    const driver = { car: this.car, spec: this.vehicle.spec, input };
+    const step = stepCity(this.city, [driver], dt, Math.random, isInSight);
+    this.city = step.city;
+    this.car = step.cars[0]!;
+    return step.haveCausedCrash[0]!;
+  }
+
+  private recordDriving(hasCausedCrash: boolean, dt: number): void {
+    if (this.shift?.phase !== 'driving') return;
+    const layout = { map: this.level.map, network: this.city.traffic.network };
+    this.drivingRecord = stepDrivingRecord(
+      this.drivingRecord,
+      this.car,
+      hasCausedCrash,
+      layout,
+      dt,
+    );
   }
 
   private updateShift(input: CarInput, dt: number): void {
@@ -335,23 +420,41 @@ export class DrivingScene extends Phaser.Scene {
     if (this.shift.phase === 'finished') this.showResult(this.shift, delivery);
   }
 
-  private showResult(shift: ShiftState, { places, goals }: Delivery): void {
-    const result = scoreShift(shift, places.deliveries.length, goals);
+  private score(shift: ShiftState, { places, goals }: Delivery): ShiftResult {
+    return scoreShift(shift, this.drivingRecord, places.deliveries.length, goals);
+  }
+
+  private showResult(shift: ShiftState, delivery: Delivery): void {
+    const result = this.score(shift, delivery);
     const isRecord = !this.isTestDrive && isNewBest(result, this.best);
     if (isRecord) {
       this.best = result;
       saveBestResult(this.mapName, this.vehicle.id, result);
     }
-    this.menu.showResult({ result, isNewBest: isRecord, goals }, this.best);
+    this.menu.showResult({ result, isNewBest: isRecord, goals: delivery.goals }, this.best);
   }
 
-  private readInput(): CarInput {
-    return {
-      accelerate: this.cursors.up.isDown,
-      brakeOrReverse: this.cursors.down.isDown,
-      handbrake: this.cursors.space.isDown,
-      steerLeft: this.cursors.left.isDown,
-      steerRight: this.cursors.right.isDown,
-    };
+  /** The car rolls to a stop by itself once the shift is over. */
+  private driverInput(): CarInput {
+    if (this.shift?.phase === 'finished') return HANDS_OFF;
+    return combineInputs(readKeys(this.cursors), this.touchControls.readInput(this.car));
   }
+}
+
+function waitingDrivers({ traffic }: City): WaitingDriver[] {
+  return traffic.vehicles.flatMap(({ id, car: { position }, mode }) =>
+    mode.type === 'driving' ? [{ id, position, blockedSeconds: mode.blockedSeconds }] : [],
+  );
+}
+
+function progressOf(shift: ShiftState, { offences }: DrivingRecord): Progress {
+  const { phase, parcelsOnBoard, deliveredIds, secondsLeft } = shift;
+  const ending = secondsLeft > 0 ? 'complete' : 'over';
+  return {
+    ending: phase === 'finished' ? ending : undefined,
+    parcelsOnBoard,
+    deliveredCount: deliveredIds.length,
+    offenceCount: OFFENCES.reduce((count, offence) => count + offences[offence], 0),
+    secondsLeft,
+  };
 }

@@ -83,9 +83,9 @@ test('a whole shift: three parcels, back to the depot, three more, result and re
 test('a half-full car is led to the depot and topped up there', async ({ page }, testInfo) => {
   await startDriving(page);
   await deliverTo(page, ['A']);
-  const depotWaypoint = () =>
-    page.evaluate(() => window.__DG__!.getWaypoints().find(({ id }) => id === 'M'));
-  await expect.poll(depotWaypoint).toMatchObject({ isAtEdge: true, isNearest: false });
+  const depot = () =>
+    page.evaluate(() => window.__DG__!.getGuidance()!.targets.find(({ id }) => id === 'M'));
+  await expect.poll(depot).toMatchObject({ isInView: false, isNearest: false });
   await testInfo.attach('half-full-car', {
     body: await page.screenshot(),
     contentType: 'image/png',

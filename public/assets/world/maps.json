@@ -1,4 +1,4 @@
 [
-  { "id": "zielona-dolina", "name": "Zielona Dolina", "size": "mała" },
-  { "id": "zakole", "name": "Zakole", "size": "duża" }
+  { "id": "zielona-dolina", "name": "Zielona Dolina", "size": "mała", "maxPlayers": 3 },
+  { "id": "zakole", "name": "Zakole", "size": "duża", "maxPlayers": 3 }
 ]

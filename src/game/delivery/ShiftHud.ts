@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { formatClock } from '../../core/delivery/clock';
+import type { HudLayout } from '../../core/hud/hudLayout';
 import type { Places } from '../../core/delivery/places';
 import { canLoadParcels, type ShiftState } from '../../core/delivery/shift';
 import { HUD_DEPTH, HUD_MARGIN, HUD_TEXT_STYLE, recolourText } from '../hud/hudStyle';
@@ -7,14 +8,16 @@ import { DELIVERY_COLOURS } from './deliveryStyle';
 
 const PARCEL_SIZE = 22;
 const PARCEL_GAP = 6;
+const OBJECTIVE_PADDING = { x: 16, y: 8 } as const;
 const OBJECTIVE_BACKGROUND = 'rgba(29, 42, 31, 0.85)';
 const LAST_SECONDS = 30;
 const LAST_SECONDS_COLOUR = '#ff8f7a';
 
-/** Clock, parcels on board and deliveries in the upper right corner, and what to do next. */
+/** Clock, points, parcels on board and deliveries in the upper right corner, and what to do next. */
 export class ShiftHud {
   private readonly clock: Phaser.GameObjects.Text;
   private readonly deliveries: Phaser.GameObjects.Text;
+  private readonly points: Phaser.GameObjects.Text;
   private readonly objective: Phaser.GameObjects.Text;
   private readonly parcels: Phaser.GameObjects.Graphics;
 
@@ -27,12 +30,22 @@ export class ShiftHud {
         .setDepth(HUD_DEPTH);
     this.clock = text(40, 1, 0);
     this.deliveries = text(18, 1, 0);
-    this.objective = text(20, 0.5, 1).setBackgroundColor(OBJECTIVE_BACKGROUND).setPadding(16, 8);
+    this.points = text(18, 1, 0);
+    this.objective = text(20, 0.5, 1)
+      .setBackgroundColor(OBJECTIVE_BACKGROUND)
+      .setPadding(OBJECTIVE_PADDING)
+      .setAlign('center');
     this.parcels = scene.add.graphics().setScrollFactor(0).setDepth(HUD_DEPTH);
   }
 
-  show(shift: ShiftState, places: Places): void {
-    const { width, height } = this.scene.scale;
+  show(
+    shift: ShiftState,
+    points: number,
+    places: Places,
+    objective: HudLayout['objective'],
+    hasTouchButtons: boolean,
+  ): void {
+    const { width } = this.scene.scale;
     const right = width - HUD_MARGIN;
     this.clock
       .setPosition(right, HUD_MARGIN - 6)
@@ -45,10 +58,21 @@ export class ShiftHud {
       .setPosition(right, HUD_MARGIN + 44)
       .setText(`Dostawy: ${shift.deliveredIds.length} z ${places.deliveries.length}`);
     this.drawParcels(shift, right, HUD_MARGIN + 74);
+    this.points.setPosition(right, HUD_MARGIN + 104).setText(`Punkty: ${points}`);
+    this.fitObjective(objective.maxWidth, hasTouchButtons);
     this.objective
-      .setPosition(width / 2, height - HUD_MARGIN)
+      .setPosition(objective.x, objective.bottom)
       .setVisible(shift.phase !== 'finished')
-      .setText(objectiveText(shift, places));
+      .setText(objectiveText(shift, places, hasTouchButtons));
+  }
+
+  /** Like recolouring, each of these redraws the text even when nothing changes. */
+  private fitObjective(maxWidth: number, isSmall: boolean): void {
+    const wrapWidth = maxWidth - 2 * OBJECTIVE_PADDING.x;
+    const { style } = this.objective;
+    if (style.wordWrapWidth !== wrapWidth) this.objective.setWordWrapWidth(wrapWidth);
+    const size = `${isSmall ? 16 : 20}px`;
+    if (style.fontSize !== size) this.objective.setFontSize(size);
   }
 
   private drawParcels(
@@ -70,9 +94,12 @@ export class ShiftHud {
   }
 }
 
-function objectiveText(shift: ShiftState, places: Places): string {
+function objectiveText(shift: ShiftState, places: Places, hasTouchButtons: boolean): string {
   const { phase, service, parcelsOnBoard } = shift;
-  if (phase === 'ready') return 'Naciśnij ↑, żeby ruszyć. Zegar ruszy razem z autem';
+  if (phase === 'ready') {
+    const gas = hasTouchButtons ? 'Gaz' : '↑';
+    return `Naciśnij ${gas}, żeby ruszyć. Zegar ruszy razem z autem`;
+  }
   if (service)
     return service.placeId === places.depot.id ? 'Ładowanie paczek…' : 'Oddajesz paczkę…';
   if (parcelsOnBoard === 0) return 'Auto puste. Wróć do magazynu po paczki';

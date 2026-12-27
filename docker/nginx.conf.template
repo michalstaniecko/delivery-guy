@@ -1,0 +1,27 @@
+server {
+  listen 80;
+  root /usr/share/nginx/html;
+
+  gzip on;
+  gzip_types text/css application/javascript application/json image/svg+xml;
+  gzip_min_length 1024;
+
+  # Browsers ask each time whether a file has changed, so nobody plays an old version.
+  add_header Cache-Control "no-cache";
+
+  # Names of these files change with their content.
+  location ~ "^/assets/[^/]+-[\w-]{8}\.(js|css)$" {
+    add_header Cache-Control "public, max-age=31536000, immutable";
+  }
+
+  location = /config.json {
+    default_type application/json;
+    add_header Cache-Control "no-cache";
+    return 200 '{ "gameServer": "${GAME_SERVER_URL}" }';
+  }
+
+  location = /health {
+    access_log off;
+    return 200 "OK";
+  }
+}

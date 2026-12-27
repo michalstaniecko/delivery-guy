@@ -16,6 +16,7 @@ import type { MapCell, MapLegend } from '../world/elements';
 
 /** Element group whose tiles count as road, e.g. for the centre lines. */
 const ROAD_GROUP = 'roads';
+const SIDEWALK_GROUP = 'sidewalks';
 
 /**
  * A rectangular grid of tiles indexed by (col, row), see `core/iso` for how
@@ -43,6 +44,10 @@ export class CityMap implements CollisionWorld {
 
   isRoad(col: number, row: number): boolean {
     return this.cellAt(col, row)?.ground.group === ROAD_GROUP;
+  }
+
+  isSidewalk(col: number, row: number): boolean {
+    return this.cellAt(col, row)?.ground.group === SIDEWALK_GROUP;
   }
 
   isSolidTile(col: number, row: number): boolean {

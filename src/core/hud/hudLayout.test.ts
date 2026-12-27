@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { rectsOverlap } from '../screenRect';
+import { belowOrders, layoutHud } from './hudLayout';
+
+const pads = { left: { width: 180, height: 110 }, right: { width: 190, height: 160 } };
+
+describe('layoutHud', () => {
+  it('uses the whole window without touch buttons', () => {
+    expect(layoutHud({ width: 1280, height: 720 }, undefined)).toEqual({
+      objective: { x: 640, bottom: 704, maxWidth: 798 },
+      warningTop: 16,
+      badges: { x: 48, y: 145, width: 1184, height: 475 },
+      badgeScale: 1,
+      minimap: { x: 16, y: 495, width: 209, height: 209 },
+    });
+  });
+
+  it.each([
+    { width: 1920, height: 1080 },
+    { width: 820, height: 560 },
+    { width: 640, height: 360 },
+  ])('keeps the objective beside the minimap in a window of %o', (window) => {
+    const { objective, minimap } = layoutHud(window, undefined);
+    const left = objective.x - objective.maxWidth / 2;
+    expect(left).toBeGreaterThan(minimap!.x + minimap!.width);
+    expect(left + objective.maxWidth).toBeLessThan(window.width);
+  });
+
+  it('has no minimap on a touch screen', () => {
+    expect(layoutHud({ width: 390, height: 664 }, pads).minimap).toBeUndefined();
+  });
+
+  it.each([
+    ['upright', { width: 390, height: 664 }],
+    ['sideways', { width: 750, height: 342 }],
+  ])('keeps the objective and the badges off the buttons of a phone held %s', (_how, phone) => {
+    const { objective, badges } = layoutHud(phone, pads);
+    const line = {
+      x: objective.x - objective.maxWidth / 2,
+      y: objective.bottom - 40,
+      width: objective.maxWidth,
+      height: 40,
+    };
+    const buttons = [
+      { x: 0, y: phone.height - pads.left.height, ...pads.left },
+      { x: phone.width - pads.right.width, y: phone.height - pads.right.height, ...pads.right },
+    ];
+    for (const button of buttons) {
+      expect(rectsOverlap(line, button)).toBe(false);
+      expect(rectsOverlap(badges, button)).toBe(false);
+    }
+    expect(rectsOverlap(line, badges)).toBe(false);
+    expect(badges.height).toBeGreaterThan(150);
+  });
+
+  it('never turns the area for badges inside out', () => {
+    const { badges } = layoutHud({ width: 60, height: 60 }, pads);
+    expect(Math.min(badges.width, badges.height)).toBeGreaterThan(0);
+  });
+});
+
+describe('belowOrders', () => {
+  it('leaves room for the tickets on a phone held upright', () => {
+    const phone = { width: 390, height: 664 };
+    const layout = layoutHud(phone, pads);
+    const { badges } = belowOrders(layout, phone);
+    expect(badges.y).toBeGreaterThan(layout.badges.y);
+    expect(badges.y + badges.height).toBe(layout.badges.y + layout.badges.height);
+  });
+
+  it.each([
+    { width: 1280, height: 720 },
+    { width: 640, height: 360 },
+  ])('changes nothing where the tickets fit between the corners: %o', (window) => {
+    const layout = layoutHud(window, undefined);
+    expect(belowOrders(layout, window)).toBe(layout);
+  });
+});

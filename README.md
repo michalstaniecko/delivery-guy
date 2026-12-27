@@ -17,11 +17,72 @@ Wybierz mapę i auto, a potem rozwieź wszystkie paczki przed końcem zmiany: za
 
 Parametry aut są w `src/core/car/carSpec.ts`, a ładowność w `src/core/car/vehicles.ts`. Auta i mapy są strojone razem: po zmianie jednego sprawdź czasy pozostałych.
 
+Punkty są za dostawy (100 za paczkę), za czas (5 za sekundę zapasu po komplecie) i za jazdę ulicą zgodnie z kierunkiem pasa (1 za 10 m). Kary: 20 za każde 2 s jazdy pod prąd, 10 za każde 2 s jazdy po chodniku, 25 za wjechanie w inny pojazd. Stawki są w `src/core/delivery/score.ts`, a zasady ruchu w `src/core/roadRules/`. Dozwolone kierunki pochodzą z sieci pasów (`src/core/traffic/laneNetwork.ts`), więc drogi jednokierunkowe i wielopasmowe wymagają zmiany tylko tam.
+
 Po mieście jeździ też ruch uliczny: dziesięć rodzajów pojazdów, od małych osobowych po wywrotkę i koparkę. Trzymają się prawej strony, przepuszczają się na skrzyżowaniach i hamują przed przeszkodą. Uderzone odlatują tym dalej, im są lżejsze (od 0,95 do 18 t), a gdy się zatrzymają, wracają na swój pas. Ich wymiary, masy i prędkości są w `src/core/traffic/trafficKinds.ts`, a modele w `tools/blender/ruch_uliczny.py`.
+
+Na chodnikach stoją elementy, które można zniszczyć: hydranty, latarnie, sygnalizacja, znaki, ławki, kosze, skrzynki pocztowe, donice i ogródki restauracyjne. Liczy się masa i prędkość tego, co uderza, więc działają tak samo pod autem gracza, pod potrąconym pojazdem z ruchu i pod innym odrzuconym elementem. To, co jest zakotwione w ziemi, zatrzymuje powolne auto, a szybkiemu zabiera część pędu i odrywa się. Fizyka jest w `src/core/props/`, a wygląd, masy i wytrzymałość w `public/assets/world/props.json`. „Od nowa” stawia wszystko z powrotem.
 
 Sterowanie: **↑** gaz, **↓** hamulec / wsteczny, **← →** skręt, **spacja** hamulec ręczny (zarzuca tyłem w zakręcie), **R** od nowa, **Esc** pauza i menu. Zasady są też w grze, na ekranie „Jak grać”.
 
-Panel dewelopera (**T** albo „Opcje”) zmienia tempo gry, kamerę, gęstość ruchu ulicznego i parametry aut w trakcie jazdy. Zmiany zostają w tej przeglądarce do przywrócenia domyślnych i nie liczą się do rekordu, a „Kopiuj zmiany” daje listę wartości do wpisania na stałe. Suwaki są w `src/core/tuning/tuning.ts`.
+Na telefonie i tablecie: strzałki skrętu pod lewym kciukiem, **Gaz**, **Hamulec** i **Ręczny** pod prawym. W opcjach strzałki można zamienić na gałkę, która skręca auto tam, gdzie ją wychylisz. Przyciski są w `src/ui/TouchControls.ts`, a ich logika w `src/core/touch/`.
+
+Dźwięki (silnik osobny dla każdego auta, szum jazdy, poślizg, zderzenia, klaksony, ładowanie, dostawa, kary i koniec czasu) mają trzy poziomy w opcjach: bez dźwięku, cicho i głośno. Przy prędkości maksymalnej silnik wrzuca dłuższy bieg, cichnie i lekko faluje, żeby nie męczył jednym tonem. O tym, co i kiedy słychać, decyduje `src/core/sound/`, a głośność poszczególnych dźwięków jest w `src/game/sound/GameSounds.ts`. Pliki w `public/assets/sounds/` powstają z przepisów w `tools/sounds/recipes.ts` (`npx tsx tools/sounds/generate.ts`), więc nie mają cudzych licencji. Żeby użyć nagrania, podmień plik WAV o tej samej nazwie; pętle (`engine-*`, `skid`, `wind`) muszą się kończyć tak, jak się zaczynają.
+
+## Gra online
+
+„Graj online” na ekranie startowym otwiera pokój dla 2–3 osób (limit każdej mapy to `maxPlayers` w `maps.json`). Znajomi dołączają sześciocyfrowym kodem, linkiem albo kodem QR, bez rejestracji. Są dwa tryby: **Wspólna zmiana** (punkty razem) i **Wyścig kurierów** (punkty osobno). W obu zlecenia spływają na bieżąco, każde z własnym czasem, a jazda bez wykroczeń daje premię.
+
+Miasto liczy serwer (`src/server/`, Node i [Colyseus](https://docs.colyseus.io)), a przeglądarka od razu przewiduje własne auto, więc sterowanie nie czeka na sieć.
+
+```bash
+npm run dev:server           # serwer gry na porcie 2567, obok `npm run dev`
+docker compose up --build    # całość w Dockerze: http://localhost:8080
+npx tsx tools/load-test.ts ws://localhost:2567 20   # 20 pokoi po 3 graczy (serwer z JOINS_PER_MINUTE=1000)
+```
+
+| Kontener | Zmienna            | Znaczenie                                                                                                         |
+| -------- | ------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `web`    | `GAME_SERVER_URL`  | Adres serwera gry dla przeglądarek, np. `wss://gra-ws.example.com` (nie adres strony). Puste: ten sam host, 2567. |
+| `game`   | `MAX_ROOMS`        | Najwięcej pokoi naraz, domyślnie 20.                                                                              |
+| `game`   | `JOINS_PER_MINUTE` | Ile razy na minutę jeden adres IP może wejść do pokoju, domyślnie 60.                                             |
+
+Przed zamknięciem serwer czeka, aż skończą się trwające mecze (do ok. 5 minut), więc przy wdrożeniu daj mu na to czas.
+
+Coolify wdraża obie aplikacje po każdym scaleniu do `main`. Żeby zmiana testów lub dokumentacji niczego nie budowała, a zmiana samego wyglądu nie restartowała serwera gry, wpisz w **Watch Paths** (kolejność ma znaczenie):
+
+```text
+# web
+src/**
+public/**
+index.html
+package.json
+package-lock.json
+tsconfig.json
+vite.config.ts
+.dockerignore
+docker/web.Dockerfile
+docker/nginx.conf.template
+!src/server/**
+!**/*.test.ts
+!**/*.md
+
+# game
+src/core/**
+src/net/**
+src/server/**
+public/assets/world/**
+package.json
+package-lock.json
+tsconfig.json
+vite.server.config.ts
+.dockerignore
+docker/game.Dockerfile
+!**/*.test.ts
+!**/*.md
+```
+
+Panel dewelopera (**T** albo „Opcje”) zmienia tempo gry, kamerę (w tym jej wysokość i oddalanie przy prędkości, które można wyłączyć), gęstość ruchu ulicznego i parametry aut w trakcie jazdy. Zmiany zostają w tej przeglądarce do przywrócenia domyślnych i nie liczą się do rekordu, a „Kopiuj zmiany” daje listę wartości do wpisania na stałe. Suwaki są w `src/core/tuning/tuning.ts`.
 
 Opcje i rekord zapisują się w przeglądarce (`localStorage`).
 

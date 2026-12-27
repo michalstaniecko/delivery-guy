@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  entrySeparation,
   convexHull,
   intersectPolygons,
   polygonContains,
@@ -80,5 +81,32 @@ describe('intersectPolygons', () => {
 
   it('is empty for polygons that are apart', () => {
     expect(intersectPolygons(square(0, 0), square(20, 0))).toEqual([]);
+  });
+});
+
+describe('entrySeparation', () => {
+  const box = (x: number, y: number, width: number, height: number) => [
+    { x, y },
+    { x: x + width, y },
+    { x: x + width, y: y + height },
+    { x, y: y + height },
+  ];
+  const car = box(0, 0, 60, 30);
+  /** Went deep into the front of the car, but is nearer to its side now. */
+  const post = box(40, 22, 6, 6);
+
+  it('finds the side through which something small came in', () => {
+    const { normal, depth } = entrySeparation(car, post, { x: -500, y: 0 }, 0.05);
+    expect(normal.x).toBeCloseTo(1);
+    expect(depth).toBeCloseTo(20);
+  });
+
+  it.each([
+    { name: 'without any motion', velocity: { x: 0, y: 0 } },
+    { name: 'when the overlap must be older than the motion', velocity: { x: -100, y: 0 } },
+  ])('takes the shortest way out $name', ({ velocity }) => {
+    const { normal, depth } = entrySeparation(car, post, velocity, 0.05);
+    expect(normal.y).toBeCloseTo(1);
+    expect(depth).toBeCloseTo(8);
   });
 });

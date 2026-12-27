@@ -1,7 +1,7 @@
 import { headingToVector, TILE_SIDE, worldToTile, worldToTileFloat, type Vec2 } from '../iso';
 import { depthBehind, intersectPolygons, separationOf, type ConvexPolygon } from '../polygon';
 import { add, carCorners, dot, scale, subtract, turnLeft, type CarPose } from './carBody';
-import type { CarSpec } from './carSpec';
+import type { BodySpec } from './carSpec';
 import type { CollisionWorld } from './types';
 
 /** A spot where the car and solid ground overlap. */
@@ -29,7 +29,7 @@ const TILE_FACES = [
  * Everywhere the car overlaps something solid. For whole tiles these are its corners in them
  * and their corners in it, which lets a row of tiles act as one wall.
  */
-export function findContacts(car: CarPose, spec: CarSpec, world: CollisionWorld): Contact[] {
+export function findContacts(car: CarPose, spec: BodySpec, world: CollisionWorld): Contact[] {
   const carCornerContacts = carCorners(car, spec).flatMap((corner) =>
     contactsInsideTile(corner, car.position, world),
   );
@@ -46,7 +46,7 @@ export function findContacts(car: CarPose, spec: CarSpec, world: CollisionWorld)
 function contactWithObstacle(
   obstacle: ConvexPolygon,
   car: CarPose,
-  spec: CarSpec,
+  spec: BodySpec,
 ): Contact | undefined {
   const outline = carCorners(car, spec);
   const { normal, depth, face } = separationOf(obstacle, outline);
@@ -100,7 +100,7 @@ function contactsInsideTile(point: Vec2, carCentre: Vec2, world: CollisionWorld)
 function contactInsideCar(
   point: Vec2,
   { position, heading }: CarPose,
-  spec: CarSpec,
+  spec: BodySpec,
 ): Contact | undefined {
   const forward = headingToVector(heading);
   const left = turnLeft(forward);

@@ -1,21 +1,28 @@
 import {
-  CAMERA_DISTANCES,
-  POINTER_MODES,
-  type CameraDistance,
-  type PointerMode,
+  GUIDE_MODES,
+  SOUND_LEVELS,
+  TOUCH_STEERINGS,
+  type GuideMode,
   type Settings,
+  type SoundLevel,
+  type TouchSteering,
 } from '../core/settings/settings';
-import { button, el } from './dom';
+import { button, el, withShortcut } from './dom';
+import { isTouchInUse } from './touchDevice';
 
-const POINTER_LABELS: Record<PointerMode, string> = {
+const GUIDE_LABELS: Record<GuideMode, string> = {
   all: 'Wszystkie',
   nearest: 'Najbliższy',
   off: 'Wyłączone',
 };
-const CAMERA_LABELS: Record<CameraDistance, string> = {
-  near: 'Blisko',
-  normal: 'Normalnie',
-  far: 'Daleko',
+const STEERING_LABELS: Record<TouchSteering, string> = {
+  buttons: 'Przyciski',
+  stick: 'Gałka',
+};
+const SOUND_LABELS: Record<SoundLevel, string> = {
+  off: 'Bez dźwięku',
+  quiet: 'Cicho',
+  normal: 'Głośno',
 };
 
 export function optionsScreen(
@@ -26,25 +33,31 @@ export function optionsScreen(
 ): HTMLElement[] {
   return [
     el('h2', {}, 'Opcje'),
-    choice('Strzałki do adresów', POINTER_MODES, POINTER_LABELS, settings.pointers, (pointers) =>
-      change({ pointers }),
+    choice(
+      'Wskazywane adresy',
+      GUIDE_MODES,
+      GUIDE_LABELS,
+      settings.guidedTargets,
+      (guidedTargets) => change({ guidedTargets }),
     ),
-    choice('Widok z kamery', CAMERA_DISTANCES, CAMERA_LABELS, settings.camera, (camera) =>
-      change({ camera }),
-    ),
-    toggle('Odległość przy strzałkach', settings.showDistances, (showDistances) =>
+    choice('Dźwięk', SOUND_LEVELS, SOUND_LABELS, settings.sound, (sound) => change({ sound })),
+    toggle('Odległość do adresu', settings.showDistances, (showDistances) =>
       change({ showDistances }),
     ),
-    toggle('Podpowiedź sterowania', settings.showControls, (showControls) =>
-      change({ showControls }),
-    ),
+    isTouchInUse()
+      ? choice('Skręcanie', TOUCH_STEERINGS, STEERING_LABELS, settings.touchSteering, (steering) =>
+          change({ touchSteering: steering }),
+        )
+      : toggle('Podpowiedź sterowania', settings.showControls, (showControls) =>
+          change({ showControls }),
+        ),
     // An embedded game may not be allowed to go full screen.
     ...(document.fullscreenEnabled ? [fullscreenToggle()] : []),
     el(
       'div',
       { class: 'actions' },
       button('Wróć', goBack, 'primary'),
-      button('Panel dewelopera (T)', openTuning),
+      withShortcut(button('Panel dewelopera', openTuning), 'T'),
     ),
   ];
 }

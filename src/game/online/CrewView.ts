@@ -1,0 +1,61 @@
+import type Phaser from 'phaser';
+import type { CarState } from '../../core/car/types';
+import { parseVehicleId } from '../../core/car/vehicles';
+import type { OnlineRoom } from '../../online/rooms';
+import { isVehicleLoaded, VehicleSprite } from '../car/VehicleSprite';
+import { HUD_DEPTH, HUD_TEXT_STYLE } from '../hud/hudStyle';
+
+const NAME_HEIGHT_ABOVE_CAR = 58;
+const AWAY_ALPHA = 0.45;
+
+interface Figure {
+  sprite: VehicleSprite;
+  name: Phaser.GameObjects.Text;
+}
+
+/** Draws the cars of all players, with names over those of the others. */
+export class CrewView {
+  private readonly figures = new Map<string, Figure>();
+  private drawnCars: ReadonlyMap<string, CarState> = new Map();
+
+  constructor(private readonly scene: Phaser.Scene) {}
+
+  get cars(): ReadonlyMap<string, CarState> {
+    return this.drawnCars;
+  }
+
+  update(room: OnlineRoom | undefined, cars: ReadonlyMap<string, CarState>): void {
+    this.drawnCars = cars;
+    for (const [id, { sprite, name }] of this.figures) {
+      if (cars.has(id) && room?.state.players.has(id)) continue;
+      sprite.destroy();
+      name.destroy();
+      this.figures.delete(id);
+    }
+    for (const [id, car] of cars) {
+      const player = room?.state.players.get(id);
+      if (!player) continue;
+      const vehicle = parseVehicleId(player.vehicle);
+      if (!this.figures.has(id) && !isVehicleLoaded(this.scene, vehicle)) continue;
+      const figure = this.figures.get(id) ?? this.addFigure(id, vehicle, car);
+      figure.sprite.show(vehicle, car);
+      const alpha = player.isConnected ? 1 : AWAY_ALPHA;
+      figure.sprite.setAlpha(alpha);
+      figure.name
+        .setText(player.name)
+        .setPosition(figure.sprite.x, figure.sprite.y - NAME_HEIGHT_ABOVE_CAR)
+        .setVisible(id !== room?.sessionId)
+        .setAlpha(alpha);
+    }
+  }
+
+  private addFigure(id: string, vehicle: ReturnType<typeof parseVehicleId>, car: CarState): Figure {
+    const name = this.scene.add
+      .text(0, 0, '', { ...HUD_TEXT_STYLE, fontSize: '16px' })
+      .setOrigin(0.5, 1)
+      .setDepth(HUD_DEPTH - 1);
+    const figure = { sprite: new VehicleSprite(this.scene, vehicle, car), name };
+    this.figures.set(id, figure);
+    return figure;
+  }
+}
