@@ -66,6 +66,7 @@ import {
 import { PropsView } from '../props/PropsView';
 import { GameSounds, preloadSounds } from '../sound/GameSounds';
 import { TrafficView } from '../traffic/TrafficView';
+import { trackLoading } from '../trackLoading';
 import { preloadTraffic } from '../traffic/trafficSheets';
 import { CityMapView } from '../world/CityMapView';
 import {
@@ -129,9 +130,11 @@ export class OnlineScene extends Phaser.Scene {
   }
 
   preload(): void {
+    trackLoading(this);
+    // First, as only the catalogue in it tells how many images are still to come.
+    preloadWorld(this, this.mapName);
     preloadTraffic(this);
     preloadSounds(this);
-    preloadWorld(this, this.mapName);
   }
 
   create(): void {

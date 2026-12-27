@@ -57,6 +57,7 @@ import { PropsView } from '../props/PropsView';
 import { exposeTestHook } from '../testHook';
 import { GameSounds, preloadSounds } from '../sound/GameSounds';
 import { TrafficView } from '../traffic/TrafficView';
+import { trackLoading } from '../trackLoading';
 import { preloadTraffic } from '../traffic/trafficSheets';
 import { CityMapView } from '../world/CityMapView';
 import { GROUND_DEPTH } from '../world/depth';
@@ -114,10 +115,12 @@ export class DrivingScene extends Phaser.Scene {
   }
 
   preload(): void {
+    trackLoading(this);
+    // First, as only the catalogue in it tells how many images are still to come.
+    preloadWorld(this, this.mapName);
     preloadVehicle(this, this.vehicle.id);
     preloadTraffic(this);
     preloadSounds(this);
-    preloadWorld(this, this.mapName);
   }
 
   create(): void {
