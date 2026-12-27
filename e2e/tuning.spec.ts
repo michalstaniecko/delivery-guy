@@ -12,6 +12,8 @@ const reminder = (page: Page) => page.getByRole('button', { name: /Zmienione war
 async function setField(page: Page, name: string, value: number): Promise<void> {
   await field(page, name).fill(String(value));
   await field(page, name).press('Enter');
+  // Until the field lets go of the keyboard, it takes the arrows meant for the car.
+  await expect(field(page, name)).not.toBeFocused();
 }
 
 test('stays out of the way until it is opened', async ({ page }) => {
