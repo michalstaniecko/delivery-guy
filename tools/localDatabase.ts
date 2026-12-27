@@ -16,8 +16,12 @@ export async function startLocalDatabase(): Promise<string> {
 
 /** An empty database for one test file, on the server from `TEST_DATABASE_URL` if there is one. */
 export async function createTestDatabase(): Promise<Database> {
+  return connectToDatabase(await createTestDatabaseUrl());
+}
+
+export async function createTestDatabaseUrl(): Promise<string> {
   const server = process.env['TEST_DATABASE_URL'];
-  return connectToDatabase(server ? await createSchema(server) : await startLocalDatabase());
+  return server ? createSchema(server) : startLocalDatabase();
 }
 
 /** Quicker than another database for every test. */

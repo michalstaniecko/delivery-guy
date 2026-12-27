@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { Client } from '@colyseus/sdk';
 import { expect, test as baseTest } from '@playwright/test';
 import { PROTOCOL_VERSION, ROOM_NAME } from '../src/net/protocol';
+import { createTestDatabaseUrl } from '../tools/localDatabase';
 import { startMailServer } from './support/mailServer';
 
 const OWNER = 'szef@example.com';
@@ -15,6 +16,7 @@ const test = baseTest.extend<{ mail: Awaited<ReturnType<typeof startMailServer>>
     const env = {
       ...process.env,
       PORT: String(PORT),
+      DATABASE_URL: await createTestDatabaseUrl(),
       ADMIN_EMAIL: OWNER,
       SMTP_HOST: 'localhost',
       SMTP_PORT: String(mail.port),

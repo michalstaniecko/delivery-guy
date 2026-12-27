@@ -33,7 +33,8 @@ services:
 
   # Reached only by the game server, so the password protects nothing.
   database:
-    image: postgres:17-alpine
+    # The version that Coolify offers by default, as on the real server.
+    image: postgres:18-alpine
     environment:
       POSTGRES_PASSWORD: local
     healthcheck:
@@ -41,7 +42,7 @@ services:
       interval: 2s
       retries: 30
     volumes:
-      - database:/var/lib/postgresql/data
+      - database-18:/var/lib/postgresql
 
 volumes:
-  database:
+  database-18:

@@ -34,8 +34,9 @@ CI sprawdza ponadto dwie rzeczy, które potrzebują Dockera. Po zmianie bazy, ob
 
 ```bash
 docker compose up --build --wait   # cała gra z PostgreSQL: http://localhost:8080 i http://localhost:2567/admin
-docker run -d --name dg-test-db -p 5433:5432 -e POSTGRES_PASSWORD=local postgres:17-alpine
+docker run -d --name dg-test-db -p 5433:5432 -e POSTGRES_PASSWORD=local postgres:18-alpine
 TEST_DATABASE_URL=postgres://postgres:local@localhost:5433/postgres npx vitest run src/server
+TEST_DATABASE_URL=postgres://postgres:local@localhost:5433/postgres npx playwright test admin
 ```
 
 ## Architektura
