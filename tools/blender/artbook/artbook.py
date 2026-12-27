@@ -13,7 +13,7 @@ sys.argv = ['artbook', '--', '--auto', 'sedan']
 import scena
 from scena import bpy, bmesh, Vector, prof, cyl, mesh, finish, root, C, S
 from style import STYLE
-ST = STYLE[opt.styl]; K = ST['kolory']; X = opt.styl
+ST = STYLE[opt.styl]; K = ST['kolory']; X = ST.get('baza',opt.styl); WAR = opt.styl if 'baza' in ST else ''   # WAR: dopracowany wariant blachy
 random.seed(7)
 def box(n, x, y, z, m, bev=.03, seg=2):
     o = scena.box(n,x,y,z,m,bev)
@@ -58,6 +58,8 @@ def M(kolor, r=.4, coat=0, metal=0, wzor=None, kolor2=None, relief=None, wytarci
         if rodzaj in ('prazki','prazki_y'):
             v = n('ShaderNodeTexWave', wave_profile='SIN', bands_direction='X' if rodzaj=='prazki' else 'Y'); v.inputs['Scale'].default_value = skala; v.inputs['Distortion'].default_value = 0
             L.new(wspol(''),v.inputs['Vector']); return v.outputs['Fac']
+        if rodzaj == 'szachownica':
+            v = n('ShaderNodeTexChecker'); v.inputs['Scale'].default_value = skala*2; mp = n('ShaderNodeMapping'); mp.inputs['Location'].default_value = (KAFEL/2,KAFEL/2,.31); L.new(wspol(''),mp.inputs[0]); L.new(mp.outputs[0],v.inputs['Vector']); return v.outputs['Fac']
         if rodzaj in ('plyty','cegla'):
             v = n('ShaderNodeTexBrick'); v.inputs['Scale'].default_value = skala; v.inputs['Mortar Size'].default_value = .035 if rodzaj=='plyty' else .05
             v.inputs['Mortar Smooth'].default_value = .2
@@ -86,7 +88,7 @@ def M(kolor, r=.4, coat=0, metal=0, wzor=None, kolor2=None, relief=None, wytarci
         mx = n('ShaderNodeMix', data_type='VECTOR'); mx.inputs[0].default_value = .07
         g = n('ShaderNodeNewGeometry'); L.new(u.outputs[0] if relief else g.outputs['Normal'],mx.inputs[4]); s = n('ShaderNodeVectorMath',operation='MULTIPLY_ADD'); s.inputs[1].default_value=(2,2,2); s.inputs[2].default_value=(-1,-1,-1)
         L.new(v.outputs['Color'],s.inputs[0]); L.new(s.outputs[0],mx.inputs[5]); L.new(mx.outputs[1],I['Normal'])
-    if wytarcie and opt.plansza != 'gra':   # w skali gry niewidoczne, a wydluza render; goly metal na krawedziach odlewu
+    if wytarcie and opt.plansza not in ('gra','daleko'):   # w skali gry niewidoczne, a wydluza render; goly metal na krawedziach odlewu
         z = n('ShaderNodeBevel', samples=4); z.inputs[0].default_value = wytarcie; g = n('ShaderNodeNewGeometry'); d = n('ShaderNodeVectorMath',operation='DOT_PRODUCT')
         L.new(z.outputs[0],d.inputs[0]); L.new(g.outputs['Normal'],d.inputs[1]); sz = n('ShaderNodeTexNoise'); sz.inputs['Scale'].default_value = 5; L.new(wspol(''),sz.inputs['Vector'])
         a = n('ShaderNodeMath',operation='SUBTRACT'); a.inputs[0].default_value = 1; L.new(d.outputs['Value'],a.inputs[1])
@@ -220,7 +222,7 @@ def plytka(sc, u, z, szer, wys, m, gl=.04, bev=.02, wys0=0, bok=BOK):
 SZYLDY = {'Piekarnia':0,'Warsztat':1,'Kwiaciarnia':2,'Pizzeria':3}
 def budynek(n, w, szyld=''):
     scianka = K['sciany'][w%len(K['sciany'])]; dach = K['dachy'][w%len(K['dachy'])]; H = n*PIETRO
-    {'A':budynek_a,'B':budynek_b,'C':budynek_c}[X](n,w,H,scianka,dach,szyld)
+    {'A':budynek_a,'B':{'':budynek_b,'B1':budynek_b1,'B2':budynek_b2}[WAR],'C':budynek_c}[X](n,w,H,scianka,dach,szyld)
 def budynek_a(n, w, H, sc, da, szyld):
     dr = random.Random(n*10+w)
     for f in range(n):   # kazde pietro to osobny klocek, ulozony reka dziecka
@@ -274,6 +276,103 @@ def budynek_b(n, w, H, sc, da, szyld):
             for a in (-.4,.4):
                 for b in (-.4,.4): walec(-.6+a,.5+b,H+.1,.05,.9,M('9AA3AB',.3,0,1),0,10)
             walec(-.6,.5,H+.95,.72,1.0,M(K['akcent'],.2,.8,wytarcie=.06),.05); stozek((-.6,.5,H+1.95),.78,.05,.45,M('F6F4EE',.2,.8),32,.03)
+NAVY = '16222E'
+def lit(k, wyt=0): return M(k,.24,.7,wytarcie=wyt or None)
+def ikona(nazwa, z, s=1.0, gr=.16):
+    """Znak sklepu lezacy na dachu albo stojacy jako szyld; plaszczyzna x-y, grubosc w z."""
+    def tarcza(r,k,g,x=0,y=0,sk=(1,1)): o = walec(x*s,y*s,z,r*s,g,lit(k),.02,40); o.scale = (sk[0],sk[1],1); return o
+    if nazwa == 'Piekarnia':
+        tarcza(.95,NAVY,gr,0,0,(1,.72)); tarcza(.85,'D98E3C',gr+.05,0,0,(1,.7))
+        for i in (-1,0,1): o = box('n',(-.07*s,.07*s),(-.36*s,.36*s),(0,.03),lit('F6E3B8'),0); o.location = (i*.4*s,0,z+gr+.05); o.rotation_euler = (0,0,-.45)
+    elif nazwa == 'Pizzeria':
+        tarcza(.95,NAVY,gr); tarcza(.88,'D98E3C',gr+.03); tarcza(.74,'F2B705',gr+.06)
+        for a in range(5): tarcza(.15,'C8372D',gr+.1,.45*math.cos(a*1.257),.45*math.sin(a*1.257))
+    elif nazwa == 'Kwiaciarnia':
+        for a in range(6): tarcza(.42,NAVY,gr,.55*math.cos(a*1.047),.55*math.sin(a*1.047)); tarcza(.35,'D9276B',gr+.04,.55*math.cos(a*1.047),.55*math.sin(a*1.047))
+        tarcza(.32,'F2B705',gr+.1)
+    else:
+        tarcza(.95,NAVY,gr); tarcza(.85,'F6F4EE',gr+.04)
+        for a in range(6): o = box('z',(-.13*s,.13*s),(.35*s,.7*s),(0,.05),lit('1D4E7A'),.01); o.location = (0,0,z+gr+.04); o.rotation_euler = (0,0,a*math.pi/3)
+        tarcza(.5,'1D4E7A',gr+.09); tarcza(.22,'F6F4EE',gr+.12)
+def dach_czterospadowy(H, g, t, wys, m):
+    v = [(-g,-g,H),(g,-g,H),(g,g,H),(-g,g,H),(-t,-t,H+wys),(t,-t,H+wys),(t,t,H+wys),(-t,t,H+wys)]
+    return finish(mesh('dach',v,[(0,1,2,3),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)]),m,.07)
+def markiza(s, u, z, szer, k1, k2, wypust, pasow=6):
+    """Pasiasty daszek nad witryna."""
+    for i in range(pasow):
+        a = u-szer/2+i*szer/pasow; o = prof('m',[(BOK-.02,z+.45),(BOK+wypust,z+.05),(BOK+wypust,z-.12),(BOK-.02,z-.02)],a,a+szer/pasow,lit(k1 if i%2 else k2),0)
+        if s == 'y': o.rotation_euler = (0,0,-math.pi/2)
+def budynek_b1(n, w, H, sc, da, szyld):
+    ko, bi = lit(NAVY), lit('F6F4EE'); jasna = sc == 'F2EFE6'
+    box('blacha',(-BOK,BOK),(-BOK,BOK),(0,H),lit(sc,.09),.08,3); zas = da if jasna else 'F6F4EE'
+    for s in 'xy':
+        plytka(s,0,.16,4.3,.34,ko,.02,0)
+        for f in range(n):
+            z = f*PIETRO+PIETRO*.54
+            if f == 0:
+                plytka(s,-.95,.8,1.3,1.62,ko,.014,0); plytka(s,-.95,.78,1.02,1.42,lit(da),.022,0); plytka(s,-.95,1.06,.56,.5,lit('FFD34A'),.03,0)
+                plytka(s,.75,.98,1.95,1.2,ko,.014,0); plytka(s,.75,.98,1.67,.92,lit('FFD34A' if (w+(s=='x'))%2 else K['okno']),.022,0)
+                continue
+            for u in (-.98,.98):
+                plytka(s,u,z,1.42,1.5,ko,.014,0); plytka(s,u,z,1.16,1.24,lit(K['okno']),.022,0)
+                if (f+w+int(u>0))%2: plytka(s,u,z+.33,1.16,.58,lit(zas if jasna else 'F2B705'),.03,0)
+                else: plytka(s,u-.4,z,.36,1.24,lit(zas),.03,0); plytka(s,u+.4,z,.36,1.24,lit(zas),.03,0)
+        if n > 1: plytka(s,0,PIETRO,4.36,.26,lit(da),.05,.02)
+        if szyld: markiza(s,0,PIETRO-.3,4.1,da,'F6F4EE',.62)
+    g = BOK+.24; md = lit(da,.07); box('okap',(-g,g),(-g,g),(H-.02,H+.2),ko,.05)
+    if n <= 2 and not szyld:
+        dach_czterospadowy(H+.18,g,.75,1.15,md)
+        for q in range(4):   # szerokie nadrukowane pasy zamiast drobnych zeber
+            for a in (-.52,.52):
+                o = finish(mesh('pas',[(a-.13,-g+.1,H+.27),(a+.13,-g+.1,H+.27),(a+.13,-.79,H+1.33),(a-.13,-.79,H+1.33)],[(0,1,2,3)]),bi,0); o.rotation_euler = (0,0,q*math.pi/2)
+        box('komin',(.95,1.5),(.9,1.45),(H+.5,H+1.75),lit('C8372D' if da!='C8372D' else NAVY),.05)
+    else:
+        box('dach',(-g,g),(-g,g),(H+.18,H+.42),md,.07); box('pole',(-g+.38,g-.38),(-g+.38,g-.38),(H+.4,H+.45),bi,.0)
+        if szyld: ikona(szyld,H+.44,1.75)
+        else: box('pole2',(-g+.62,g-.62),(-g+.62,g-.62),(H+.4,H+.47),md,0); walec(-.4,.4,H+.45,.75,.85,lit(K['akcent'] if da!=K['akcent'] else 'C8372D'),.06); stozek((-.4,.4,H+1.3),.85,.06,.42,bi,32,.03)
+def budynek_b2(n, w, H, sc, da, szyld):
+    ko, bi, md = lit(NAVY), lit('F6F4EE',.05), lit(da,.08); met = M('D5D9DD',.2,0,1); cegla = dict(kolor=sc,r=.24,coat=.7,wytarcie=.1)
+    if w%2 == 0: cegla.update(wzor=('cegla',1.15,.5,.3),kolor2=K['fuga'][w%len(K['fuga'])],relief=('cegla',1.15,.6,.08))
+    box('blacha',(-BOK,BOK),(-BOK,BOK),(0,H),Mk(cegla),.07,3); rama = bi; gzyms = md   # kremowe ramy, gzymsy w kolorze dachu
+    for a in (-1,1):   # narozne pilastry
+        for b in (-1,1): box('pil',tuple(sorted((a*(BOK-.32),a*(BOK+.1)))),tuple(sorted((b*(BOK-.32),b*(BOK+.1)))),(0,H),rama,.05)
+    for s in 'xy':
+        plytka(s,0,.2,4.5,.4,ko,.16,.04)
+        for i in (-1.5,-.5,.5,1.5): plytka(s,i,.06,.3,.12,met,.24,.01)   # zagiete zakladki laczace blache z taca
+        for f in range(n):
+            z = f*PIETRO+PIETRO*.55
+            if f: plytka(s,0,f*PIETRO+.02,4.55,.2,gzyms,.17,.05)
+            if f == 0:
+                plytka(s,-1.0,.86,1.15,1.6,rama,.13,.05); plytka(s,-1.0,.8,.84,1.36,md,.17,.02); cyl('kl',(BOK+.2,-.72,.8) if s=='x' else (-.72,-BOK-.2,.8),.07,.08,met,'X' if s=='x' else 'Y',12,.01)
+                plytka(s,.72,.98,1.95,1.22,rama,.13,.05); plytka(s,.72,.98,1.62,.92,lit('FFD34A' if (w+(s=='x'))%2 else K['okno']),.16,.02); plytka(s,.72,.98,.1,.92,rama,.2,.02)
+                continue
+            for u in (-1.0,1.0):
+                plytka(s,u,z,1.24,1.34,rama,.13,.05); plytka(s,u,z,.92,1.04,lit(K['okno'] if (f+w+int(u>0))%3 else 'FFD34A'),.16,.02); plytka(s,u,z,.09,1.04,rama,.2,.01); plytka(s,u,z+.12,.92,.09,rama,.2,.01)
+                plytka(s,u,z-.72,1.45,.16,rama,.3,.04)
+        if szyld: markiza(s,0,PIETRO-.32,4.0,'C8372D' if da!='C8372D' else '1D4E7A','F6F4EE',.85)
+    g = BOK+.28; box('okap',(-g,g),(-g,g),(H-.04,H+.2),gzyms,.07,3)
+    if n <= 2:
+        dach_czterospadowy(H+.18,g-.04,.8,1.35,md)
+        for q in range(4):
+            for u in (-1.5,-.75,0,.75,1.5):   # grube wytloczone zebra
+                gg = g-.04; dl = 1-max(0,(abs(u)-.8)/(gg-.8)); a0 = Vector((u,-gg+.04,H+.24)); a1 = Vector((u,-gg+(gg-.8)*dl,H+.2+1.33*dl)); d = a1-a0
+                from mathutils import Matrix
+                o = cyl('zebro',(0,0,0),.1,d.length,md,'Z',14,0); o.matrix_local = Matrix.Rotation(q*math.pi/2,4,'Z') @ Matrix.Translation((a0+a1)/2) @ d.to_track_quat('Z','Y').to_matrix().to_4x4()
+        box('czapa',(-.86,.86),(-.86,.86),(H+1.48,H+1.62),gzyms,.05); box('komin',(1.0,1.5),(.95,1.45),(H+.5,H+1.9),lit('C8372D',.06),.05); box('kom2',(.93,1.57),(.88,1.52),(H+1.82,H+1.98),met,.04)
+        zs = H+1.6
+    else:
+        for a,b in (((-g,g),(-g,-g+.24)),((-g,g),(g-.24,g)),((-g,-g+.24),(-g,g)),((g-.24,g),(-g,g))): box('attyka',a,b,(H+.1,H+.62),md,.07,3)
+        for i in range(-2,3): box('fala',(-g+.3,g-.3),(i*.85-.24,i*.85+.24),(H+.1,H+.3),M('B9C2C8',.3,0,1),.09,3)
+        zs = H+.3
+        if not szyld and w%2 == 0:
+            for a in (-.45,.45):
+                for b in (-.45,.45): walec(-.5+a,.5+b,H+.2,.07,.9,met,0,10)
+            walec(-.5,.5,H+1.0,.85,1.1,lit(K['akcent'],.07),.06); walec(-.5,.5,H+1.3,.89,.14,met,.03); stozek((-.5,.5,H+2.1),.95,.07,.55,lit('C8372D',.05),32,.04)
+    if szyld:   # szyld stoi na dachu i patrzy w strone kamery
+        przed = set(root.children); ikona(szyld,0,1.35,.2); nowe = [o for o in root.children if o not in przed]; from mathutils import Matrix
+        T = Matrix.Translation((0,0,zs+1.45)) @ Matrix.Rotation(math.pi/4,4,'Z') @ Matrix.Rotation(math.radians(68),4,'X'); bpy.context.view_layer.update()
+        for o in nowe: o.matrix_basis = T @ o.matrix_basis
+        for a in (-.35,.35): walec(a*.7,a*.7,zs-.1,.07,1.0,met,0,10)
 def budynek_c(n, w, H, sc, da, szyld):
     box('odlew',(-BOK,BOK),(-BOK,BOK),(0,H),Mk({'kolor':sc,**ST['odlew']}),.5,6)
     ak = Mk({'kolor':da,**ST['odlew']}); sz = Mk(ST['szyba_domu']); bi = M('F4F7FA',.3,.3)
@@ -305,6 +404,24 @@ def drzewo(w):
         if w%3 == 0: stozek((0,0,1.5),1.6,.95,1.5,m,40,.14); stozek((0,0,3.0),1.25,.12,2.0,Mk({'kolor':z2,**ST['klocek']}),40,.12)
         elif w%3 == 1: kula((0,0,3.2),1.6,m,1.05,40)
         else: kula((0,0,3.4),1.25,m,1.55,40)
+    elif WAR == 'B1':
+        walec(0,0,0,.95,.14,lit('1F6B3F',.06),.04)
+        for q in (0,1):   # dwie blachy na krzyz, gruby kontur i duze kropki
+            okr = w%2; kont = [(1.75*math.cos(a*math.pi/14),3.35+1.95*math.sin(a*math.pi/14)) for a in range(28)] if okr else [(-1.85,1.35),(1.85,1.35),(1.05,2.75),(1.5,2.75),(0,5.6),(-1.5,2.75),(-1.05,2.75)]
+            sr = 3.35 if okr else 2.75; mn = [(x*.84,sr+(z-sr)*.86+(0 if okr else .0)) for x,z in kont]
+            A = [box('pien',(-.26,.26),(-.07,.07),(.05,1.7),lit('6B3A22'),0),prof('kontur',kont,-.06,.06,lit('123A24'),.01),prof('druk',mn,-.075,.075,M(z1,.24,.7,wzor=('kropki_s',1.0,.3,.02),kolor2='A9D86A' if z1!='7DBB3C' else '2F8F46'),0)]
+            for o in A: o.rotation_euler = (0,0,q*math.pi/2)
+    elif WAR == 'B2':
+        met = M('D5D9DD',.2,0,1); walec(0,0,0,.95,.16,lit('1F6B3F',.06),.05); walec(0,0,.1,.24,1.7,lit('6B3A22',.05),.02)
+        def lejek(z, r, r2, h, k):   # tloczony, karbowany stozek
+            me = bpy.data.meshes.new('l'); bm = bmesh.new(); N = 48; d = [bm.verts.new(((r*(1+.07*math.cos(12*2*math.pi*i/N)))*math.cos(2*math.pi*i/N),(r*(1+.07*math.cos(12*2*math.pi*i/N)))*math.sin(2*math.pi*i/N),z)) for i in range(N)]
+            u = [bm.verts.new((r2*math.cos(2*math.pi*i/N),r2*math.sin(2*math.pi*i/N),z+h)) for i in range(N)]
+            for i in range(N): bm.faces.new((d[i],d[(i+1)%N],u[(i+1)%N],u[i]))
+            bm.faces.new(u); bm.faces.new(d[::-1]); bm.to_mesh(me); bm.free(); return finish(bpy.data.objects.new('l',me),lit(k,.06),0)
+        if w%2 == 0: [lejek(a,b,.25,c,k) for a,b,c,k in ((1.4,1.8,1.7,z1),(2.55,1.45,1.6,z1),(3.65,1.05,1.7,z1))]; kula((0,0,5.4),.17,met)
+        else:
+            kula((0,0,3.3),1.7,lit(z1,.05),.98,40); o = cyl('szew',(0,0,3.3),1.78,.12,lit('F2B705',.05),'Z',40,.03)
+            for i in range(6): t = i*math.pi/3; cz = cyl('rebro',(0,0,3.3),1.72,.09,lit(z2),'Y',40,.02); cz.rotation_euler = (math.pi/2,0,t)
     elif X == 'B':
         walec(0,0,0,.9,.1,M('2A6B3C',.25,.8,wytarcie=.06),.03)
         def sylwetka(sk):
@@ -366,6 +483,22 @@ def barierka(dl):
     m=lak(K['barierka']); 
     for x in (-dl/2+.3,0,dl/2-.3): box('s',(x-.1,x+.1),(-.1,.1),(0,.95),lak('F7F8FA'),.03)
     for z in ((.42,.6),(.78,.98)): box('b',(-dl/2,dl/2),(-.07,.07),z,m,.03)
+def donica():
+    stozek((0,0,0),.62,.8,.75,lit('C8372D' if WAR=='B1' else '1D4E7A',.05),32,.05); walec(0,0,.72,.86,.14,lit('F6F4EE'),.04); kula((0,0,1.55),.95,lit('2F8F46'),.95,28)
+    for i in range(7): t = i*.9; kula((.86*math.cos(t),.86*math.sin(t)*1,1.45+.35*math.sin(i*2.1)),.17,lit(('F2B705','D9276B')[i%2]),1,12)
+def stragan():
+    m = slupek_m()
+    for a in (-1.3,1.3):
+        for b in (-.9,.9): walec(a,b,0,.07,2.2,m,0,10)
+    box('lada',(-1.35,1.35),(-.95,.95),(.0,.95),lit('1D4E7A',.05),.06)
+    for i in range(7):
+        k = lit('C8372D' if i%2 else 'F6F4EE'); a = -1.6+i*3.2/7; prof_y = finish(mesh('d',[(a,-1.35,2.1),(a+3.2/7,-1.35,2.1),(a+3.2/7,0,2.8),(a,0,2.8),(a,1.35,2.1),(a+3.2/7,1.35,2.1),(a,-1.35,1.85),(a+3.2/7,-1.35,1.85)],[(0,1,2,3),(3,2,5,4),(6,7,1,0)]),k,0)
+    for i in range(5): kula((-1.0+i*.5,-.6,1.02),.2,lit(('F2B705','C8372D','2F8F46')[i%3]),1,12)
+def kluczyk():
+    met = M('F2B705',.2,.3,.6); walec(0,0,0,.09,.7,met,.01,14)
+    for a in (-1,1):   # skrzydelka z prawdziwymi otworami
+        o = cyl('ucho',(a*.4,0,1.0),.44,.15,met,'Y',36,.03); w = cyl('otw',(a*.42,0,1.0),.22,1,met,'Y',28,0); w.hide_render = w.hide_viewport = True; w.modifiers.clear()
+        b = o.modifiers.new('cut','BOOLEAN'); b.operation = 'DIFFERENCE'; b.object = w; b.solver = 'EXACT'; bpy.context.view_layer.update(); o.modifiers.move(0,len(o.modifiers)-1)
 def kaczka():
     m=lak('FFD21F'); kula((0,0,.35),.8,m,.6); kula((.55,0,1.0),.45,m); stozek((.95,0,.93),.17,.03,.35,lak('FF7A1A'),16,.02).rotation_euler=(0,math.pi/2,0)
     prof('ogon',[(-.95,.75),(-.55,.35),(-.4,.7)],-.25,.25,m,.06)
@@ -427,7 +560,7 @@ def zbuduj_miasto(uklad, okno=None, strefy=(), szyldy=True, brzeg=False):
     W_ = ST['warstwy']; droga = lambda c,r: ma(c,r,'#')
     lad = zb('.T#:1234'); chod = zb('.T:1234'); traw = zb('.T')
     plyta('woda',set(pola),-1.1,-.55,Mk(ST['woda']),-.02,1.0); plyta('ziemia',lad,-1.3,0,Mk(ST['droga']),0,ST['luk_brzegu'])
-    if ST.get('kraweznik'): plyta('kraweznik',chod,-.2,W_['chodnik']-.05,Mk(ST['kraweznik']),0,1.5,.06); od=-.34
+    if ST.get('kraweznik'): plyta('kraweznik',chod,-.2,W_['chodnik']-.05,Mk(ST['kraweznik']),0,1.5,.06); od=-ST.get('rant_kraw',.34)
     else: od=0
     plyta('chodnik',chod,-.2,W_['chodnik'],Mk(ST['chodnik']),od,1.5-abs(od)); plyta('trawa',traw,-.2,W_['trawa'],Mk(ST['trawa']),od-.12,1.5,W_.get('faza',.05))
     zd = .012; bialy = Mk(ST['pasy']); los = random.Random(3)
@@ -480,6 +613,8 @@ def zbuduj_miasto(uklad, okno=None, strefy=(), szyldy=True, brzeg=False):
                     elif h%9 == 6: postaw(proto('skrzynka',skrzynka),px,py,zg)
                     break
             else:
+                if WAR and h%8 in (3,5): postaw(proto('donica',donica),x,y,zg)
+                elif WAR and (c*5+r*11)%23 == 4: postaw(proto('stragan',stragan),x,y,zg,-math.pi/2*(h%2))
                 if h%8 == 0: postaw(proto('lawka',lawka),x,y,zg,-math.pi/2*(h%2))
         if z in '#:':
             for dx,dy,kat in ((0,1,0),(0,-1,0),(1,0,math.pi/2),(-1,0,math.pi/2)):
@@ -518,24 +653,34 @@ def renderuj(w, h):
     S.cycles.device = 'GPU'; S.cycles.samples = opt.probki; S.cycles.max_bounces = 5; S.cycles.use_denoising = True; S.cycles.denoiser = 'OPENIMAGEDENOISE'; S.cycles.denoising_use_gpu = True
     S.cycles.sample_clamp_indirect = 4; S.render.threads_mode = 'FIXED'; S.render.threads = 2
     S.render.resolution_x = int(w*opt.skala); S.render.resolution_y = int(h*opt.skala); S.view_settings.view_transform = 'Standard'; S.view_settings.exposure = ST['swiatlo']['ekspozycja']; S.render.image_settings.file_format = 'PNG'
-    os.makedirs(opt.out,exist_ok=True); S.render.filepath = os.path.abspath(f'{opt.out}/{X}_{opt.plansza}.png'); bpy.ops.render.render(write_still=True)
+    os.makedirs(opt.out,exist_ok=True); S.render.filepath = os.path.abspath(f'{opt.out}/{opt.styl}_{opt.plansza}.png'); bpy.ops.render.render(write_still=True)
 
 swiat.rotation_euler = (0,0,-math.pi/4)
 MAKIETA = ["T..:##:.T.",".T.:##:.~~","...:##:.~~",":::::::::::"[:0] or "::::##::::","##########","##########","::::##::::",".21:##:.T.","T.3:##:4.T",".T.:##:..T"]
 MAKIETA[3] = ":::"+":##:"+":::"
-def ruch(lista):
-    for n,c,r,kat in lista: x,y = xy(c,r); postaw(auto(n),x,y,.02,kat,1.12)
+DACH = {'van':(-.6,2.42),'pickup':(-.06,2.1),'sport':(-.27,1.37)}
+def znak_gracza(n, x, y, kat, s, rodzic=None):
+    if n not in DACH or not WAR: return
+    dx,dz = DACH[n]
+    if WAR == 'B2': postaw(proto('kluczyk',kluczyk),x+(dx-.0)*math.cos(kat)*s,y+dx*math.sin(kat)*s,dz*s,kat+math.pi/2,s*1.05,rodzic)
+    else: postaw(proto('numer',numer),x+dx*math.cos(kat)*s,y+dx*math.sin(kat)*s,dz*s+.01,kat-math.pi/2,s*(1 if n=='van' else .72),rodzic)
+def numer(): walec(0,0,0,.72,.03,lit(NAVY),0,36); walec(0,0,0,.62,.05,lit('F6F4EE'),0,36); k = lit('C8372D'); box('j',(-.02,.2),(-.42,.42),(.04,.075),k,0); box('j',(-.2,.38),(-.42,-.26),(.04,.075),k,0); prof('j',[(-.26,.04),(-.26,.075),(.0,.075),(.0,.04)],.14,.34,k,0)
+def ruch(lista, gracz='pickup'):
+    for n,c,r,kat in lista:
+        x,y = xy(c,r); postaw(auto(n),x,y,.02,kat,1.12)
+        if n == gracz: znak_gracza(n,x,y,kat,1.12)
 P = math.pi/2
-def gra():
+def daleko(): gra(1/.75)   # najdalsze ustawienie kamery w grze
+def gra(dal=1):
     mapa = json.load(open(os.path.join(REPO,'public/assets/world/maps/zielona-dolina.json')))
     c0,r0 = 22.5,17
-    zbuduj_miasto(mapa['layout'],lambda c,r: abs((c-r)-(c0-r0))<=14.5 and -16<=(c+r)-(c0+r0)<=19,[(20,16,K['magazyn'],'')])
+    zbuduj_miasto(mapa['layout'],lambda c,r: abs((c-r)-(c0-r0))<=14.5*dal and -16*dal<=(c+r)-(c0+r0)<=19*dal,[(20,16,K['magazyn'],'')])
     ruch([('pickup',22.75,17.05,0),('hatchback',23.4,15.95,2*P),('courier',26.3,16.0,2*P),('estate',29.6,17.0,0),('truck',14.0,16.95-5,-P),('suv',17.6,16,2*P),('sedan',18.05,12.4,P),('sport',24.6,17,0),('van',16.9,13.5,-P),('excavator',12.4,17,0),('tipper',32.4,16,2*P)])
-    s = 128/(256*.4/6)/2; kamera_gry((c0-r0)*s,-(c0+r0)*s,1536/(256*.4/6)); renderuj(2400,1350)
+    s = 128/(256*.4/6)/2; kamera_gry((c0-r0)*s,-(c0+r0)*s,1536*dal/(256*.4/6)); renderuj(*((2400,1350) if dal==1 else (1536,864)))
 def makieta():
     n = len(MAKIETA); w = len(MAKIETA[0]); zbuduj_miasto(MAKIETA,strefy=[(4,8,K['adres_strefa'],'')] if n>9 else (),szyldy=True)
     wsz = {(c,r) for c in range(w) for r in range(n)}; podstawa(wsz)
-    ruch([('van',4,3.2,-P),('sport',7.4,5,0),('sedan',1.2,4,2*P),('hatchback',5,1.0,P)])
+    ruch([('van',4,3.2,-P),('sport',7.4,5,0),('sedan',1.2,4,2*P),('hatchback',5,1.0,P)],'van')
     x,y = xy(4.5,8.5); postaw(proto('pinezka',pinezka),x,y,0); postaw(proto('stop',znak_stop,'stop'),*xy(3.1,6.1),.2,0); postaw(proto('syg',sygnalizator),*xy(5.95,3.1),.2,0); postaw(proto('kaczka',kaczka),*xy(8.6,1.6),-.5,.4)
     s = KAFEL*math.sqrt(.5); tlo(K['tlo'],-3.2); kamera_gry((w-1-(n-1))/2*s,-((w-1)+(n-1))/2*s,16*KAFEL*1.02,-.2); renderuj(2400,1350)
 def podstawa(wsz):
@@ -558,6 +703,7 @@ def pojazdy():
     k = -math.radians(38); r = [[('van',6),('pickup',6),('sport',6)],[('hatchback',4.6),('sedan',5.2),('estate',5.2),('suv',5.2),('offroader',4.8)],[('courier',6.6),('truck',7.8),('tipper',7.8)],[('excavator',7.5),('loader',7.5)]]
     r = [[('van',5.3),('pickup',5.3),('sport',5.3),('offroader',5.3)],[('hatchback',5.0),('sedan',5.3),('estate',5.3),('suv',5.3)],[('courier',5.8),('truck',7.2),('tipper',7.2)],]
     rzedy([[(auto(n),w,k) for n,w in q] for q in r],[0,8,17.6],1); 
+    if WAR: [znak_gracza(n,x,0,k,1,ekran) for n,x in (('van',-7.95),('pickup',-2.65),('sport',2.65))]
     for n,x,y in (('excavator',14.6,-2.4),('loader',14.6,-14.0)): postaw(auto(n),x,y,0,k,1,ekran)
     tlo(K['tlo_aut']); kamera_gry(3.6,-8.9,34.5,.9); renderuj(2400,1350)
 def budynki():
@@ -569,13 +715,14 @@ def rekwizyty():
     g = [(proto('drzewo',drzewo,i),4.2,.3) for i in range(6)]
     d = [(proto('latarnia',latarnia),2.4,k),(proto('syg',sygnalizator),2.0,k),(proto('stop',znak_stop,'stop'),2.0,-.35),(proto('zak',znak_stop,'zakaz'),2.0,-.35),(proto('par',znak_stop,'parking'),2.0,-.35),(proto('przystanek',przystanek),4.4,k),(proto('skrzynka',skrzynka),2.0,k),(proto('pin',pinezka),2.6,0)]
     f = [(proto('lawka',lawka),3.2,k),(proto('hydrant',hydrant),1.8,k),(proto('kosz',kosz),1.8,0),(proto('pacholek',pacholek),1.6,k),(proto('paczka',paczka,1.5),2.4,k),(proto('paczka',paczka,1.0),1.8,-k*.6),(proto('barierka',barierka,4.0),4.6,-.3),(proto('kaczka',kaczka),2.8,-.6)]
+    if WAR: f = f[:6]+[(proto('donica',donica),2.6,0),(proto('stragan',stragan),4.6,-.4),(proto('barierka',barierka,4.0),4.6,-.3)]
     rzedy([g,d,f],7.2,1); tlo(K['tlo_rekw']); kamera_gry(0,-6.4,27.5,1.6); renderuj(2400,1350)
 def okladka():
     mapa = json.load(open(os.path.join(REPO,'public/assets/world/maps/zielona-dolina.json')))['layout']
-    zbuduj_miasto(mapa,lambda c,r: 10<=c<=33 and 3<=r<=20); ruch([('van',20.2,17.0,0),('hatchback',16.9,15.98,2*P),('sport',15.7,17,0),('truck',11.9,15.95,2*P),('sedan',19.0,12.5,P),('courier',18,8.5,-P)])
+    zbuduj_miasto(mapa,lambda c,r: 10<=c<=33 and 3<=r<=20); ruch([('van',20.2,17.0,0),('hatchback',16.9,15.98,2*P),('sport',15.7,17,0),('truck',11.9,15.95,2*P),('sedan',19.0,12.5,P),('courier',18,8.5,-P)],'van')
     m = swiat.matrix_world; bpy.context.view_layer.update(); m = swiat.matrix_world
     x,y = xy(20.2,17.0); cel = m@Vector((x-.6,y+.4,1.5)); skad = m@Vector((x+15.5,y-7.0,6.2)); tlo(K['tlo'],-3.2)
     for o in list(swiat.children):   # latarnie, ktore zaslanialyby glowne auto
         if o.name.startswith('latarnia') and (m@o.location-skad).length < 17: bpy.data.objects.remove(o)
     kamera_foto(skad,cel,52,.11); renderuj(1920,1350)
-scena_swiatla(); t0 = time.time(); globals()[opt.plansza](); print('GOTOWE',X,opt.plansza,round(time.time()-t0),'s')
+scena_swiatla(); t0 = time.time(); globals()[opt.plansza](); print('GOTOWE',opt.styl,opt.plansza,round(time.time()-t0),'s')

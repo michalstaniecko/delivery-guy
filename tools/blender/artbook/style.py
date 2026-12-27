@@ -39,3 +39,15 @@ STYLE = {
     warstwy=dict(chodnik=.24,trawa=.5,faza=.12), lacza=True,
     swiatlo=dict(klucz=(-.45,-.55,1.35),moc=2.4,kat=3,wyp=.3,softbox=(-.25,.3,1),jasnosc=3.2,otoczenie=.6,ekspozycja=-.65)),
 }
+
+def wariant(baza, kolory=None, **zmiany):
+    s = {**STYLE[baza], **zmiany}; s['kolory'] = {**STYLE[baza]['kolory'], **(kolory or {})}; s['baza'] = baza; return s
+STYLE['B1'] = wariant('B',   # duzy druk: grube kontury, malo elementow, matowa ulica
+    kolory=dict(sciany=['C8372D','F2EFE6','2E8C8A','F2B705','F2EFE6'], dachy=['1D4E7A','C8372D','F2B705','1F6B3F','2E8C8A']),
+    droga=dict(kolor='33434F',r=.6), chodnik=dict(kolor='A9C4C6',r=.45,coat=.2,wzor=('szachownica',.0944,.5,.1),kolor2='BDD3D3'), kraweznik=dict(kolor='16222E',r=.4), rant_kraw=.2,
+    trawa=dict(kolor='4E9F3D',r=.4,coat=.3,wzor=('kropki',.55,.3,.02),kolor2='5FAE48'), woda=dict(kolor='2A8FBE',r=.35,coat=.4,wzor=('fale',.12,.955,.012),kolor2='A8D8E8'))
+STYLE['B2'] = wariant('B',   # tloczona: relief i goly metal niosa detal
+    kolory=dict(sciany=['C8372D','DDE6E4','2E8C8A','F2B705','DDE6E4'], fuga=['E88F7C','A9BDBD','7FBDB9','F9DA7A','A9BDBD'], dachy=['1D4E7A','C8372D','F2B705','1F6B3F','C8372D']),
+    droga=dict(kolor='33434F',r=.5,coat=.2), chodnik=dict(kolor='A9C4C6',r=.35,coat=.4,relief=('plyty',.189,1,.12),wzor=('plyty',.189,.5,.3),kolor2='7FA0A3'), kraweznik=dict(kolor='F2EFE6',r=.3,coat=.6), rant_kraw=.42,
+    trawa=dict(kolor='4E9F3D',r=.35,coat=.5,relief=('kropki',.75,.9,.35),wzor=('kropki',.75,.3,.06),kolor2='62AE49'), woda=dict(kolor='2F9FCF',r=.2,coat=1,metal=.35,relief=('fale',.13,1,.8)),
+    warstwy=dict(chodnik=.3,trawa=.5,faza=.12,nity=True))
