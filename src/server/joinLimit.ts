@@ -1,4 +1,5 @@
 import { RateLimiterMemory } from 'rate-limiter-flexible';
+import { addressOf } from './clientAddress';
 
 const TOO_MANY_REQUESTS = 429;
 
@@ -20,9 +21,4 @@ export function createJoinLimit(joinsPerMinute: number) {
       );
     }
   };
-}
-
-/** The proxy in front of the server adds the address it saw as the last one; earlier ones can be made up. */
-function addressOf(request: Request): string {
-  return request.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim() || 'direct';
 }

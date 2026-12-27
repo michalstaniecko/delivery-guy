@@ -6,6 +6,7 @@ import { parseProps, type PropsFile } from '../core/props/propCatalogue';
 import { parseWorldElements, type WorldElementsFile } from '../core/world/elements';
 
 export interface OnlineMap {
+  name: string;
   level: Level;
   maxPlayers: number;
 }
@@ -17,9 +18,9 @@ export function readOnlineMaps(worldFolder: string): ReadonlyMap<string, OnlineM
   const { legend } = parseWorldElements(readJson<WorldElementsFile>('elements.json'));
   const props = parseProps(readJson<PropsFile>('props.json'));
   return new Map(
-    readJson<readonly MapEntry[]>('maps.json').map(({ id, maxPlayers }) => {
+    readJson<readonly MapEntry[]>('maps.json').map(({ id, name, maxPlayers }) => {
       const level = parseLevel(readJson<LevelFile>(`maps/${id}.json`), legend, props);
-      return [id, { level, maxPlayers }];
+      return [id, { name, level, maxPlayers }];
     }),
   );
 }

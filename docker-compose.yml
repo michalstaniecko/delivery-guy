@@ -16,5 +16,15 @@ services:
       dockerfile: docker/game.Dockerfile
     ports:
       - '2567:2567'
+    environment:
+      # Panel at http://localhost:2567/admin; without SMTP_URL the login codes are in the logs.
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+    volumes:
+      - game-data:/data
     # Time to finish the matches in progress.
     stop_grace_period: 6m
+
+volumes:
+  game-data:
