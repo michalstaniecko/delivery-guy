@@ -29,14 +29,14 @@ export default defineConfig({
       timeout: 120_000,
     },
     {
-      command: 'npx tsx src/server/main.ts',
+      // The bundle that goes into the image, to notice when a library does not survive bundling.
+      command: 'npm run build:server && npx tsx tools/local-server.ts dist-server/main.js',
       port: GAME_SERVER_PORT,
       reuseExistingServer: !process.env.CI,
       env: {
         PORT: String(GAME_SERVER_PORT),
         MATCH_SECONDS: '6',
         JOINS_PER_MINUTE: '1000',
-        DATABASE_FILE: ':memory:',
       },
     },
   ],

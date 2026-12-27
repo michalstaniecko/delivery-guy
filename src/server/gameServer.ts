@@ -2,18 +2,29 @@ import { createRouter, defineRoom, defineServer, matchMaker } from '@colyseus/co
 import { WebSocketTransport } from '@colyseus/ws-transport';
 import { ROOM_NAME } from '../net/protocol';
 import { createAdminPanel } from './admin/adminPanel';
-import { createCodeSender } from './admin/mailer';
-import { openDatabaseOrTemporary } from './database';
+import { createCodeSender, type SendCode } from './admin/mailer';
+import { connectToDatabase, type Database } from './database';
 import { DeliveryRoom } from './DeliveryRoom';
 import { createJoinLimit } from './joinLimit';
 import { readOnlineMaps } from './levels';
 import { MatchLog } from './matchLog';
 import type { ServerConfig } from './serverConfig';
 
-export function createGameServer(config: ServerConfig, sendCode = createCodeSender(config.mail)) {
+/** What the server reaches outside; tests put their own in its place. */
+export interface OutsideWorld {
+  database: Database | undefined;
+  sendCode: SendCode;
+}
+
+export function createGameServer(
+  config: ServerConfig,
+  { database, sendCode }: OutsideWorld = {
+    database: config.databaseUrl ? connectToDatabase(config.databaseUrl) : undefined,
+    sendCode: createCodeSender(config.mail),
+  },
+) {
   const { maxRooms, matchSeconds, joinsPerMinute, worldFolder } = config;
   const maps = readOnlineMaps(worldFolder);
-  const database = openDatabaseOrTemporary(config.databaseFile);
   const matchLog = new MatchLog(database);
   const setup = { maps, maxRooms, matchSeconds, matchLog };
   const answerAdmin = createAdminPanel({

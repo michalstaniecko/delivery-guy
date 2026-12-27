@@ -10,9 +10,7 @@ it(
   'lets a match finish before a new version replaces the server',
   { timeout: 15_000 },
   async () => {
-    const server = createGameServer(
-      readServerConfig({ DATABASE_FILE: ':memory:', MATCH_SECONDS: '1' }),
-    );
+    const server = createGameServer(readServerConfig({ MATCH_SECONDS: '1' }));
     await server.listen(0);
     const { port } = server.transport.server!.address() as AddressInfo;
     const client = new Client(`ws://localhost:${port}`);

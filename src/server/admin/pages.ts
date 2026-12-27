@@ -200,13 +200,13 @@ function matchTable(matches: readonly MatchEntry[], nameOfMap: (id: string) => s
 }
 
 function describeCourse({ startedAt, endedAt, outcome, endsBy }: MatchEntry): string {
-  if (endedAt === null) return endsBy > Date.now() ? 'Trwa' : 'Przerwany (serwer stanął)';
-  const time = formatDuration(endedAt - startedAt);
+  if (endedAt === null) return endsBy.getTime() > Date.now() ? 'Trwa' : 'Przerwany (serwer stanął)';
+  const time = formatDuration(endedAt.getTime() - startedAt.getTime());
   return outcome === 'finished' ? `Do końca, ${time}` : `Gracze wyszli po ${time}`;
 }
 
-function formatTime(time: number): string {
-  return new Date(time).toLocaleString('pl-PL', {
+function formatTime(time: Date): string {
+  return time.toLocaleString('pl-PL', {
     timeZone: TIME_ZONE,
     dateStyle: 'short',
     timeStyle: 'short',

@@ -16,7 +16,11 @@ services:
       dockerfile: docker/game.Dockerfile
     ports:
       - '2567:2567'
+    depends_on:
+      database:
+        condition: service_healthy
     environment:
+      DATABASE_URL: postgres://postgres:local@database:5432/postgres
       # Panel at http://localhost:2567/admin; without SMTP_HOST the login codes are in the logs.
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       SMTP_HOST: ${SMTP_HOST:-}
@@ -24,10 +28,20 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-}
-    volumes:
-      - game-data:/data
     # Time to finish the matches in progress.
     stop_grace_period: 6m
 
+  # Reached only by the game server, so the password protects nothing.
+  database:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: local
+    healthcheck:
+      test: pg_isready -h localhost -U postgres
+      interval: 2s
+      retries: 30
+    volumes:
+      - database:/var/lib/postgresql/data
+
 volumes:
-  game-data:
+  database:

@@ -13,26 +13,42 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The images as they are deployed, together with a database.
   images:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        image: [web, game]
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t app -f docker/${{ matrix.image }}.Dockerfile .
-      - name: Start the image and wait until it is healthy
+      - run: docker compose up --build --wait --wait-timeout 120
+      - name: Open the game and the admin panel, which needs the database
         run: |
-          docker run -d --name app app
-          for _ in $(seq 60); do
-            status=$(docker inspect -f '{{.State.Health.Status}}' app)
-            if [ "$status" = healthy ]; then exit 0; fi
-            sleep 1
-          done
-          docker logs app
-          exit 1
+          curl -fsS -o /dev/null http://localhost:8080/
+          curl -fsS -o /dev/null http://localhost:2567/admin/login
+      - run: docker compose logs
+        if: always()
+
+  # The other jobs use a PostgreSQL inside of the tests; this one a real server.
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: local
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -h localhost" --health-interval 2s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run src/server
+        env:
+          TEST_DATABASE_URL: postgres://postgres:local@localhost:5432/postgres
 
   checks:
     runs-on: ubuntu-latest
@@ -99,7 +115,7 @@ jobs:
 
   # One result for the whole CI: green only when every job above that tests something is green.
   verify:
-    needs: [images, checks, e2e]
+    needs: [images, database, checks, e2e]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

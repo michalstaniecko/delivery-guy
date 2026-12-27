@@ -111,8 +111,9 @@ export class DeliveryRoom extends Room<{ state: RoomState }> {
     if (this.state.hostId === id) this.state.hostId = [...this.state.players.keys()][0] ?? '';
   }
 
-  override onDispose(): void {
+  override async onDispose(): Promise<void> {
     if (this.isPlaying) this.matchRecord?.end('abandoned');
+    await this.matchRecord?.settled();
   }
 
   /** Lets a match in progress finish when a new version replaces this server. */

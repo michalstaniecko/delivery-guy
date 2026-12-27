@@ -1,52 +1,71 @@
-import { mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import { Pool } from 'pg';
 
-/** Times are milliseconds since 1970. */
-const TABLES = `
-  CREATE TABLE IF NOT EXISTS matches (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    map_id TEXT NOT NULL,
-    mode TEXT NOT NULL,
-    players INTEGER NOT NULL,
-    started_at INTEGER NOT NULL,
-    ends_by INTEGER NOT NULL,
-    ended_at INTEGER,
-    outcome TEXT
-  ) STRICT;
-  CREATE INDEX IF NOT EXISTS matches_by_start ON matches (started_at);
-  CREATE TABLE IF NOT EXISTS admins (
-    email TEXT PRIMARY KEY
-  ) STRICT;
-  CREATE TABLE IF NOT EXISTS default_admins (
-    email TEXT PRIMARY KEY
-  ) STRICT;
-  CREATE TABLE IF NOT EXISTS sessions (
-    token_hash TEXT PRIMARY KEY,
-    email TEXT NOT NULL REFERENCES admins (email) ON DELETE CASCADE,
-    expires_at INTEGER NOT NULL
-  ) STRICT;
-`;
-
-export const IN_MEMORY = ':memory:';
-
-/** The game does not need the database, so a broken one must not keep players out. */
-export function openDatabaseOrTemporary(file: string): DatabaseSync {
-  try {
-    return openDatabase(file);
-  } catch (error) {
-    console.error(`Could not open ${file}; matches and admins will be lost on restart`, error);
-    return openDatabase(IN_MEMORY);
-  }
+/** What the server needs from PostgreSQL, so that tests can run one without a server. */
+export interface Database {
+  query<Row>(sql: string, values?: readonly unknown[]): Promise<Row[]>;
 }
 
-export function openDatabase(file: string): DatabaseSync {
-  if (file !== IN_MEMORY) mkdirSync(dirname(file), { recursive: true });
-  const database = new DatabaseSync(file);
-  // During a deploy the old server finishes its matches while the new one already writes too.
-  database.exec(
-    'PRAGMA busy_timeout = 1000; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL',
-  );
-  database.exec(TABLES);
-  return database;
+const TIMEOUT_MS = 10_000;
+const MAX_CONNECTIONS = 5;
+
+/** Each of them may run again on a database that already has the tables. */
+const TABLES = [
+  `CREATE TABLE IF NOT EXISTS matches (
+    id integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    map_id text NOT NULL,
+    mode text NOT NULL,
+    players integer NOT NULL,
+    started_at timestamptz NOT NULL,
+    ends_by timestamptz NOT NULL,
+    ended_at timestamptz,
+    outcome text
+  )`,
+  'CREATE INDEX IF NOT EXISTS matches_by_start ON matches (started_at)',
+  'CREATE TABLE IF NOT EXISTS admins (email text PRIMARY KEY)',
+  'CREATE TABLE IF NOT EXISTS default_admins (email text PRIMARY KEY)',
+  `CREATE TABLE IF NOT EXISTS sessions (
+    token_hash text PRIMARY KEY,
+    email text NOT NULL REFERENCES admins (email) ON DELETE CASCADE,
+    expires_at timestamptz NOT NULL
+  )`,
+];
+
+export function connectToDatabase(url: string): Database {
+  const pool = new Pool({
+    connectionString: url,
+    max: MAX_CONNECTIONS,
+    connectionTimeoutMillis: TIMEOUT_MS,
+    query_timeout: TIMEOUT_MS,
+  });
+  // Without a listener, a restart of the database would stop the server together with its matches.
+  pool.on('error', (error) => console.error('Lost a connection to the database', error));
+  return withTables({
+    query: async <Row>(sql: string, values: readonly unknown[] = []) =>
+      (await pool.query(sql, [...values])).rows as Row[],
+  });
+}
+
+/** Creates the tables before the first query, whenever the database can finally be reached. */
+export function withTables(database: Database): Database {
+  const createTables = untilItWorks(async () => {
+    for (const sql of TABLES) await database.query(sql);
+  });
+  return {
+    query: async (sql, values) => {
+      await createTables();
+      return database.query(sql, values);
+    },
+  };
+}
+
+/** Does the work once; after a failure the next call tries again. */
+export function untilItWorks(work: () => Promise<void>): () => Promise<void> {
+  let done: Promise<void> | undefined;
+  return () => {
+    done ??= work().catch((error: unknown) => {
+      done = undefined;
+      throw error;
+    });
+    return done;
+  };
 }
