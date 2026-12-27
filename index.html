@@ -19,10 +19,102 @@
         width: 100%;
         height: 100%;
       }
+      /* Kept here with its markup, as it has to show before any other file arrives. */
+      .loading {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 28px;
+        padding: 24px;
+        background: #16222e;
+        color: #f6f4ee;
+        font:
+          17px/1.45 system-ui,
+          sans-serif;
+        text-align: center;
+      }
+      .loading__logo {
+        font-size: 54px;
+        font-weight: 900;
+        line-height: 1;
+        letter-spacing: -0.045em;
+      }
+      .loading__tape {
+        display: inline-block;
+        padding: 0 14px 4px;
+        background: #f2b705;
+        color: #16222e;
+        rotate: -3deg;
+      }
+      .loading__bar {
+        width: min(320px, 80vw);
+        height: 14px;
+        box-sizing: border-box;
+        padding: 2px;
+        border: 2px solid #f6f4ee;
+        border-radius: 7px;
+        overflow: hidden;
+      }
+      .loading__fill {
+        height: 100%;
+        border-radius: 3px;
+        background: #f2b705;
+        transform: scaleX(var(--progress));
+        transform-origin: left;
+      }
+      /* Until the game's code arrives, nobody knows how much is left. */
+      .loading__bar:not([aria-valuenow]) .loading__fill {
+        width: 30%;
+        transform: none;
+        animation: loading-drive 1.2s ease-in-out infinite alternate;
+      }
+      @keyframes loading-drive {
+        to {
+          transform: translateX(233%);
+        }
+      }
+      .loading__status {
+        margin: 0;
+        font-variant-numeric: tabular-nums;
+      }
+      .loading--failed .loading__bar {
+        display: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .loading__bar:not([aria-valuenow]) .loading__fill {
+          animation-duration: 6s;
+        }
+      }
     </style>
+    <script>
+      // Code that failed to download or to start cannot say so itself.
+      window.addEventListener(
+        'error',
+        ({ target }) => {
+          const screen = document.querySelector('#loading');
+          const isDownload = target instanceof HTMLScriptElement;
+          if (!screen || !(isDownload || target === window)) return;
+          screen.classList.add('loading--failed');
+          screen.querySelector('.loading__status').textContent = isDownload
+            ? 'Nie udało się wczytać gry. Sprawdź połączenie i odśwież stronę.'
+            : 'Nie udało się uruchomić gry. Odśwież stronę albo otwórz ją w nowszej przeglądarce.';
+        },
+        true,
+      );
+    </script>
   </head>
   <body>
     <div id="game"></div>
+    <div id="loading" class="loading">
+      <div class="loading__logo">Delivery <span class="loading__tape">Guy</span></div>
+      <div class="loading__bar" role="progressbar" aria-label="Ładowanie gry">
+        <div class="loading__fill"></div>
+      </div>
+      <p class="loading__status">Ładowanie gry…</p>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
