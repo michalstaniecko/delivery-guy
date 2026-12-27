@@ -41,11 +41,17 @@ function readDefaultAdmin({ ADMIN_EMAIL: text }: NodeJS.ProcessEnv): string | un
   return email;
 }
 
-function readMailConfig({ SMTP_URL, MAIL_FROM }: NodeJS.ProcessEnv): MailConfig | undefined {
-  if (!SMTP_URL) return undefined;
-  if (!MAIL_FROM)
-    throw new Error('SMTP_URL needs MAIL_FROM, the address that the emails come from');
-  return { smtpUrl: SMTP_URL, from: MAIL_FROM };
+function readMailConfig(env: NodeJS.ProcessEnv): MailConfig | undefined {
+  const { SMTP_HOST: host, SMTP_USER: user, SMTP_PASSWORD: pass, MAIL_FROM: from } = env;
+  if (!host) return undefined;
+  if (!from) throw new Error('SMTP_HOST needs MAIL_FROM, the address that the emails come from');
+  if (!user !== !pass) throw new Error('SMTP_USER and SMTP_PASSWORD need each other');
+  return {
+    host,
+    port: positiveNumber(env, 'SMTP_PORT') ?? 587,
+    login: user && pass ? { user, pass } : undefined,
+    from,
+  };
 }
 
 function positiveNumber(env: NodeJS.ProcessEnv, name: string): number | undefined {
