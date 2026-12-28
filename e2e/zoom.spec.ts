@@ -11,7 +11,7 @@ const VIEWS = [
 ];
 
 /** The usual height, and the greatest one in the developer panel, in percent. */
-for (const cameraHeight of [100, 200]) {
+for (const cameraHeight of [85, 200]) {
   test(`the ground has no seams with the camera at ${cameraHeight}% of its height`, async ({
     page,
   }) => {

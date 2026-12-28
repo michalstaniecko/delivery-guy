@@ -169,7 +169,7 @@ export class TuningPanel {
     field.addEventListener('change', () => set(field.valueAsNumber));
     onSwitch.addEventListener('change', () => {
       if (onSwitch.checked) {
-        set(this.valuesBeforeSwitchOff.get(knob) ?? defaultValue(group, knob));
+        set(this.valuesBeforeSwitchOff.get(knob) ?? knob.switchedOnValue!);
       } else {
         this.valuesBeforeSwitchOff.set(knob, currentValue(this.tuning, group, knob));
         set(0);
@@ -181,7 +181,7 @@ export class TuningPanel {
     return el(
       'div',
       { class: 'tuning__knob' },
-      knob.canBeSwitchedOff
+      knob.switchedOnValue !== undefined
         ? el('label', { class: 'tuning__label tuning__label--switch' }, onSwitch, label)
         : el('span', { class: 'tuning__label' }, label),
       field,

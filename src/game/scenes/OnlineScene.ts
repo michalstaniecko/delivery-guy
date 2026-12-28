@@ -645,7 +645,8 @@ export class OnlineScene extends Phaser.Scene {
 
   private applyZoom(): void {
     const fittingZoom = zoomToFit(this.scale);
-    this.cameras.main.setZoom(DRIVING_ZOOM * fittingZoom * this.cameraMotion.zoomFactor);
+    const standingZoom = DRIVING_ZOOM / DEFAULT_GAME_TUNING.cameraHeight;
+    this.cameras.main.setZoom(standingZoom * fittingZoom * this.cameraMotion.zoomFactor);
   }
 
   /** Only cars that someone has chosen, as there may be many more to choose from than there are players. */
