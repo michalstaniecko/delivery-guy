@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { crewPaints } from '../../core/car/paints';
 import type { CarState } from '../../core/car/types';
 import { parseVehicleId } from '../../core/car/vehicles';
-import type { OnlineRoom } from '../../online/rooms';
+import type { GameRoom } from '../../online/gameRoom';
 import { isVehicleLoaded, VehicleSprite } from '../car/VehicleSprite';
 import { HUD_DEPTH, HUD_TEXT_STYLE } from '../hud/hudStyle';
 
@@ -25,7 +25,7 @@ export class CrewView {
     return this.drawnCars;
   }
 
-  update(room: OnlineRoom | undefined, cars: ReadonlyMap<string, CarState>): void {
+  update(room: GameRoom | undefined, cars: ReadonlyMap<string, CarState>): void {
     this.drawnCars = cars;
     for (const [id, { sprite, name }] of this.figures) {
       if (cars.has(id) && room?.state.players.has(id)) continue;

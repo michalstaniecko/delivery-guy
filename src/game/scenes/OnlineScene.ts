@@ -24,7 +24,10 @@ import { Notices } from '../../online/notices';
 import { OnlineCity, type CityFrame } from '../../online/OnlineCity';
 import { OnlineError } from '../../online/onlineError';
 import { drawQrCode } from '../../online/qrCode';
-import { createRoom, joinRoom, returnToRoom, tell, type OnlineRoom } from '../../online/rooms';
+import { createRoom, joinRoom, returnToRoom, tell } from '../../online/rooms';
+import type { GameRoom } from '../../online/gameRoom';
+import { hostNearby, joinNearby, myAddresses, watchNearbyGames } from '../../online/nearbyRooms';
+import type { LanTarget, NearbyGame } from '../../lan/lanPlugin';
 import {
   lobbyPlayers,
   matchResult,
@@ -45,6 +48,7 @@ import {
   showCodeInAddress,
   type Seat,
 } from '../../online/seat';
+import type { Invitation } from '../../ui/online/lobbyScreen';
 import { MatchHud } from '../../ui/online/MatchHud';
 import { OnlineMenu, type OnlineMenuActions, type OnlineScreen } from '../../ui/online/OnlineMenu';
 import { TouchControls } from '../../ui/TouchControls';
@@ -78,18 +82,19 @@ import {
   type DrawnLevel,
 } from '../world/worldAssets';
 import { HudScene } from './HudScene';
-import { DRIVING_SCENE, ONLINE_SCENE } from './sceneKeys';
+import { DRIVING_SCENE, ONLINE_SCENE, type OnlineSceneData } from './sceneKeys';
 
 const CAMERA_LERP = 0.12;
 /** The car did not drive that far within a frame, but was put somewhere else. */
 const JUMP_DISTANCE = 300;
+const ADDRESS_CHECK_MS = 2000;
 
 /** A game with friends in one city, from the room's code to the result. */
 export class OnlineScene extends Phaser.Scene {
   private mapName = requestedMapName();
   /** Where to go back to when another map fails to load. */
   private workingMapName: string | undefined;
-  private room: OnlineRoom | undefined;
+  private room: GameRoom | undefined;
   private city: OnlineCity | undefined;
   private level!: DrawnLevel;
 
@@ -98,11 +103,19 @@ export class OnlineScene extends Phaser.Scene {
   private mode: MatchMode = 'coop';
   private problem: string | undefined;
   private isConnecting = false;
+  /** The player wants to go, so they need not be told that the connection is lost. */
+  private isLeaving = false;
   /** From a broken connection until the server tells about the city again. */
   private isCutOff = false;
   /** Counts attempts to enter a room, to drop one that the player no longer waits for. */
   private attempt = 0;
   private qrImage: string | undefined;
+
+  private venue: OnlineSceneData['venue'] = 'internet';
+  private address = '';
+  private nearbyGames: readonly NearbyGame[] = [];
+  private hostAddresses: readonly string[] = [];
+  private stopWatching = () => {};
 
   private settings = loadSettings();
   private menu!: OnlineMenu;
@@ -131,6 +144,11 @@ export class OnlineScene extends Phaser.Scene {
     super(ONLINE_SCENE);
   }
 
+  /** Restarts for another map carry no data, and nothing else changes with them. */
+  init({ venue }: OnlineSceneData): void {
+    this.venue = venue ?? this.venue;
+  }
+
   preload(): void {
     trackLoading(this);
     // First, as only the catalogue in it tells how many images are still to come.
@@ -155,6 +173,7 @@ export class OnlineScene extends Phaser.Scene {
     this.sounds = new GameSounds(this, this.settings.sound);
     this.menu = new OnlineMenu(this.menuActions(), (isOpen) => this.handControlsTo(isOpen));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.stopWatching();
       this.menu.destroy();
       this.matchHud.destroy();
       this.sounds.destroy();
@@ -235,10 +254,10 @@ export class OnlineScene extends Phaser.Scene {
         this.scene.restart();
       },
       join: () => this.join(),
-      create: () => {
-        const { mode, mapName: mapId } = this;
-        void this.connect(createRoom({ ...this.newPlayer(), mode, mapId }));
-      },
+      create: () => void this.connect(this.openRoom()),
+      changeAddress: (address) => (this.address = address),
+      joinGame: (game) => this.joinNearby({ game }),
+      joinAddress: () => this.joinNearby({ address: this.address.trim() }),
       goBack: () => {
         this.stopConnecting();
         showCodeInAddress(undefined);
@@ -254,6 +273,7 @@ export class OnlineScene extends Phaser.Scene {
       backToLobby: () => this.room && tell(this.room, 'lobby', null),
       leaveRoom: () => {
         this.code = '';
+        this.isLeaving = true;
         void this.room?.leave();
       },
     };
@@ -262,6 +282,14 @@ export class OnlineScene extends Phaser.Scene {
   /** Goes straight to the room when the player reloaded the page or followed a link. */
   private openEntry(): void {
     this.name ||= loadPlayerName();
+    if (this.venue === 'nearby') {
+      this.showEntry();
+      this.stopWatching = watchNearbyGames((games) => {
+        this.nearbyGames = games;
+        if (!this.room) this.showEntry();
+      });
+      return;
+    }
     const seat = rememberedSeat();
     const invitation = codeInAddress();
     this.code ||= invitation ?? '';
@@ -270,11 +298,30 @@ export class OnlineScene extends Phaser.Scene {
   }
 
   private showEntry(): void {
-    const { name, code, mode, mapName, problem, isConnecting } = this;
-    this.menu.show({
-      name: 'entry',
-      view: { name, code, mode, maps: listMaps(this), mapId: mapName, problem, isConnecting },
-    });
+    const { name, code, address, mode, mapName: mapId, problem, isConnecting } = this;
+    const view = { name, mode, maps: listMaps(this), mapId, problem, isConnecting };
+    this.menu.show(
+      this.venue === 'nearby'
+        ? { name: 'nearby', view: { ...view, address, games: this.nearbyGames } }
+        : { name: 'entry', view: { ...view, code } },
+    );
+  }
+
+  private openRoom(): Promise<GameRoom> {
+    const { mode, mapName: mapId, level } = this;
+    const player = this.newPlayer();
+    if (this.venue === 'internet') return createRoom({ ...player, mode, mapId });
+    const { maxPlayers } = listMaps(this).find(({ id }) => id === mapId)!;
+    return hostNearby({ mode, mapId, level, maxPlayers }, player);
+  }
+
+  private joinNearby(target: LanTarget): void {
+    if ('address' in target && !isAddress(target.address)) {
+      this.problem = 'Adres to cztery liczby z kropkami, np. 172.20.10.1.';
+      this.showEntry();
+      return;
+    }
+    void this.connect(joinNearby(target, this.newPlayer()));
   }
 
   private newPlayer(): { name: string; vehicle: VehicleId } {
@@ -282,7 +329,7 @@ export class OnlineScene extends Phaser.Scene {
     return { name: this.name, vehicle: loadVehicleId() };
   }
 
-  private async takeSeat({ token }: Seat): Promise<OnlineRoom> {
+  private async takeSeat({ token }: Seat): Promise<GameRoom> {
     try {
       return await returnToRoom(token);
     } catch (error) {
@@ -305,7 +352,7 @@ export class OnlineScene extends Phaser.Scene {
     this.showEntry();
   }
 
-  private async connect(entering: Promise<OnlineRoom>): Promise<void> {
+  private async connect(entering: Promise<GameRoom>): Promise<void> {
     const attempt = ++this.attempt;
     this.isConnecting = true;
     this.problem = undefined;
@@ -331,11 +378,11 @@ export class OnlineScene extends Phaser.Scene {
     this.isConnecting = false;
   }
 
-  private follow(room: OnlineRoom): void {
+  private follow(room: GameRoom): void {
     this.room = room;
     this.code = room.roomId;
-    showCodeInAddress(room.roomId);
-    rememberSeat(room.reconnectionToken);
+    this.stopWatching();
+    this.keepSeat(room);
     this.isCutOff = false;
     room.onStateChange((state) => {
       this.isCutOff = false;
@@ -349,13 +396,12 @@ export class OnlineScene extends Phaser.Scene {
     room.onReconnect(() => {
       this.menu.setConnected(true);
       // The library stores the new token only after it has told about the connection.
-      queueMicrotask(() => rememberSeat(room.reconnectionToken));
+      queueMicrotask(() => this.keepSeat(room));
     });
     room.onLeave(() => {
       if (room === this.room) this.leave();
     });
-    this.qrImage = undefined;
-    void drawQrCode(linkToRoom(room.roomId)).then((image) => (this.qrImage = image));
+    this.prepareInvitation(room);
     if (room.state.mapId === this.mapName) {
       this.enterCity(room);
     } else {
@@ -364,15 +410,37 @@ export class OnlineScene extends Phaser.Scene {
     }
   }
 
-  private enterCity(room: OnlineRoom): void {
+  /** Leads back to the room after the page is reloaded, which a room on a phone does not outlive. */
+  private keepSeat({ roomId, reconnectionToken }: GameRoom): void {
+    if (!reconnectionToken) return;
+    showCodeInAddress(roomId);
+    rememberSeat(reconnectionToken);
+  }
+
+  private prepareInvitation(room: GameRoom): void {
+    this.qrImage = undefined;
+    this.hostAddresses = [];
+    if (this.venue === 'nearby') void this.watchAddresses(room);
+    else void drawQrCode(linkToRoom(room.roomId)).then((image) => (this.qrImage = image));
+  }
+
+  /** They change when the host turns the hotspot on only now. */
+  private async watchAddresses(room: GameRoom): Promise<void> {
+    while (this.room === room && room.state.hostId === room.sessionId) {
+      this.hostAddresses = await myAddresses();
+      await new Promise((resolve) => setTimeout(resolve, ADDRESS_CHECK_MS));
+    }
+  }
+
+  private enterCity(room: GameRoom): void {
     this.city = new OnlineCity(this.level, room.sessionId);
     this.city.receive(room.state, secondsNow());
     this.notices = new Notices();
   }
 
   private leave(): void {
-    // The code is emptied only when the player leaves on purpose.
-    const hasLostConnection = this.code !== '';
+    const hasLostConnection = !this.isLeaving;
+    this.isLeaving = false;
     forgetSeat();
     this.room = undefined;
     this.city = undefined;
@@ -440,16 +508,14 @@ export class OnlineScene extends Phaser.Scene {
     );
   }
 
-  private screenOf(room: OnlineRoom): OnlineScreen {
-    const { state, sessionId, roomId } = room;
+  private screenOf(room: GameRoom): OnlineScreen {
+    const { state, sessionId } = room;
     switch (state.phase) {
       case 'lobby':
         return {
           name: 'lobby',
           view: {
-            code: roomId,
-            link: linkToRoom(roomId),
-            qrImage: this.qrImage,
+            invitation: this.invitationTo(room),
             players: lobbyPlayers(state, sessionId),
             maxPlayers: state.maxPlayers,
             mode: modeOf(state),
@@ -463,7 +529,15 @@ export class OnlineScene extends Phaser.Scene {
     }
   }
 
-  private playFrame(room: OnlineRoom, now: number, dt: number): CityFrame | undefined {
+  private invitationTo({ state, roomId }: GameRoom): Invitation {
+    if (this.venue === 'nearby') {
+      const hostName = state.players.get(state.hostId)?.name ?? '';
+      return { type: 'nearby', hostName, addresses: this.hostAddresses };
+    }
+    return { type: 'code', code: roomId, link: linkToRoom(roomId), qrImage: this.qrImage };
+  }
+
+  private playFrame(room: GameRoom, now: number, dt: number): CityFrame | undefined {
     const myCar = this.crewView.cars.get(room.sessionId);
     for (const { seq, input } of this.city!.drive(this.readInput(myCar), dt)) {
       tell(room, 'input', { seq, bits: encodeInput(input) });
@@ -493,7 +567,7 @@ export class OnlineScene extends Phaser.Scene {
   }
 
   private drawMatch(
-    room: OnlineRoom,
+    room: GameRoom,
     me: PlayerState,
     myCar: CarState,
     now: number,
@@ -584,3 +658,5 @@ export class OnlineScene extends Phaser.Scene {
 }
 
 const secondsNow = () => performance.now() / 1000;
+
+const isAddress = (typed: string) => /^\d{1,3}(\.\d{1,3}){3}$/.test(typed);

@@ -7,30 +7,31 @@ import {
   type JoinOptions,
 } from '../net/protocol';
 import type { RoomState } from '../net/roomState';
+import type { GameRoom } from './gameRoom';
 import { findGameServer } from './gameServer';
 import { OnlineError } from './onlineError';
 
-export type OnlineRoom = Room<unknown, RoomState>;
+type InternetRoom = Room<unknown, RoomState>;
 
 type NewPlayer = Omit<JoinOptions, 'protocolVersion'>;
 type NewRoom = Omit<CreateOptions, 'protocolVersion'>;
 
-export const createRoom = (options: NewRoom): Promise<OnlineRoom> =>
+export const createRoom = (options: NewRoom): Promise<InternetRoom> =>
   enter((client) =>
     client.create<RoomState>(ROOM_NAME, { ...options, protocolVersion: PROTOCOL_VERSION }),
   );
 
-export const joinRoom = (code: string, options: NewPlayer): Promise<OnlineRoom> =>
+export const joinRoom = (code: string, options: NewPlayer): Promise<InternetRoom> =>
   enter((client) =>
     client.joinById<RoomState>(code, { ...options, protocolVersion: PROTOCOL_VERSION }),
   );
 
 /** Takes the seat again that the player had before the page was reloaded. */
-export const returnToRoom = (reconnectionToken: string): Promise<OnlineRoom> =>
+export const returnToRoom = (reconnectionToken: string): Promise<InternetRoom> =>
   enter((client) => client.reconnect<RoomState>(reconnectionToken));
 
 export function tell<Type extends keyof ClientMessages>(
-  room: OnlineRoom,
+  room: GameRoom,
   type: Type,
   message: ClientMessages[Type],
 ): void {
@@ -38,7 +39,7 @@ export function tell<Type extends keyof ClientMessages>(
   if (room.connection.isOpen) room.send(type, message);
 }
 
-async function enter(ask: (client: Client) => Promise<OnlineRoom>): Promise<OnlineRoom> {
+async function enter(ask: (client: Client) => Promise<InternetRoom>): Promise<InternetRoom> {
   try {
     const address = await findGameServer();
     if (!address) throw new OnlineError('unavailable');
@@ -53,7 +54,7 @@ async function enter(ask: (client: Client) => Promise<OnlineRoom>): Promise<Onli
 }
 
 /** The lobby cannot be drawn before the server has told who is in the room. */
-function firstState(room: OnlineRoom): Promise<void> {
+function firstState(room: InternetRoom): Promise<void> {
   return new Promise((resolve, reject) => {
     if (room.state.players?.has(room.sessionId)) resolve();
     room.onStateChange.once(() => resolve());

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { MatchLog, type NewMatch } from './matchLog';
+import type { NewMatch } from '../net/matchRecord';
+import { MatchLog } from './matchLog';
 import { createTestDatabase, emptyTables } from '../../tools/localDatabase';
 
 const MINUTE = 60_000;

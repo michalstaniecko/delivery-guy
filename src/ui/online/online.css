@@ -29,6 +29,27 @@
   letter-spacing: 0.12em;
 }
 
+.nearby-games {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.menu .nearby-games {
+  margin-bottom: 16px;
+}
+
+.nearby-games .button {
+  width: 100%;
+}
+
+.menu .host-address {
+  font-size: 30px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
 .new-room {
   display: grid;
   gap: 12px;

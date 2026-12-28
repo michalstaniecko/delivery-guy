@@ -7,7 +7,7 @@ import { InputQueue, type InputFrame } from '../core/netplay/inputQueue';
 import { NET_RULES, TICK_SECONDS } from '../core/netplay/netRules';
 import { seededRandom } from '../core/traffic/random';
 import { PlayerState, RoomState } from '../net/roomState';
-import { publishMatch } from '../server/publishMatch';
+import { publishMatch } from '../net/publishMatch';
 import { OnlineCity, type CityFrame } from './OnlineCity';
 
 const FRAMES_PER_TICK = 2;
