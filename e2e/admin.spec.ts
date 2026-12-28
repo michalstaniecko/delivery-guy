@@ -20,7 +20,7 @@ const test = baseTest.extend<{ mail: Awaited<ReturnType<typeof startMailServer>>
       ADMIN_EMAIL: OWNER,
       SMTP_HOST: 'localhost',
       SMTP_PORT: String(mail.port),
-      MAIL_FROM: 'Delivery Guy <gra@example.com>',
+      MAIL_FROM: 'Rattletown <gra@example.com>',
     };
     const command = ['--import', 'tsx', 'tools/local-server.ts'];
     const server = spawn(process.execPath, command, { env, stdio: 'inherit' });
