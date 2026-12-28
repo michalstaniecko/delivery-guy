@@ -131,3 +131,40 @@ test('the full screen option follows what the browser really does', async ({ pag
   await page.evaluate(() => document.exitFullscreen());
   await expect(option).not.toBeChecked();
 });
+
+test.describe('on a narrow screen', () => {
+  test.use({ viewport: { width: 375, height: 700 } });
+
+  test('a label in two lines makes its neighbours just as tall', async ({ page }, testInfo) => {
+    await openStartScreen(page);
+    await expectEvenSegments(page, 'Mapa', 'Zielona Dolina (mała)');
+    await testInfo.attach('map', { body: await page.screenshot(), contentType: 'image/png' });
+
+    await button(page, 'Opcje').click();
+    await expectEvenSegments(page, 'Dźwięk', 'Bez dźwięku');
+    await testInfo.attach('options', { body: await page.screenshot(), contentType: 'image/png' });
+  });
+});
+
+/** The text is made larger until it wraps, as the width of the system font differs by device. */
+async function expectEvenSegments(page: Page, group: string, longLabel: string): Promise<void> {
+  const segments = page.getByRole('group', { name: group }).locator('.segments');
+  const longSegment = segments.getByText(longLabel, { exact: true });
+  const countLines = () =>
+    longSegment.evaluate((segment) => {
+      const text = document.createRange();
+      text.selectNodeContents(segment);
+      return text.getClientRects().length;
+    });
+  for (let fontSize = 16; (await countLines()) < 2 && fontSize < 30; fontSize++) {
+    await segments.locator('span').evaluateAll((spans, size) => {
+      for (const span of spans) span.style.fontSize = `${size}px`;
+    }, fontSize);
+  }
+  expect(await countLines()).toBe(2);
+
+  const heights = await segments
+    .locator('span')
+    .evaluateAll((spans) => spans.map((span) => Math.round(span.getBoundingClientRect().height)));
+  expect(new Set(heights).size, `heights of the segments: ${heights.join(', ')}`).toBe(1);
+}
