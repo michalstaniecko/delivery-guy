@@ -448,8 +448,13 @@ kbd {
   opacity: 0;
 }
 
+.segments label {
+  display: grid;
+}
+
 .segments span {
-  display: block;
+  display: grid;
+  align-content: center;
   padding: 9px 6px;
   font-size: 16px;
   text-align: center;
