@@ -148,6 +148,11 @@ function tips(): HTMLElement {
     el('li', {}, 'Trawą wolno jechać na skróty, ale nie zwalnia na niej tylko auto terenowe.'),
     el('li', {}, 'Zaplanuj kursy tak, żeby każdy obejmował adresy po jednej stronie miasta.'),
     el('li', {}, 'Zwolnij przed zakrętem. Przy dużej prędkości auto wpada w poślizg.'),
+    el(
+      'li',
+      {},
+      'Omijaj ściany i inne auta. Pogięta blacha trze o koła: auto jedzie wolniej i ściąga na bok.',
+    ),
     el('li', {}, 'W ciasnym zakręcie skręć i pociągnij ręczny, a auto zarzuci tyłem.'),
     el('li', {}, 'Zacznij hamować przed polem. Przejazd bez zatrzymania się nie liczy.'),
   );

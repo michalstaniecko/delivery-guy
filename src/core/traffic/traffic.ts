@@ -1,4 +1,5 @@
 import { crash, HARMLESS_IMPACT_SPEED, isCausedByFirst, type CrashCar } from '../car/crash';
+import { NO_DAMAGE } from '../car/damage';
 import type { CarState } from '../car/types';
 import { TILE_SIDE, tileCenterToWorld, type Vec2 } from '../iso';
 import type { CityMap } from '../map/cityMap';
@@ -229,7 +230,7 @@ function spawn(
   const node = free[Math.floor(random() * free.length)];
   if (!node) return undefined;
   const mode = startDriving(node, TILE_SIDE / 2);
-  return { id, kind, car: poseOnRoute(mode, kind, kind.cruiseSpeed / 2), mode };
+  return { id, kind, car: poseOnRoute(mode, kind, kind.cruiseSpeed / 2, NO_DAMAGE), mode };
 }
 
 /**
@@ -247,5 +248,6 @@ function pushVehicle(vehicle: TrafficVehicle, car: CarState): TrafficVehicle {
   if (!isDriving(vehicle)) return { ...vehicle, car };
   const speedChange = Math.hypot(car.speed - vehicle.car.speed, car.sideSpeed);
   if (speedChange > HARMLESS_IMPACT_SPEED) return knock(vehicle, car);
-  return { ...vehicle, car: { ...vehicle.car, speed: Math.max(0, car.speed) } };
+  const { damage } = car;
+  return { ...vehicle, car: { ...vehicle.car, speed: Math.max(0, car.speed), damage } };
 }

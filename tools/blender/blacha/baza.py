@@ -7,6 +7,7 @@ p.add_argument('co', nargs='*'); p.add_argument('--out', default=os.path.join(BL
 p.add_argument('--probki', type=int, default=64)
 p.add_argument('--kierunkow', type=int, default=128, help='auta: mniej kierunkow do szybkiego podgladu, wielokrotnosc 16')
 p.add_argument('--tylko-cienie', action='store_true', help='zostawia gotowe obrazki modeli, renderuje same cienie')
+p.add_argument('--tylko-wysokosci', action='store_true', help='auta: tylko obrazki wysokosci, z ktorych gra liczy wgniecenia')
 opcje = p.parse_args(argumenty)
 sys.path[:0] = [TU, BLENDER]
 sys.argv = ['blacha', '--', '--auto', 'sedan']   # scena.py i ruch_uliczny.py czytaja wlasne opcje
@@ -201,6 +202,20 @@ def renderuj(nazwa, srodek, wymiar, gestosc, probki=None):
     S.render.resolution_x, S.render.resolution_y = w, h; S.cycles.samples = probki or opcje.probki; S.cycles.use_denoising = probki is None
     S.render.filepath = os.path.join(os.path.abspath(opcje.out), nazwa+'.png'); start = time.time()
     bpy.ops.render.render(write_still=True); print('GOTOWE', nazwa, w, h, round(time.time()-start), 's', flush=True)
+def renderuj_wysokosc(nazwa, srodek, wymiar, gestosc):
+    """Zamiast koloru wysokosc nad ziemia: czern to 0, biel to styl.NAJWYZSZE_AUTO metrow."""
+    m = bpy.data.materials.get('wysokosc')
+    if not m:
+        m = bpy.data.materials.new('wysokosc')
+        if m.node_tree is None: m.use_nodes = True
+        N, L = m.node_tree.nodes, m.node_tree.links; N.clear()
+        z = N.new('ShaderNodeSeparateXYZ'); L.new(N.new('ShaderNodeNewGeometry').outputs['Position'], z.inputs[0])
+        e = N.new('ShaderNodeEmission'); e.inputs['Strength'].default_value = 1/styl.NAJWYZSZE_AUTO
+        L.new(z.outputs[2], e.inputs['Color']); L.new(e.outputs[0], N.new('ShaderNodeOutputMaterial').inputs['Surface'])
+    widok, wyglad = S.view_settings, bpy.context.view_layer; przedtem = widok.view_transform, widok.exposure, S.cycles.pixel_filter_type, S.cycles.filter_width
+    widok.view_transform, widok.exposure, S.cycles.pixel_filter_type = 'Raw', 0, 'BOX'; S.cycles.filter_width = .01; wyglad.material_override = m
+    renderuj(nazwa, srodek, wymiar, gestosc, 1)
+    widok.view_transform, widok.exposure, S.cycles.pixel_filter_type, S.cycles.filter_width = przedtem; wyglad.material_override = None
 def zapisz_opis(nazwa, opis):
     os.makedirs(opcje.out, exist_ok=True)
     with open(os.path.join(opcje.out, nazwa+'.json'), 'w') as f: json.dump(opis, f, indent=1)

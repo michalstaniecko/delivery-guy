@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { carCorners } from '../core/car/carBody';
 import { createCar } from '../core/car/carPhysics';
+import { isDamaged } from '../core/car/damage';
 import { HANDS_OFF } from '../core/car/input';
 import type { CarState } from '../core/car/types';
 import { VEHICLES } from '../core/car/vehicles';
@@ -69,4 +70,24 @@ describe.each(Object.entries(LINES))('over %s', (_, line) => {
     expect(crashes).toBeGreaterThan(3);
     expect(deepest).toBeLessThan(1);
   });
+});
+
+it('everyone sees the same dents as the server', () => {
+  const line = LINES['an ordinary line']!;
+  const distant = new DistantMatch(level, [{ id: 'me', vehicle: 'pickup' }], line);
+  for (let step = 0; step < 15; step++) distant.step(HANDS_OFF);
+  const target = distant.match.city.traffic.vehicles.find(
+    ({ car, mode }) => mode.type === 'driving' && car.speed > 100,
+  )!;
+  distant.putMyCar(headOn(target));
+  for (let step = 0; step < 60; step++) distant.step(GAS);
+  const frame = Array.from({ length: 60 }, () => distant.step(HANDS_OFF))
+    .at(-1)!
+    .at(-1)!;
+  const { players, city } = distant.match;
+  expect(isDamaged(players[0]!.car.damage)).toBe(true);
+  expect(frame.players.get('me')!.damage).toEqual(players[0]!.car.damage);
+  const damages = city.traffic.vehicles.map(({ car }) => car.damage);
+  expect(damages.some(isDamaged)).toBe(true);
+  expect(frame.vehicles.map(({ car }) => car.damage)).toEqual(damages);
 });

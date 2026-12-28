@@ -2,6 +2,7 @@ import type { Vec2 } from '../iso';
 import { add, normalizeHeading, scale, toBody, toCarState } from './carBody';
 import type { CarSpec } from './carSpec';
 import { resolveCollisions } from './collisions';
+import { damageFromHit, NO_DAMAGE, withDamage, type DamagedSpec } from './damage';
 import { SIMULATION } from './simulation';
 import { applyTyreGrip } from './tyres';
 import type { CarInput, CarState, CollisionWorld } from './types';
@@ -13,6 +14,7 @@ export function createCar(position: Vec2, heading: number): CarState {
     speed: 0,
     sideSpeed: 0,
     spin: 0,
+    damage: NO_DAMAGE,
   };
 }
 
@@ -27,8 +29,11 @@ export function stepCar(
   const frameDt = Math.min(Math.max(dt, 0), SIMULATION.maxFrameDt);
   const substeps = Math.ceil(frameDt / SIMULATION.maxSubstepDt);
   let state = car;
+  let damagedSpec = withDamage(spec, car.damage);
   for (let i = 0; i < substeps; i++) {
-    state = substep(state, spec, input, frameDt / substeps, world);
+    const { damage } = state;
+    state = substep(state, damagedSpec, input, frameDt / substeps, world);
+    if (state.damage !== damage) damagedSpec = withDamage(spec, state.damage);
   }
   return state;
 }
@@ -48,7 +53,7 @@ export function kmhToSpeed(kmh: number): number {
 
 function substep(
   car: CarState,
-  spec: CarSpec,
+  spec: DamagedSpec,
   input: CarInput,
   dt: number,
   world: CollisionWorld,
@@ -62,7 +67,9 @@ function substep(
     position: add(gripped.position, scale(gripped.velocity, dt)),
     heading: gripped.heading + gripped.spin * dt,
   };
-  return toCarState(resolveCollisions(gripped, moved, spec, world));
+  const { body, hitPoint } = resolveCollisions(gripped, moved, spec, world);
+  const damage = hitPoint ? damageFromHit(car.damage, moved, body, hitPoint, spec) : car.damage;
+  return toCarState(body, damage);
 }
 
 function nextSpeed(spec: CarSpec, speed: number, input: CarInput, dt: number): number {

@@ -1,5 +1,19 @@
 import { schema, t, type SchemaType } from '@colyseus/schema';
 
+/** How far each part of a car is crushed, in steps from 0 to 255, see `toSteps`. */
+export const DamageState = schema(
+  {
+    frontLeft: t.uint8().default(0),
+    frontRight: t.uint8().default(0),
+    left: t.uint8().default(0),
+    right: t.uint8().default(0),
+    rearLeft: t.uint8().default(0),
+    rearRight: t.uint8().default(0),
+  },
+  'DamageState',
+);
+export type DamageState = SchemaType<typeof DamageState>;
+
 /**
  * What the server shares with every player in a room. Positions are world pixels, angles
  * radians. Colyseus sends only the fields that changed.
@@ -20,6 +34,7 @@ export const PlayerState = schema(
     speed: t.float32().default(0),
     sideSpeed: t.float32().default(0),
     spin: t.float32().default(0),
+    damage: t.ref(DamageState),
     parcelsOnBoard: t.uint8().default(0),
     /** Place where the car loads or unloads, or empty. */
     servicePlace: t.string().default(''),
@@ -47,6 +62,7 @@ export const VehicleState = schema(
     speed: t.float32().default(0),
     sideSpeed: t.float32().default(0),
     spin: t.float32().default(0),
+    damage: t.ref(DamageState),
     /** Whether a crash has thrown it off its way, so that it slides until it rests. */
     isKnocked: t.boolean().default(false),
   },

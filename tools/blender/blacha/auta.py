@@ -5,7 +5,7 @@ from baza import *
 from styl import *
 KIERUNKOW, W_RZEDZIE = opcje.kierunkow, 4
 GRACZ = {'van': 'van_sprites.py', 'pickup': 'pickup_sprites.py', 'sport': 'sport_sprites.py'}
-KADR = {'courier': 7.5, 'truck': 9, 'tipper': 9, 'excavator': 9, 'loader': 9}   # metry; reszta 6. Musi zgadzac sie z FRAME_METRES w src/game/traffic/trafficSheets.ts
+KADR = {'courier': 7.5, 'truck': 9, 'tipper': 9, 'excavator': 9, 'loader': 9}   # metry; reszta 6. Musi zgadzac sie z FRAME_METRES w src/game/car/vehicleSheets.ts
 WYSOKOSC_CELU = .8                                                              # na te wysokosc patrzy srodek klatki, jak w scena.py
 KURZ_SIEGA = {'sport': .85, 'hatchback': 1.15, 'sedan': 1.1, 'estate': 1.1}                 # niskie auto z kurzem do 1,35 m byloby cale szare
 KLUCZYK = {'van': (-.66, 2.42, .56), 'pickup': (-.07, 2.1, .82), 'sport': (-.3, 1.37, .82)}   # miejsce na dachu: wzdluz auta, wysokosc i wielkosc; na vanie mniejszy, bo wychodzi z klatki
@@ -75,9 +75,12 @@ for nazwa in opcje.co or list(AUTA):
         auta.append(postaw(me, miejsce @ obrocone)); cienie.append(postaw(me, miejsce @ Matrix.Translation((0, 0, .01)) @ NA_ZIEMIE @ obrocone))
     zapisz_opis(nazwa, dict(kierunkow=KIERUNKOW, w_rzedzie=W_RZEDZIE, kadr=kadr, nadprobkowanie=2, klatka=round(kadr*(256 if nazwa in GRACZ else 128)/6)))
     podnies = WYSOKOSC_CELU*math.cos(ELEWACJA)*PIKSELE_NA_METR; CZESCI = min(4, rzedow//4); na_raz = rzedow//CZESCI
-    for ktore, widoczne in (('', auta), ('_cien', cienie)):
+    for ktore, widoczne in (('_wys', auta), ('', auta), ('_cien', cienie)):
+        if opcje.tylko_wysokosci and ktore != '_wys': continue
         for o in auta+cienie: o.hide_render = o not in widoczne
         ziemia_.hide_render = ktore == '_cien'
         for cz in range(CZESCI):
-            renderuj(f'{nazwa}{ktore}_{cz}', (W_RZEDZIE*bok, (cz+.5)*na_raz*bok*1.5-podnies), (W_RZEDZIE*2*bok, na_raz*bok*1.5), gestosc, 8 if ktore else None)
+            kadr_czesci = (W_RZEDZIE*bok, (cz+.5)*na_raz*bok*1.5-podnies), (W_RZEDZIE*2*bok, na_raz*bok*1.5)
+            if ktore == '_wys': renderuj_wysokosc(f'{nazwa}_wys_{cz}', *kadr_czesci, gestosc/2)
+            else: renderuj(f'{nazwa}{ktore}_{cz}', *kadr_czesci, gestosc, 8 if ktore else None)
     for o in auta+cienie: bpy.data.objects.remove(o)

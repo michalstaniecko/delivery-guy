@@ -1,21 +1,29 @@
 import { inertiaOf } from '../core/car/carBody';
+import { BODY_PARTS, fromSteps, mapParts, toSteps } from '../core/car/damage';
 import type { CarState } from '../core/car/types';
 import { specOf, type StreetProp } from '../core/props/streetProps';
 import type { PropState, VehicleState } from './roomState';
 
-type SharedCar = Pick<VehicleState, 'x' | 'y' | 'heading' | 'speed' | 'sideSpeed' | 'spin'>;
+type SharedCar = Pick<
+  VehicleState,
+  'x' | 'y' | 'heading' | 'speed' | 'sideSpeed' | 'spin' | 'damage'
+>;
 
-export function writeCar({ position, heading, speed, sideSpeed, spin }: CarState, to: SharedCar) {
+export function writeCar(car: CarState, to: SharedCar): void {
+  const { position, heading, speed, sideSpeed, spin, damage } = car;
   to.x = position.x;
   to.y = position.y;
   to.heading = heading;
   to.speed = speed;
   to.sideSpeed = sideSpeed;
   to.spin = spin;
+  for (const part of BODY_PARTS) to.damage[part] = toSteps(damage[part]);
 }
 
-export function readCar({ x, y, heading, speed, sideSpeed, spin }: SharedCar): CarState {
-  return { position: { x, y }, heading, speed, sideSpeed, spin };
+export function readCar(shared: SharedCar): CarState {
+  const { x, y, heading, speed, sideSpeed, spin } = shared;
+  const damage = mapParts((part) => fromSteps(shared.damage[part]));
+  return { position: { x, y }, heading, speed, sideSpeed, spin, damage };
 }
 
 export function writeProp({ phase, body, ...pose }: StreetProp, to: PropState): void {

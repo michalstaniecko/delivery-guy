@@ -2,7 +2,7 @@
 Tu sa same bryly. Lakier, kola, cien i arkusze gry robi blacha/auta.py (docs/grafika.md).
 Uzycie:  blender -b -P ruch_uliczny.py -- --auto sedan --size 256 --gpu
 Liczba kierunkow to KIERUNKI, zawsze zgodna z TRAFFIC_DIRECTIONS w src/game/traffic/trafficSheets.ts.
-Kadr (--ortho) bierze sie z KADR i musi zgadzac sie z FRAME_METRES w src/game/traffic/trafficSheets.ts."""
+Kadr (--ortho) bierze sie z KADR i musi zgadzac sie z FRAME_METRES w src/game/car/vehicleSheets.ts."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 KADR = {'hatchback':6,'sedan':6,'estate':6,'suv':6,'offroader':6,'courier':7.5,'truck':9,'tipper':9,'excavator':9,'loader':9}

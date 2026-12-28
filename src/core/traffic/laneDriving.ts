@@ -1,4 +1,5 @@
 import { add, normalizeHeading, scale, subtract } from '../car/carBody';
+import { withDamage, type Damage } from '../car/damage';
 import type { CarState } from '../car/types';
 import { TILE_SIDE, type Vec2 } from '../iso';
 import { mayEnter, roomTakenAtExit, type WaitingCrossing } from './junctions';
@@ -48,7 +49,10 @@ export function driveOnLane(
   around: Surroundings,
 ): TrafficVehicle<Driving> {
   const { kind, car, mode } = vehicle;
-  const { length, acceleration, brakeDeceleration } = kind.spec;
+  const { length } = kind.spec;
+  const damagedSpec = withDamage(kind.spec, car.damage);
+  const { acceleration, brakeDeceleration } = damagedSpec;
+  const speedShare = damagedSpec.maxForwardSpeed / kind.spec.maxForwardSpeed;
   const planned = mode.distance + length / 2 + DRIVING.plannedRoute;
   const route = extendRoute(mode.route, planned, around.random);
   const braking = brakeDeceleration * DRIVING.gentleBraking;
@@ -63,7 +67,7 @@ export function driveOnLane(
   );
   const junction = approachJunction(vehicle, route, front, braking, dt, around);
   const speedLimit = Math.min(
-    kind.cruiseSpeed,
+    kind.cruiseSpeed * speedShare,
     turnSpeedLimit(route, mode.distance, braking),
     speedToStopWithin(blockage ? blockage.distance - DRIVING.queueGap : Infinity, braking),
     speedToStopWithin(junction.stopDistance, braking),
@@ -83,7 +87,11 @@ export function driveOnLane(
     waiting: junction.waiting,
     blockedSeconds: isStuck ? mode.blockedSeconds + dt : 0,
   };
-  return { ...vehicle, car: poseOnRoute(moved, kind, speed), mode: forgetPassedLanes(moved, kind) };
+  return {
+    ...vehicle,
+    car: poseOnRoute(moved, kind, speed, car.damage),
+    mode: forgetPassedLanes(moved, kind),
+  };
 }
 
 function isStray({ obstacle }: Blockage, { strayIds }: Surroundings): boolean {
@@ -98,6 +106,7 @@ export function poseOnRoute(
   { route, distance, drift }: Pick<Driving, 'route' | 'distance' | 'drift'>,
   { spec }: TrafficKind,
   speed: number,
+  damage: Damage,
 ): CarState {
   const easing = 2 * (DRIVING.turnInDistance - spec.axleOffset);
   const frontAxle = easedPointOnRoute(route, distance + spec.axleOffset, easing);
@@ -109,6 +118,7 @@ export function poseOnRoute(
     speed,
     sideSpeed: 0,
     spin: 0,
+    damage,
   };
 }
 

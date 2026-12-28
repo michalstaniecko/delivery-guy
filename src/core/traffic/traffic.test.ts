@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createCar, groundSpeed } from '../car/carPhysics';
 import { VAN } from '../car/carSpec';
 import { crash, type CrashCar } from '../car/crash';
+import { mapParts, NO_DAMAGE, type Damage } from '../car/damage';
 import type { CarState } from '../car/types';
 import { headingToVector } from '../iso';
 import { parseLevel } from '../map/level';
@@ -48,7 +49,7 @@ function withSingle(id: TrafficKindId): Traffic {
   const kind = TRAFFIC_KINDS.find((each) => each.id === id)!;
   const node = empty.network.nodeAt({ col: 22, row: 17 }, 0)!;
   const mode = startDriving(node, 45);
-  const vehicle = { id: 0, kind, car: poseOnRoute(mode, kind, kind.cruiseSpeed), mode };
+  const vehicle = { id: 0, kind, car: poseOnRoute(mode, kind, kind.cruiseSpeed, NO_DAMAGE), mode };
   return { ...empty, vehicles: [vehicle], nextId: 1 };
 }
 
@@ -175,6 +176,36 @@ describe('a driver in traffic', () => {
       stepTraffic(lost, [FAR_AWAY], FRAME, seededRandom(1), isInSight).traffic.vehicles[0]!;
     expect(step(anywhere).mode.type).toBe('returning');
     expect(step(nowhere).mode.type).toBe('driving');
+  });
+
+  it.each(TRAFFIC_KIND_IDS)('gets back on its lane as a wreck that pulls to one side: %s', (id) => {
+    const damage = { ...mapParts(() => 1), frontRight: 0.2 };
+    const start = withSingle(id);
+    const vehicles = start.vehicles.map((v) => ({ ...v, car: { ...v.car, damage } }));
+    const player = intoFlankOf(vehicles[0]!, 450);
+    const hit = stepTraffic({ ...start, vehicles }, [player], FRAME, seededRandom(1), anywhere);
+    expect(drive(hit.traffic, 30).vehicles[0]!.mode.type).toBe('driving');
+  });
+
+  it('keeps the dents from a crash, also once it is back on its lane', () => {
+    const start = withSingle('sedan');
+    const player = intoFlankOf(start.vehicles[0]!, 450);
+    const hit = stepTraffic(start, [player], FRAME, seededRandom(1), anywhere);
+    const { damage } = hit.traffic.vehicles[0]!.car;
+    expect(damage.left + damage.right).toBeGreaterThan(0.1);
+    expect(hit.playerCars[0]!.damage.frontLeft).toBeGreaterThan(0);
+    const later = drive(hit.traffic, 20).vehicles[0]!;
+    expect(later.mode.type).toBe('driving');
+    expect(later.car.damage).toEqual(damage);
+  });
+
+  it('drives more slowly along its lane in a wreck', () => {
+    const speedAfterSecond = (damage: Damage) => {
+      const start = withSingle('sedan');
+      const vehicles = start.vehicles.map((v) => ({ ...v, car: { ...v.car, damage } }));
+      return drive({ ...start, vehicles }, 1).vehicles[0]!.car.speed;
+    };
+    expect(speedAfterSecond(mapParts(() => 1))).toBeLessThan(speedAfterSecond(NO_DAMAGE) * 0.8);
   });
 
   it('comes to rest first when it was hit', () => {

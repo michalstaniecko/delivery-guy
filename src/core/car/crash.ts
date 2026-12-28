@@ -16,6 +16,7 @@ import {
 } from './carBody';
 import type { BodySpec, CarSpec } from './carSpec';
 import { findContacts } from './contacts';
+import { damageFromHit } from './damage';
 import { SIMULATION } from './simulation';
 import type { CarState, CollisionWorld } from './types';
 
@@ -70,7 +71,24 @@ export function crash(a: CrashCar, b: CrashCar, world: CollisionWorld): Crash | 
   const impactSpeed = closingSpeed(partyA, partyB, touch);
   const approachSpeed = dot(velocityAt(partyA.body, touch.point), touch.normal);
   const [bodyA, bodyB] = collide(partyA, partyB, touch, world);
-  return { cars: [toCarState(bodyA), toCarState(bodyB)], impactSpeed, approachSpeed };
+  return {
+    cars: [
+      carAfterHit(a, partyA.body, bodyA, touch.point),
+      carAfterHit(b, partyB.body, bodyB, touch.point),
+    ],
+    impactSpeed,
+    approachSpeed,
+  };
+}
+
+/** The car with the motion that a collision gave it, and the dent that it left. */
+export function carAfterHit(
+  { car, spec }: CrashCar,
+  before: CarBody,
+  after: CarBody,
+  point: Vec2,
+): CarState {
+  return toCarState(after, damageFromHit(car.damage, before, after, point, spec));
 }
 
 /** Whether the first car drove into the second, rather than the other way round. */

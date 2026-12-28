@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { NO_DAMAGE } from '../car/damage';
 import type { CarState } from '../car/types';
 import { parseLevel } from '../map/level';
 import { shortestTurn } from '../netplay/interpolation';
@@ -51,7 +52,7 @@ function driveThrough(turn: Turn, kind: TrafficKind): CarState[] {
   let vehicle: TrafficVehicle<Driving> = {
     id: 0,
     kind,
-    car: poseOnRoute(mode, kind, kind.cruiseSpeed),
+    car: poseOnRoute(mode, kind, kind.cruiseSpeed, NO_DAMAGE),
     mode,
   };
   const cars = [vehicle.car];

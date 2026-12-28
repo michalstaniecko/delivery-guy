@@ -1,5 +1,6 @@
 import { headingToVector, type Vec2 } from '../iso';
 import type { BodySpec } from './carSpec';
+import type { Damage } from './damage';
 import type { CarState } from './types';
 
 /** The car as a rigid body of mass 1, moving freely in world space. */
@@ -31,7 +32,10 @@ export function inertiaOf({ rotationalInertia, length, width }: BodySpec): numbe
   return (rotationalInertia * (length ** 2 + width ** 2)) / 12;
 }
 
-export function toCarState({ position, heading, velocity, spin }: CarBody): CarState {
+export function toCarState(
+  { position, heading, velocity, spin }: CarBody,
+  damage: Damage,
+): CarState {
   const forward = headingToVector(heading);
   return {
     position,
@@ -39,6 +43,7 @@ export function toCarState({ position, heading, velocity, spin }: CarBody): CarS
     speed: dot(velocity, forward),
     sideSpeed: dot(velocity, turnLeft(forward)),
     spin,
+    damage,
   };
 }
 

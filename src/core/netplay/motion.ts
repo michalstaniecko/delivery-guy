@@ -1,6 +1,7 @@
 import type { CarSpec } from '../car/carSpec';
 import { crash, HARMLESS_IMPACT_SPEED, type CrashCar } from '../car/crash';
 import { stepCar } from '../car/carPhysics';
+import { withDamage } from '../car/damage';
 import { HOLD_BRAKES } from '../car/input';
 import type { CarInput, CarState, CollisionWorld } from '../car/types';
 import { headingToVector } from '../iso';
@@ -55,7 +56,7 @@ export function moveOn(other: OtherCar, dt: number, world: CollisionWorld): Othe
   if (course.type === 'held') {
     return { ...other, car: stepCar(car, spec, course.input, dt, world) };
   }
-  const speed = changeSpeed(car.speed, course.acceleration * dt, spec);
+  const speed = changeSpeed(car.speed, course.acceleration * dt, withDamage(spec, car.damage));
   const turn = speed === 0 ? 0 : course.turnRate * dt;
   const { x, y } = headingToVector(car.heading + turn / 2);
   const distance = ((car.speed + speed) / 2) * dt;
@@ -79,7 +80,8 @@ export function withPush(other: OtherCar, pushed: CarState): OtherCar {
   if (course.type === 'held') return { ...other, car: pushed };
   const speedChange = Math.hypot(pushed.speed - car.speed, pushed.sideSpeed);
   if (speedChange > HARMLESS_IMPACT_SPEED) return knock(other, pushed);
-  return { ...other, car: { ...car, speed: Math.max(0, pushed.speed) } };
+  const { damage } = pushed;
+  return { ...other, car: { ...car, speed: Math.max(0, pushed.speed), damage } };
 }
 
 function knock(other: OtherCar, car: CarState): OtherCar {
