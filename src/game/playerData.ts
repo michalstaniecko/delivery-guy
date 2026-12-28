@@ -4,6 +4,7 @@ import { parseSettings, type Settings } from '../core/settings/settings';
 import { parseTuning, type Tuning } from '../core/tuning/tuning';
 import { MAX_NAME_LENGTH } from '../net/protocol';
 
+/** Keys keep the game's first name, as a new one would lose what players have already saved. */
 const SETTINGS_KEY = 'delivery-guy:settings';
 const VEHICLE_KEY = 'delivery-guy:vehicle';
 const PLAYER_NAME_KEY = 'delivery-guy:player-name';

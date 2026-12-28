@@ -1,4 +1,4 @@
-# Delivery Guy
+# Rattletown
 
 Izometryczna gra 2D w przeglądarce (Phaser 4 + TypeScript + Vite).
 
@@ -53,7 +53,7 @@ npx tsx tools/load-test.ts ws://localhost:2567 20   # 20 pokoi po 3 graczy (serw
 | `game`   | `SMTP_PORT`        | Port serwera poczty, domyślnie 587 (STARTTLS). Port 465 szyfruje od początku połączenia.                                       |
 | `game`   | `SMTP_USER`        | Login do serwera poczty.                                                                                                       |
 | `game`   | `SMTP_PASSWORD`    | Hasło do serwera poczty, wpisane bez zmian.                                                                                    |
-| `game`   | `MAIL_FROM`        | Nadawca kodów, np. `Delivery Guy <gra@example.com>`. Wymagany razem z `SMTP_HOST`.                                             |
+| `game`   | `MAIL_FROM`        | Nadawca kodów, np. `Rattletown <gra@example.com>`. Wymagany razem z `SMTP_HOST`.                                               |
 | `game`   | `DATABASE_URL`     | Adres bazy PostgreSQL, np. `postgres://uzytkownik:haslo@host:5432/baza`. Puste: gra działa, ale bez dziennika meczów i panelu. |
 
 Przed zamknięciem serwer czeka, aż skończą się trwające mecze (do ok. 5 minut), więc przy wdrożeniu daj mu na to czas.

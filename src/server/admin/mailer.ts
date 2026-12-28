@@ -36,7 +36,7 @@ export function createCodeSender(mail: MailConfig | undefined): SendCode {
     await transporter.sendMail({
       from: mail.from,
       to: email,
-      subject: `${code} to Twój kod do panelu Delivery Guy`,
+      subject: `${code} to Twój kod do panelu Rattletown`,
       text: [
         `Kod logowania: ${code}`,
         `Jest ważny ${CODE_MINUTES} minut i działa raz, w przeglądarce, w której o niego poproszono.`,

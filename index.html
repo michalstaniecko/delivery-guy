@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Delivery Guy</title>
+    <title>Rattletown</title>
     <style>
       html,
       body {
@@ -37,13 +37,15 @@
         text-align: center;
       }
       .loading__logo {
-        font-size: 54px;
+        font-size: min(54px, 14vw);
         font-weight: 900;
         line-height: 1;
         letter-spacing: -0.045em;
+        white-space: nowrap;
       }
       .loading__tape {
         display: inline-block;
+        margin-left: 0.08em;
         padding: 0 14px 4px;
         background: #f2b705;
         color: #16222e;
@@ -109,7 +111,7 @@
   <body>
     <div id="game"></div>
     <div id="loading" class="loading">
-      <div class="loading__logo">Delivery <span class="loading__tape">Guy</span></div>
+      <div class="loading__logo">Rattle<span class="loading__tape">town</span></div>
       <div class="loading__bar" role="progressbar" aria-label="Ładowanie gry">
         <div class="loading__fill"></div>
       </div>

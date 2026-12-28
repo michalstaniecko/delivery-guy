@@ -1,3 +1,4 @@
+/** Keeps the game's first name, so that players in a match can still return to it. */
 const SEAT_KEY = 'delivery-guy:seat';
 const CODE_PARAMETER = 'pokoj';
 

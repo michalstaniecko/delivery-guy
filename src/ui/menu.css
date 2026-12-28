@@ -84,11 +84,13 @@
   font-weight: 900;
   line-height: 1;
   letter-spacing: -0.045em;
+  white-space: nowrap;
 }
 
 /* A strip of parcel tape */
 .logo__tape {
   display: inline-block;
+  margin-left: 0.08em;
   padding: 0 14px 4px;
   background: var(--parcel);
   rotate: -3deg;

@@ -136,7 +136,7 @@ function page(title: string, body: Html, head = html``): string {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="robots" content="noindex" />
         ${head}
-        <title>${title} – Delivery Guy</title>
+        <title>${title} – Rattletown</title>
         ${new Html(`<style>${STYLES}</style>`)}
       </head>
       <body>
@@ -151,7 +151,7 @@ function menu(current: string): Html {
       ? html`<a href="${path}" aria-current="page">${label}</a>`
       : html`<a href="${path}">${label}</a>`;
   return html`<header>
-    <strong>Delivery Guy</strong>
+    <strong>Rattletown</strong>
     ${link(PATHS.matches, 'Mecze')} ${link(PATHS.admins, 'Administratorzy')}
     <form method="post" action="${PATHS.logout}">
       <button class="plain">Wyloguj</button>
