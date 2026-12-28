@@ -4,7 +4,7 @@ import { BriefHint } from '../../core/hud/briefHint';
 import type { HudLayout } from '../../core/hud/hudLayout';
 import type { Places } from '../../core/delivery/places';
 import { canLoadParcels, type ShiftState } from '../../core/delivery/shift';
-import { HUD_DEPTH, HUD_MARGIN, HUD_TEXT_STYLE, recolourText, resizeText } from '../hud/hudStyle';
+import { HUD_DEPTH, HUD_TEXT_STYLE, recolourText, resizeText } from '../hud/hudStyle';
 import { DELIVERY_COLOURS } from './deliveryStyle';
 
 /** Sizes of the corner, and how far below its top each line starts. */
@@ -39,7 +39,7 @@ export class ShiftHud {
   private readonly parcels: Phaser.GameObjects.Graphics;
   private readonly briefObjective = new BriefHint();
 
-  constructor(private readonly scene: Phaser.Scene) {
+  constructor(scene: Phaser.Scene) {
     const text = (size: number, originX: number, originY: number) =>
       scene.add
         .text(0, 0, '', { ...HUD_TEXT_STYLE, fontSize: `${size}px` })
@@ -60,18 +60,15 @@ export class ShiftHud {
     shift: ShiftState,
     points: number,
     places: Places,
-    objective: HudLayout['objective'],
+    { clock, objective }: Pick<HudLayout, 'clock' | 'objective'>,
     hasTouchButtons: boolean,
     dt: number,
   ): void {
     const corner = hasTouchButtons ? CORNER.withTouchButtons : CORNER.normal;
-    const { width } = this.scene.scale;
-    const right = width - HUD_MARGIN;
+    const { right, top } = clock;
     resizeText(this.clock, corner.clockSize);
     resizeText(this.deliveries, corner.lineSize);
-    this.clock
-      .setPosition(right, HUD_MARGIN - 6)
-      .setText(formatClock(Math.ceil(shift.secondsLeft)));
+    this.clock.setPosition(right, top - 6).setText(formatClock(Math.ceil(shift.secondsLeft)));
     recolourText(
       this.clock,
       shift.secondsLeft <= LAST_SECONDS ? LAST_SECONDS_COLOUR : HUD_TEXT_STYLE.color,
@@ -82,12 +79,12 @@ export class ShiftHud {
     this.deliveries
       .setPosition(
         hasTouchButtons ? right - parcelsWidth - COUNT_GAP : right,
-        HUD_MARGIN + corner.deliveriesTop,
+        top + corner.deliveriesTop,
       )
       .setText(hasTouchButtons ? `${delivered}/${total}` : `Dostawy: ${delivered} z ${total}`);
-    this.drawParcels(shift, right - parcelsWidth, HUD_MARGIN + corner.parcelsTop, corner);
+    this.drawParcels(shift, right - parcelsWidth, top + corner.parcelsTop, corner);
     this.points
-      .setPosition(right, HUD_MARGIN + POINTS_TOP)
+      .setPosition(right, top + POINTS_TOP)
       .setVisible(!hasTouchButtons)
       .setText(`Punkty: ${points}`);
     this.fitObjective(objective.maxWidth, hasTouchButtons);

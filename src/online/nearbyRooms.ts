@@ -55,6 +55,10 @@ export function watchNearbyGames(onChange: (games: readonly NearbyGame[]) => voi
 
 /** This phone's addresses, which guests can type in when they do not see the game. */
 export async function myAddresses(): Promise<readonly string[]> {
-  const { addresses } = await requirePlugin().getAddresses();
-  return addresses;
+  try {
+    return (await requirePlugin().getAddresses()).addresses;
+  } catch (error) {
+    console.warn(error);
+    return [];
+  }
 }

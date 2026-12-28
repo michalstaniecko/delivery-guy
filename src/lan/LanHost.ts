@@ -94,12 +94,10 @@ export class LanHost extends LanRoom {
 
   async leave(): Promise<void> {
     if (!this.connection.isOpen) return;
+    const connections = [...this.seats.values()].flatMap(({ connection }) => connection ?? []);
     // Closed only after the guests know, or they would wait for this phone to come back.
-    await Promise.all(
-      [...this.seats.values()].map(
-        ({ connection }) => connection && this.tell(connection, { type: 'bye' }),
-      ),
-    );
+    await Promise.all(connections.map((connection) => this.tell(connection, { type: 'bye' })));
+    await Promise.all(connections.map((connection) => this.plugin.close({ connection })));
     await this.close();
     this.left.tell();
   }

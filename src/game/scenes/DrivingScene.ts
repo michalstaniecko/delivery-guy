@@ -70,6 +70,7 @@ import {
   type DrawnLevel,
 } from '../world/worldAssets';
 import { findLanPlugin, isInApp } from '../../lan/lanPlugin';
+import { safeArea } from '../../ui/safeArea';
 import { HudScene } from './HudScene';
 import { DRIVING_SCENE, INTERNET, NEARBY, ONLINE_SCENE } from './sceneKeys';
 
@@ -383,7 +384,10 @@ export class DrivingScene extends Phaser.Scene {
     const { points } = this.score(this.shift, delivery);
     const progress = { shift: this.shift, drivingRecord: this.drivingRecord, points };
     const { pads } = this.touchControls;
-    const hud = { layout: layoutHud(this.scale, pads), hasTouchButtons: pads !== undefined };
+    const hud = {
+      layout: layoutHud(this.scale, pads, safeArea()),
+      hasTouchButtons: pads !== undefined,
+    };
     this.deliveryView?.update(progress, this.car, this.settings, hud, dt);
   }
 

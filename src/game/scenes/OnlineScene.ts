@@ -51,6 +51,7 @@ import {
 import type { Invitation } from '../../ui/online/lobbyScreen';
 import { MatchHud } from '../../ui/online/MatchHud';
 import { OnlineMenu, type OnlineMenuActions, type OnlineScreen } from '../../ui/online/OnlineMenu';
+import { safeArea } from '../../ui/safeArea';
 import { TouchControls } from '../../ui/TouchControls';
 import { readKeys } from '../car/keyboard';
 import { isVehicleLoaded, preloadVehicle } from '../car/VehicleSprite';
@@ -283,6 +284,7 @@ export class OnlineScene extends Phaser.Scene {
   private openEntry(): void {
     this.name ||= loadPlayerName();
     if (this.venue === 'nearby') {
+      this.nearbyGames = [];
       this.showEntry();
       this.stopWatching = watchNearbyGames((games) => {
         this.nearbyGames = games;
@@ -576,7 +578,7 @@ export class OnlineScene extends Phaser.Scene {
     const { state, sessionId } = room;
     const { places } = this.level.delivery!;
     const { pads } = this.touchControls;
-    const layout = belowOrders(layoutHud(this.scale, pads), this.scale);
+    const layout = belowOrders(layoutHud(this.scale, pads, safeArea()), this.scale, safeArea());
     const targets = targetsOf(state, me, places);
     for (const marker of this.markers) {
       const isTarget = targets.includes(marker.place);

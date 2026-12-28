@@ -14,6 +14,7 @@ public class LanPlugin: CAPPlugin, CAPBridgedPlugin {
     private static let service = "_rattletown._tcp"
     private static let port: NWEndpoint.Port = 25670
     private static let connectSeconds = 8.0
+    private static let retrySeconds = 1.0
 
     /// Everything below is touched only on this queue.
     private let queue = DispatchQueue(label: "lan")
@@ -28,10 +29,7 @@ public class LanPlugin: CAPPlugin, CAPBridgedPlugin {
         NotificationCenter.default.addObserver(
             forName: UIApplication.willEnterForegroundNotification, object: nil, queue: nil
         ) { [weak self] _ in
-            self?.queue.async {
-                guard let self, let name = self.hostedName else { return }
-                self.listen(as: name, then: { _ in })
-            }
+            self?.queue.async { self?.listenAnew() }
         }
     }
 
@@ -63,6 +61,24 @@ public class LanPlugin: CAPPlugin, CAPBridgedPlugin {
         hostedName = nil
         listener?.cancel()
         listener = nil
+    }
+
+    private func listenAnew() {
+        guard let name = hostedName else { return }
+        let start = { [weak self] in
+            guard let self, self.hostedName == name else { return }
+            self.listen(as: name) { error in
+                guard error != nil else { return }
+                self.queue.asyncAfter(deadline: .now() + Self.retrySeconds) { self.listenAnew() }
+            }
+        }
+        guard let old = listener else { return start() }
+        listener = nil
+        // The port is free only after the old listener has gone.
+        old.stateUpdateHandler = { state in
+            if case .cancelled = state { start() }
+        }
+        old.cancel()
     }
 
     private func listen(as name: String, then done: @escaping (Error?) -> Void) {
