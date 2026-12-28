@@ -34,7 +34,8 @@ export interface GameMenuOptions {
   onVehicleChange(id: VehicleId): BestResult | undefined;
   /** Puts the car and the shift back to the start. */
   onRestart(): void;
-  onPlayOnline(): void;
+  onPlayOnline: (() => void) | undefined;
+  onPlayNearby: (() => void) | undefined;
   onOpenTuning(): void;
   /** Called whenever the menu opens or closes. */
   onToggle(isOpen: boolean): void;
@@ -58,17 +59,18 @@ export class GameMenu {
     button('Menu', () => this.show(['pause'])),
     'Esc',
   );
-  private readonly actions: MenuActions = {
-    play: () => this.show(CLOSED_MENU),
-    restart: () => this.restart(),
-    openHelp: () => this.show(openSubScreen(this.stack, 'help')),
-    openOptions: () => this.show(openSubScreen(this.stack, 'options')),
-    playOnline: () => this.options.onPlayOnline(),
-    openTuning: () => this.options.onOpenTuning(),
-    quitToStart: () => this.quitToStart(),
-  };
-
+  private readonly actions: MenuActions;
   constructor(private readonly options: GameMenuOptions) {
+    this.actions = {
+      play: () => this.show(CLOSED_MENU),
+      restart: () => this.restart(),
+      openHelp: () => this.show(openSubScreen(this.stack, 'help')),
+      openOptions: () => this.show(openSubScreen(this.stack, 'options')),
+      playOnline: options.onPlayOnline,
+      playNearby: options.onPlayNearby,
+      openTuning: () => this.options.onOpenTuning(),
+      quitToStart: () => this.quitToStart(),
+    };
     this.settings = options.settings;
     this.vehicle = options.vehicle;
     this.best = options.best;

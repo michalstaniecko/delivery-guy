@@ -1,6 +1,11 @@
 import { button, el, actionList, withShortcut } from '../dom';
 import '../menu.css';
-import { entryScreen, type EntryActions, type EntryView } from './entryScreen';
+import { entryScreen, type EntryView } from './entryScreen';
+import {
+  nearbyEntryScreen,
+  type NearbyEntryActions,
+  type NearbyEntryView,
+} from './nearbyEntryScreen';
 import { lobbyScreen, type LobbyActions, type LobbyView } from './lobbyScreen';
 import {
   matchResultScreen,
@@ -11,11 +16,12 @@ import './online.css';
 
 export type OnlineScreen =
   | { name: 'entry'; view: EntryView }
+  | { name: 'nearby'; view: NearbyEntryView }
   | { name: 'lobby'; view: LobbyView }
   | { name: 'match' }
   | { name: 'result'; view: MatchResultView };
 
-export type OnlineMenuActions = EntryActions & LobbyActions & MatchResultActions;
+export type OnlineMenuActions = NearbyEntryActions & LobbyActions & MatchResultActions;
 
 /** The menus of an online game, drawn in HTML over the canvas. */
 export class OnlineMenu {
@@ -99,6 +105,8 @@ export class OnlineMenu {
     switch (this.screen.name) {
       case 'entry':
         return entryScreen(this.screen.view, this.actions);
+      case 'nearby':
+        return nearbyEntryScreen(this.screen.view, this.actions);
       case 'lobby':
         return lobbyScreen(this.screen.view, this.actions);
       case 'result':

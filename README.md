@@ -31,6 +31,10 @@ Dźwięki (silnik osobny dla każdego auta, poślizg, zderzenia, klaksony, łado
 
 Grafika ma jeden styl, zabawkę z tłoczonej blachy, i powstaje ze skryptów Blendera. Zasady, paleta i przebudowa: [`docs/grafika.md`](docs/grafika.md).
 
+Panel dewelopera (**T** albo „Opcje”) zmienia tempo gry, kamerę (w tym jej wysokość i oddalanie przy prędkości, które można wyłączyć), gęstość ruchu ulicznego i parametry aut w trakcie jazdy. Zmiany zostają w tej przeglądarce do przywrócenia domyślnych i nie liczą się do rekordu, a „Kopiuj zmiany” daje listę wartości do wpisania na stałe. Suwaki są w `src/core/tuning/tuning.ts`.
+
+Opcje i rekord zapisują się w przeglądarce (`localStorage`).
+
 ## Gra online
 
 „Graj online” na ekranie startowym otwiera pokój dla 2–3 osób (limit każdej mapy to `maxPlayers` w `maps.json`). Znajomi dołączają sześciocyfrowym kodem, linkiem albo kodem QR, bez rejestracji. Są dwa tryby: **Wspólna zmiana** (punkty razem) i **Wyścig kurierów** (punkty osobno). W obu zlecenia spływają na bieżąco, każde z własnym czasem, a jazda bez wykroczeń daje premię.
@@ -101,9 +105,22 @@ docker/game.Dockerfile
 !**/*.md
 ```
 
-Panel dewelopera (**T** albo „Opcje”) zmienia tempo gry, kamerę (w tym jej wysokość i oddalanie przy prędkości, które można wyłączyć), gęstość ruchu ulicznego i parametry aut w trakcie jazdy. Zmiany zostają w tej przeglądarce do przywrócenia domyślnych i nie liczą się do rekordu, a „Kopiuj zmiany” daje listę wartości do wpisania na stałe. Suwaki są w `src/core/tuning/tuning.ts`.
+## Aplikacja na telefon
 
-Opcje i rekord zapisują się w przeglądarce (`localStorage`).
+Gra jest też aplikacją na iOS i Androida (`ios/`, `android/`), opakowaną przez [Capacitor](https://capacitorjs.com). Wszystkie pliki są w środku, więc jazda solo działa bez internetu.
+
+„Graj przez hotspot” łączy 2–3 telefony bez internetu, także iPhone'a z Androidem: jedna osoba włącza hotspot, pozostałe łączą się z nim jak z Wi-Fi, a gospodarz tworzy pokój. Miasto liczy wtedy telefon gospodarza, na tych samych zasadach co serwer (`src/net/MatchRoom.ts`). Gra gospodarza pojawia się na liście u znajomych, a gdyby jej tam nie było, wpisują adres z jego ekranu. Gdy gospodarz wyjdzie, mecz się kończy. „Graj online” nie jest jeszcze dostępne w aplikacji.
+
+```bash
+npm run mobile:ios       # buduje grę i otwiera projekt w Xcode
+npm run mobile:android   # buduje grę i otwiera projekt w Android Studio
+npm run mobile:sync      # sama gra do obu projektów, po każdej zmianie w kodzie
+npx tsx tools/mobile/icons.ts   # ikony z modelu dostawczaka
+```
+
+Potrzebne są Node 24, Xcode 26 lub nowszy i Android Studio z SDK 37. Na własnym iPhonie Xcode wymaga wybrania swojego konta w „Signing & Capabilities”. Identyfikator `com.rattletown.app` można zmienić tylko przed pierwszą publikacją w sklepach.
+
+Przeglądarka w aplikacji nie umie przyjmować połączeń, więc robi to kod natywny: `LanPlugin.swift` i `LanPlugin.java`, oba według `src/lan/lanPlugin.ts` (TCP, port 25670, wyszukiwanie przez Bonjour). Emulator Androida dołączy do gry w symulatorze iOS pod adresem `10.0.2.2`.
 
 Budowanie map i dodawanie elementów świata: [public/assets/world/README.md](public/assets/world/README.md).
 

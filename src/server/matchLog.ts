@@ -1,16 +1,6 @@
 import type { MatchMode } from '../core/match/matchModes';
+import { NO_RECORD, type MatchOutcome, type MatchRecord, type NewMatch } from '../net/matchRecord';
 import type { Database } from './database';
-
-/** `abandoned` when everyone left before the end. */
-export type MatchOutcome = 'finished' | 'abandoned';
-
-export interface NewMatch {
-  mapId: string;
-  mode: MatchMode;
-  players: number;
-  /** How long the match lasts unless everyone leaves. */
-  seconds: number;
-}
 
 export interface MatchEntry {
   id: number;
@@ -32,14 +22,6 @@ export interface MatchCounts {
   total: number;
 }
 
-/** Nobody has to wait for the writing: it keeps its order and never fails. */
-export interface MatchRecord {
-  countPlayers(players: number): void;
-  end(outcome: MatchOutcome): void;
-  /** Resolves once everything so far is written, for a server that is about to stop. */
-  settled(): Promise<void>;
-}
-
 const DAY = 24 * 60 * 60 * 1000;
 /** A match without an end this long after its time belongs to a server that was stopped. */
 const OVERDUE = 60 * 1000;
@@ -58,7 +40,7 @@ export class MatchLog {
 
   start({ mapId, mode, players, seconds }: NewMatch): MatchRecord {
     const { database } = this;
-    if (!database) return { countPlayers: () => {}, end: () => {}, settled: async () => {} };
+    if (!database) return NO_RECORD;
     const startedAt = this.now();
     const endsBy = new Date(startedAt + seconds * 1000 + OVERDUE);
     let id: number | undefined;

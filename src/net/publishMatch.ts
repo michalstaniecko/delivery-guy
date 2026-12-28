@@ -3,14 +3,8 @@ import type { StreetProp } from '../core/props/streetProps';
 import { imminentOffence } from '../core/roadRules/drivingRecord';
 import { TRAFFIC_KINDS } from '../core/traffic/trafficKinds';
 import type { TrafficVehicle } from '../core/traffic/trafficVehicle';
-import {
-  OrderState,
-  PropState,
-  VehicleState,
-  type PlayerState,
-  type RoomState,
-} from '../net/roomState';
-import { writeCar, writeProp } from '../net/stateCodec';
+import { OrderState, PropState, VehicleState, type PlayerState, type RoomState } from './roomState';
+import { writeCar, writeProp } from './stateCodec';
 
 /** Copies the match into the state that Colyseus sends to the players. */
 export function publishMatch(match: Match, state: RoomState): void {

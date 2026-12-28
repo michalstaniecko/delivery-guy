@@ -29,6 +29,27 @@
   letter-spacing: 0.12em;
 }
 
+.nearby-games {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.menu .nearby-games {
+  margin-bottom: 16px;
+}
+
+.nearby-games .button {
+  width: 100%;
+}
+
+.menu .host-address {
+  font-size: 30px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
 .new-room {
   display: grid;
   gap: 12px;
@@ -138,6 +159,9 @@
   z-index: 1;
   top: 40%;
   left: 50%;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100% - 32px);
   margin: 0;
   padding: 14px 20px;
   border-radius: 6px;
@@ -167,8 +191,8 @@
 
 .hud-corner {
   position: absolute;
-  top: 10px;
-  right: 16px;
+  top: calc(10px + var(--safe-top));
+  right: calc(16px + var(--safe-right));
   display: grid;
   justify-items: end;
   gap: 6px;
@@ -227,9 +251,9 @@
 
 .hud-top {
   position: absolute;
-  top: 12px;
-  left: 140px;
-  right: 130px;
+  top: calc(12px + var(--safe-top));
+  left: calc(140px + var(--safe-left));
+  right: calc(130px + var(--safe-right));
   display: grid;
   justify-items: center;
   gap: 10px;
@@ -316,7 +340,7 @@
 /* A phone held upright has no room between the corners; see also `belowOrders`. */
 @media (max-width: 720px) and (orientation: portrait) {
   .hud-top {
-    top: 136px;
+    top: calc(136px + var(--safe-top));
     left: 8px;
     right: 8px;
   }
