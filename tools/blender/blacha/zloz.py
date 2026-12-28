@@ -1,12 +1,12 @@
 """Sklada obrazki z render.sh w pliki gry: podloze, budynki, drzewa i arkusze aut; wpisuje ich wymiary do elements.json.
-Uzycie:  python zloz.py swiat podloze van pickup ... [--frames ../frames/blacha]
+Uzycie:  python zloz.py swiat podloze van pickup ... [--frames ../frames/blacha] [--tylko-wysokosci]
 Wymaga:  pip install pillow numpy"""
 import argparse, json, math, os
 import numpy as np
 from PIL import Image, ImageFilter
 Image.MAX_IMAGE_PIXELS = None
 TU = os.path.dirname(os.path.abspath(__file__)); ASSETY = os.path.join(TU, '../../../public/assets'); SWIAT = os.path.join(ASSETY, 'world')
-p = argparse.ArgumentParser(); p.add_argument('co', nargs='+'); p.add_argument('--frames', default=os.path.join(TU, '../frames/blacha')); a = p.parse_args()
+p = argparse.ArgumentParser(); p.add_argument('co', nargs='+'); p.add_argument('--frames', default=os.path.join(TU, '../frames/blacha')); p.add_argument('--tylko-wysokosci', action='store_true'); a = p.parse_args()
 KOLOR_CIENIA = (0x16, 0x22, 0x2E); GRACZ = ('van', 'pickup', 'sport'); MOC_CIENIA_AUTA = .45
 
 def wczytaj(nazwa): return Image.open(os.path.join(a.frames, nazwa+'.png')).convert('RGBA')
@@ -71,7 +71,21 @@ def zloz_podloze():
 def bez_uciecia(im, margines=12):   # dlugi cien wychodzi poza klatke, wiec gasnie przed krawedzia
     n = im.width; px = np.arange(n); waga = np.clip(np.minimum(px, n-1-px)/margines, 0, 1); waga = waga*waga*(3-2*waga)
     o = np.asarray(im).copy(); o[..., 3] = (o[..., 3]*np.minimum.outer(waga, waga)).round(); return Image.fromarray(o)
+def zloz_wysokosci(nazwa):
+    """Arkusz jak auta, dwa razy rzadszy: szarosc to wysokosc blachy nad ziemia. Gra liczy z niej, ktore miejsce auta pokazuje piksel."""
+    o = opis(nazwa); N, wr, bok = o['kierunkow'], o['w_rzedzie'], o['klatka']//2; kolumn = 16; arkusz = np.zeros((bok*(N//kolumn), bok*kolumn), np.uint8)
+    czesci = [np.asarray(wczytaj(f'{nazwa}_wys_{cz}')) for cz in range(4)]; rzedow = N//wr//4; k = czesci[0].shape[1]//(wr*2*bok)
+    for i in range(N):
+        cz, w = divmod(i//wr, rzedow); x, y = round((i % wr+.5)*2*bok)-bok//2, round((w+.5)*1.5*bok)-bok//2
+        kl = czesci[cz][y*k+k//2:(y+bok)*k:k, x*k+k//2:(x+bok)*k:k]; h = np.where(kl[..., 3] > 127, kl[..., 0], 0)
+        for _ in range(2):   # brzeg auta o dwa piksele szerszy, zeby wygladzanie nie mieszalo go z ziemia
+            p = np.pad(h, 1); h = np.where(h > 0, h, np.max([p[1+dy:1+dy+bok, 1+dx:1+dx+bok] for dy in (-1, 0, 1) for dx in (-1, 0, 1)], axis=0))
+        arkusz[i//kolumn*bok:(i//kolumn+1)*bok, i % kolumn*bok:(i % kolumn+1)*bok] = h
+    sciezka = os.path.join(ASSETY, 'vehicles' if nazwa in GRACZ else 'traffic', nazwa+'-heights.webp')
+    Image.fromarray(arkusz).convert('RGB').save(sciezka, lossless=True, quality=100, method=6); print(os.path.relpath(sciezka, ASSETY), arkusz.shape, os.path.getsize(sciezka)//1024, 'kB')
 def zloz_auto(nazwa):
+    zloz_wysokosci(nazwa)
+    if a.tylko_wysokosci: return
     o = opis(nazwa); N, wr, n, bok = o['kierunkow'], o['w_rzedzie'], o['nadprobkowanie'], o['klatka']; kolumn = 16; arkusz = Image.new('RGBA', (bok*kolumn, bok*(N//kolumn)))
     auta, cienie = ([zmniejsz(wczytaj(f'{nazwa}{q}_{cz}'), n) for cz in range(4)] for q in ('', '_cien')); rzedow = N//wr//4
     for i in range(N):

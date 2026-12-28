@@ -11,6 +11,7 @@ import {
   type CarBody,
 } from './carBody';
 import type { CarSpec } from './carSpec';
+import type { DamagedSpec } from './damage';
 import type { CarInput } from './types';
 
 /** Wheels turned square to the car would ask for an endless sideways speed. */
@@ -20,7 +21,12 @@ const MAX_WHEEL_ANGLE = Math.PI / 3;
  * Tyres roll freely but resist moving sideways, each axle only up to its grip. Below
  * that limit the car follows its wheels; beyond it, the axle slides.
  */
-export function applyTyreGrip(car: CarBody, spec: CarSpec, input: CarInput, dt: number): CarBody {
+export function applyTyreGrip(
+  car: CarBody,
+  spec: DamagedSpec,
+  input: CarInput,
+  dt: number,
+): CarBody {
   const forward = headingToVector(car.heading);
   const left = turnLeft(forward);
   const speed = dot(car.velocity, forward);
@@ -42,13 +48,18 @@ function rearGripShare(spec: CarSpec, speed: number, input: CarInput): number {
   return isBraking ? spec.rearGripWhileBraking : 1;
 }
 
-function wheelAngle(spec: CarSpec, speed: number, rearSideSpeed: number, input: CarInput): number {
+function wheelAngle(
+  spec: DamagedSpec,
+  speed: number,
+  rearSideSpeed: number,
+  input: CarInput,
+): number {
   const steer = Number(input.steerLeft) - Number(input.steerRight);
   const lock = Math.atan(
     (spec.steeringRate * spec.axleOffset * 2) / Math.max(Math.abs(speed), spec.fullLockSpeed),
   );
   const slideAngle = Math.atan2(rearSideSpeed, Math.max(speed, spec.fullLockSpeed));
-  const angle = steer * lock + slideAngle * spec.countersteer;
+  const angle = steer * lock + slideAngle * spec.countersteer + spec.steeringPull;
   return Math.max(-MAX_WHEEL_ANGLE, Math.min(MAX_WHEEL_ANGLE, angle));
 }
 

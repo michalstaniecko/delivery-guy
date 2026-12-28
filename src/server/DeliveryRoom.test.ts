@@ -1,7 +1,7 @@
 import type { AddressInfo } from 'node:net';
 import { Client, type Room } from '@colyseus/sdk';
 import { CloseCode, matchMaker } from '@colyseus/core';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HANDS_OFF } from '../core/car/input';
 import { encodeInput } from '../core/netplay/inputCodec';
 import { NET_RULES } from '../core/netplay/netRules';
@@ -174,9 +174,13 @@ describe('a match', { timeout: 20_000 }, () => {
 });
 
 describe('the match log', { timeout: 20_000 }, () => {
+  const showsNoLiveMatch = () => vi.waitFor(async () => expect(await matchLog.live()).toEqual([]));
+
+  // The end of a match is written down only after its players have left.
+  beforeEach(showsNoLiveMatch);
+
   it('follows a match from its start to its end', async () => {
     const host = await create({ mode: 'race' });
-    expect(await matchLog.live()).toEqual([]);
     host.send('start');
     await reaches(host, 'countdown');
     await vi.waitFor(async () =>
@@ -187,7 +191,7 @@ describe('the match log', { timeout: 20_000 }, () => {
     await join(host.roomId);
     await vi.waitFor(async () => expect(await matchLog.live()).toMatchObject([{ players: 2 }]));
     await reaches(host, 'finished');
-    await vi.waitFor(async () => expect(await matchLog.live()).toEqual([]));
+    await showsNoLiveMatch();
     expect(await matchLog.past(1)).toMatchObject([{ players: 2, outcome: 'finished' }]);
   });
 
@@ -195,11 +199,10 @@ describe('the match log', { timeout: 20_000 }, () => {
     const host = await create();
     host.send('start');
     await reaches(host, 'countdown');
+    await vi.waitFor(async () => expect(await matchLog.live()).toHaveLength(1));
     await joined.shift()!.leave();
-    await vi.waitFor(async () =>
-      expect(await matchLog.past(1)).toMatchObject([{ outcome: 'abandoned' }]),
-    );
-    expect(await matchLog.live()).toEqual([]);
+    await showsNoLiveMatch();
+    expect(await matchLog.past(1)).toMatchObject([{ outcome: 'abandoned' }]);
   });
 });
 

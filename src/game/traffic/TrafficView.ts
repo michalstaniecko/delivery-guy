@@ -6,13 +6,10 @@ import { carSilhouette, depthBeside, type Silhouette } from '../../core/occlusio
 import { growRect, rectsOverlap, type ScreenRect } from '../../core/screenRect';
 import type { TrafficKindId } from '../../core/traffic/trafficKinds';
 import type { TrafficVehicle } from '../../core/traffic/trafficVehicle';
-import { paintSprite } from '../car/paintwork';
-import {
-  FRAME_PIXELS_PER_METRE,
-  groundPivot,
-  TRAFFIC_DIRECTIONS,
-  trafficTextureKey,
-} from './trafficSheets';
+import type { Damage } from '../../core/car/damage';
+import { dentSprite, paintSprite } from '../car/paintwork';
+import { VEHICLE_DIRECTIONS } from '../car/vehicleSheets';
+import { FRAME_PIXELS_PER_METRE, groundPivot, trafficTextureKey } from './trafficSheets';
 
 /** More than half of the largest frame, so that no vehicle pops up at the edge of the window. */
 const VIEW_MARGIN = 128;
@@ -24,6 +21,8 @@ export type DrawnVehicle = Pick<TrafficVehicle, 'id' | 'kind' | 'car'>;
 /** Draws the traffic near the camera, with one sprite for each vehicle. */
 export class TrafficView {
   private readonly sprites = new Map<number, Phaser.GameObjects.Sprite>();
+
+  private readonly shownDamage = new WeakMap<Phaser.GameObjects.Sprite, Damage>();
 
   constructor(private readonly scene: Phaser.Scene) {}
 
@@ -39,11 +38,18 @@ export class TrafficView {
       sprite.setVisible(isShown);
       if (!isShown) continue;
       sprite.setPosition(screen.x, screen.y);
-      sprite.setFrame(headingToFrame(car.heading, TRAFFIC_DIRECTIONS));
+      sprite.setFrame(headingToFrame(car.heading, VEHICLE_DIRECTIONS));
+      this.showDamage(sprite, vehicle);
       const depth = depthBeside(carSilhouette(car, kind.spec), player);
       // Setting a depth makes Phaser sort the whole scene again, even when nothing changed.
       if (sprite.depth !== depth) sprite.setDepth(depth);
     }
+  }
+
+  private showDamage(sprite: Phaser.GameObjects.Sprite, { kind, car }: DrawnVehicle): void {
+    if (this.shownDamage.get(sprite) === car.damage) return;
+    this.shownDamage.set(sprite, car.damage);
+    dentSprite(sprite, kind.id, car.damage);
   }
 
   private addSprite(id: number, kind: TrafficKindId): Phaser.GameObjects.Sprite {

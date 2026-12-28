@@ -2,7 +2,7 @@ import type { VehicleId } from '../core/car/vehicles';
 import type { MatchMode, MatchPhase } from '../core/match/matchModes';
 
 /** Raise it with every change that an older version of the game would not understand. */
-export const PROTOCOL_VERSION = 2;
+export const PROTOCOL_VERSION = 3;
 export const ROOM_NAME = 'delivery';
 export const MAX_NAME_LENGTH = 16;
 

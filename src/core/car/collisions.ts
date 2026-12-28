@@ -9,6 +9,7 @@ import {
   type CarBody,
   type CarPose,
 } from './carBody';
+import type { Vec2 } from '../iso';
 import type { BodySpec } from './carSpec';
 import { findContacts, type Contact } from './contacts';
 import { SIMULATION } from './simulation';
@@ -20,6 +21,12 @@ const MAX_PUSHES = 8;
 /** Leaves a hair's breadth between car and wall, so rounding cannot bring the overlap back. */
 const CLEARANCE = 0.01;
 
+export interface Resolved {
+  body: CarBody;
+  /** Middle of the hit, or undefined when the car touched nothing. */
+  hitPoint?: Vec2;
+}
+
 /**
  * Bounces, scrapes and turns a car that has moved into solid ground, then moves it clear.
  * Falls back to the pose in `before`, so a car that was clear never ends up overlapping.
@@ -29,14 +36,15 @@ export function resolveCollisions(
   moved: CarBody,
   spec: BodySpec,
   world: CollisionWorld,
-): CarBody {
+): Resolved {
   const contacts = findContacts(moved, spec, world);
-  if (contacts.length === 0) return moved;
-  const bounced = bounceOff(moved, spec, contacts);
-  return pushClear(bounced, spec, world) ?? { ...bounced, ...poseOf(before) };
+  if (contacts.length === 0) return { body: moved };
+  const { body: bounced, hitPoint } = bounceOff(moved, spec, contacts);
+  const body = pushClear(bounced, spec, world) ?? { ...bounced, ...poseOf(before) };
+  return { body, hitPoint };
 }
 
-function bounceOff(car: CarBody, spec: BodySpec, contacts: readonly Contact[]): CarBody {
+function bounceOff(car: CarBody, spec: BodySpec, contacts: readonly Contact[]): Required<Resolved> {
   const hits = contacts.map((contact) => ({
     ...contact,
     reboundSpeed: reboundSpeed(spec, -dot(velocityAt(car, contact.point), contact.normal)),
@@ -61,7 +69,14 @@ function bounceOff(car: CarBody, spec: BodySpec, contacts: readonly Contact[]): 
       hit.rub = rub;
     }
   }
-  return body;
+  return { body, hitPoint: middleOf(hits) };
+}
+
+/** Where the pushes act together: between both ends of a bumper that hits a wall flat. */
+function middleOf(hits: readonly { point: Vec2; push: number }[]): Vec2 {
+  const total = hits.reduce((sum, { push }) => sum + push, 0);
+  if (total === 0) return hits[0]!.point;
+  return hits.map(({ point, push }) => scale(point, push / total)).reduce(add);
 }
 
 function reboundSpeed(spec: BodySpec, impactSpeed: number): number {

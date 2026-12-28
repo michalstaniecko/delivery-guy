@@ -157,7 +157,7 @@ function joinLane(
   const node = network.nodeAt(worldToTile(car.position), target.direction);
   if (!node || !isPlainRoad(node) || car.speed < 0) return undefined;
   const driving = startDriving(node, alongLane(car.position, node));
-  const onLane = poseOnRoute(driving, kind, car.speed);
+  const onLane = poseOnRoute(driving, kind, car.speed, car.damage);
   const offset = subtract(car.position, onLane.position);
   const heading = angleBetween(onLane.heading, car.heading);
   const isOnLane =

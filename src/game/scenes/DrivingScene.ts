@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { createCar } from '../../core/car/carPhysics';
+import { NO_DAMAGE } from '../../core/car/damage';
 import { SIMULATION } from '../../core/car/simulation';
 import { combineInputs, HANDS_OFF } from '../../core/car/input';
 import type { CarInput, CarState } from '../../core/car/types';
@@ -178,8 +179,8 @@ export class DrivingScene extends Phaser.Scene {
 
     exposeTestHook({
       getCar: () => this.car,
-      placeCar: (tile, heading, speed = 0) => {
-        this.car = { ...createCar(tileCenterToWorld(tile), heading), speed };
+      placeCar: (tile, heading, speed = 0, damage = NO_DAMAGE) => {
+        this.car = { ...createCar(tileCenterToWorld(tile), heading), speed, damage };
       },
       getTraffic: () => this.city.traffic.vehicles,
       getProps: () => this.city.props,

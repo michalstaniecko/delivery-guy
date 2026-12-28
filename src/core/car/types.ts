@@ -1,5 +1,6 @@
 import type { Vec2 } from '../iso';
 import type { ConvexPolygon } from '../polygon';
+import type { Damage } from './damage';
 
 /** Snapshot of a car on the ground plane. Units: world pixels, radians, seconds. */
 export interface CarState {
@@ -12,6 +13,8 @@ export interface CarState {
   sideSpeed: number;
   /** Heading change per second, positive counter-clockwise. */
   spin: number;
+  /** What collisions have done to the bodywork; it also changes how the car drives. */
+  damage: Damage;
 }
 
 /** Driver controls for one simulation step (arrow keys and space). */

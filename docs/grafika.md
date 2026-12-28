@@ -53,6 +53,7 @@ Różowy zostaw adresom: ma się odcinać od wszystkiego na mapie.
 | Trawa, jezdnia, chodnik, woda, krawężniki, płotki    | `tools/blender/blacha/podloze.py`                                                                                        |
 | Auta: lakier, koła, kluczyk, proporcje               | `tools/blender/blacha/auta.py`; bryły aut w `van_sprites.py`, `pickup_sprites.py`, `sport_sprites.py`, `ruch_uliczny.py` |
 | Kolory, w których jeżdżą auta                        | `src/core/car/paints.json` (bez Blendera)                                                                                |
+| Wygląd wgnieceń i zdartej farby po zderzeniu         | `src/game/car/bodyworkShader.ts` (bez Blendera); jak mocno gnie się auto: `src/core/car/damage.ts`                       |
 | Siła zabrudzeń i odprysków                           | słowniki `ZUZYCIE_*` w `styl.py`, na ziemi `BRUD` w `podloze.py`                                                         |
 | Olej, łaty, pęknięcia, liście, chwasty               | `ozdoba` i `OZDOBY` w `tools/blender/blacha/podloze.py`                                                                  |
 | Starta farba na jezdni, rdza na latarniach           | `STRIPE_WEAR` w `groundOverlay.ts`, `CHIPS` i `DUST` w `src/game/props/propTextures.ts`                                  |
@@ -106,6 +107,12 @@ Po każdej zmianie: `npm run verify`, a potem zrzut ekranu z gry (Playwright, `w
 - Kolor auta w ruchu wynika z numeru pojazdu (`trafficPaint`), więc w grze online każdy widzi ten sam. Gracze z takim samym autem dostają kolejne kolory z listy (`crewPaints`).
 - Pierwszy kolor auta gracza jest jego zwykłym kolorem i trafia na kartę w menu. Po jego zmianie uruchom `karty_menu.py`.
 
+**Uszkodzenia aut** rysuje shader (`src/game/car/bodyworkShader.ts`), a nie osobne obrazki, bo każde z sześciu miejsc auta gnie się osobno i stopniowo. Obok każdego arkusza leży drugi, dwa razy rzadszy: `*-heights.webp`. Jego szarość to wysokość blachy nad ziemią (biel to 4 m). Z wysokości, numeru klatki i kąta kamery shader wie, które miejsce auta pokazuje piksel, więc wgniecenie trzyma się blachy przy skręcaniu. Skutki:
+
+- Po każdej zmianie bryły auta trzeba złożyć także arkusz wysokości. `render.sh auta` i `zloz.py` robią to same. Sam arkusz wysokości powstaje w kilkanaście sekund z opcją `--tylko-wysokosci` w obu poleceniach.
+- Zgnieciona blacha to płaskie fałdy z ostrymi załamaniami, a farba schodzi najpierw na załamaniach. Szare łaty na gładkim polu wyglądają jak na krowie.
+- Zgniecione auto może się tylko zmniejszyć, bo shader pokazuje blachę leżącą dalej od środka.
+
 **Ślady używania** dodaje funkcja `M` z `baza.py`, gdy dostanie `zuzycie`: kurz zależy od wysokości nad ziemią, odpryski od odległości od krawędzi (węzeł Bevel), zacieki to szum rozciągnięty w pionie. `ziarno` ustala układ plam. Auto ma jedno ziarno na wszystkie kierunki, inaczej plamy skakałyby przy skręcaniu.
 
 **Cień w renderze** to model spłaszczony na ziemię macierzą `NA_ZIEMIE`. Ustawiaj modele tylko funkcją `postaw`: przypisanie do `matrix_world` w Blenderze gubi ścięcie i cień wychodzi w złą stronę.
@@ -126,5 +133,5 @@ Po każdej zmianie: `npm run verify`, a potem zrzut ekranu z gry (Playwright, `w
 
 - Nie generuj tekstur modelem do obrazów i nie wklejaj zdjęć ani gotowych paczek: rozjadą się ze światłem, skalą i paletą.
 - Nie dodawaj obrysów komiksowych, winiet, ziarna na obrazie ani filtrów na cały ekran.
-- Nie zmieniaj kątów kamery, liczby kierunków ani rozmiaru klatek bez zmiany kodu, który je czyta (`VehicleSprite.ts`, `trafficSheets.ts`).
+- Nie zmieniaj kątów kamery, liczby kierunków ani rozmiaru klatek bez zmiany kodu, który je czyta (`vehicleSheets.ts`, `VehicleSprite.ts`, `trafficSheets.ts`).
 - Nie zmieniaj samych plików `.webp`. Następny render je nadpisze.

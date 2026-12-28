@@ -59,3 +59,5 @@ MOC_KLUCZA, KAT_KLUCZA, WYPELNIENIE, OTOCZENIE, EKSPOZYCJA = 2.3, 2, .25, .5, -.
 
 # Auta: krotsze i grubsze od prawdziwych, z wiekszymi kolami.
 SKROCENIE_AUTA, SKALA_AUTA = .9, 1.1
+# Biel na obrazkach *-heights.webp, w metrach. Musi zgadzac sie z HEIGHT_RANGE w src/game/car/bodyworkShader.ts.
+NAJWYZSZE_AUTO = 4

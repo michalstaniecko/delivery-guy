@@ -73,3 +73,32 @@ export async function countKeyColour(page: Page, imageUrl: string): Promise<numb
     return count;
   }, imageUrl);
 }
+
+/** How many pixels clearly differ between two images of the same size. */
+export async function countChangedPixels(page: Page, before: string, after: string) {
+  return page.evaluate(
+    async (urls) => {
+      const [a, b] = await Promise.all(
+        urls.map(async (url) => {
+          const image = new Image();
+          image.src = url;
+          await image.decode();
+          const probe = document.createElement('canvas');
+          probe.width = image.width;
+          probe.height = image.height;
+          const context = probe.getContext('2d')!;
+          context.drawImage(image, 0, 0);
+          return context.getImageData(0, 0, probe.width, probe.height).data;
+        }),
+      );
+      const minChange = 40;
+      let count = 0;
+      for (let i = 0; i < a!.length; i += 4) {
+        const change = [0, 1, 2].reduce((sum, c) => sum + Math.abs(a![i + c]! - b![i + c]!), 0);
+        if (change > minChange) count++;
+      }
+      return count;
+    },
+    [before, after],
+  );
+}

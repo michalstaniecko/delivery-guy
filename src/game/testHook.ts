@@ -1,3 +1,4 @@
+import type { Damage } from '../core/car/damage';
 import type { CarState } from '../core/car/types';
 import type { TileCoord } from '../core/iso';
 import type { Places } from '../core/delivery/places';
@@ -12,7 +13,7 @@ import type { Guidance } from './delivery/TargetGuide';
 export interface TestHook {
   getCar(): CarState;
   /** Puts the car on a tile, parked or already moving, to skip the drive before the part under test. */
-  placeCar(tile: TileCoord, heading: number, speed?: number): void;
+  placeCar(tile: TileCoord, heading: number, speed?: number, damage?: Damage): void;
   /** Everyone else on the roads. */
   getTraffic(): readonly TrafficVehicle[];
   /** Hydrants, lamps, café tables and the like, standing or knocked over. */

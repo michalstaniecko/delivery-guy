@@ -6,12 +6,18 @@ import {
   scale,
   subtract,
   toBody,
-  toCarState,
   type CarBody,
 } from '../car/carBody';
 import type { BodySpec, CarSpec } from '../car/carSpec';
 import { resolveCollisions } from '../car/collisions';
-import { closingSpeed, collide, findEntryTouch, type CrashCar, type Party } from '../car/crash';
+import {
+  carAfterHit,
+  closingSpeed,
+  collide,
+  findEntryTouch,
+  type CrashCar,
+  type Party,
+} from '../car/crash';
 import type { CarState, CollisionWorld } from '../car/types';
 import { headingToVector, type Vec2 } from '../iso';
 import { bodySpecOf, type PropKind } from './propCatalogue';
@@ -144,7 +150,7 @@ function moveProp(prop: StreetProp, dt: number, world: CollisionWorld): StreetPr
     position: add(add(slowed.position, scale(slowed.velocity, dt)), scale(forward, leaning)),
     heading: slowed.heading + slowed.spin * dt,
   };
-  const body = resolveCollisions(slowed, moved, spec, world);
+  const { body } = resolveCollisions(slowed, moved, spec, world);
   const next = { ...falling, body };
   return isStill(next) ? comeToRest(next) : next;
 }
@@ -220,9 +226,10 @@ function collideCar({ car, spec }: CrashCar, props: StreetProp[], world: Collisi
   for (let i = 0; i < props.length; i++) {
     const prop = props[i]!;
     if (!mayTouch(state.position, reach, prop) || prop.altitude > roofHeight(spec)) continue;
-    const hit = strike({ body: toBody(state, spec), spec }, prop, world);
+    const body = toBody(state, spec);
+    const hit = strike({ body, spec }, prop, world);
     if (!hit) continue;
-    state = toCarState(hit.striker);
+    state = carAfterHit({ car: state, spec }, body, hit.striker, hit.point);
     props[i] = hit.prop;
   }
   return state;
@@ -244,6 +251,7 @@ const reachOf = ({ length, width, height }: PropKind) => Math.max(length + width
 interface Strike {
   striker: CarBody;
   prop: StreetProp;
+  point: Vec2;
 }
 
 function strike(striker: Party, prop: StreetProp, world: CollisionWorld): Strike | undefined {
@@ -254,7 +262,7 @@ function strike(striker: Party, prop: StreetProp, world: CollisionWorld): Strike
   const isAnchored = prop.phase === 'placed' && prop.kind.breakawayImpulse > 0;
   if (!isAnchored) {
     const [body, hitBody] = collide(striker, target, touch, world);
-    return { striker: body, prop: pushed(prop, hitBody, false) };
+    return { striker: body, prop: pushed(prop, hitBody, false), point };
   }
   const impulse =
     closingSpeed(striker, target, touch) *
@@ -262,12 +270,12 @@ function strike(striker: Party, prop: StreetProp, world: CollisionWorld): Strike
     striker.spec.mass;
   if (impulse < prop.kind.breakawayImpulse) {
     const wall = { ...target, spec: { ...target.spec, mass: IMMOVABLE_MASS } };
-    return { striker: collide(striker, wall, touch, world)[0], prop };
+    return { striker: collide(striker, wall, touch, world)[0], prop, point };
   }
   const spent = scale(normal, -prop.kind.breakawayImpulse / striker.spec.mass);
   const slowed = { ...striker, body: applyImpulse(striker.body, point, spent) };
   const [body, hitBody] = collide(slowed, target, touch, world);
-  return { striker: body, prop: pushed(prop, hitBody, true) };
+  return { striker: body, prop: pushed(prop, hitBody, true), point };
 }
 
 /** The prop after a hit that has given it the motion of `body`. */
