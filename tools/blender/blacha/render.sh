@@ -1,6 +1,6 @@
 #!/bin/sh
 # Renderuje grafiki gry po jednej, z niskim priorytetem, zeby komputer zostal wolny do pracy.
-# Uzycie: render.sh swiat | podloze | auta van pickup ... [-- opcje z baza.py]
+# Uzycie: render.sh swiat | podloze | modele van pickup ... | karty van ... [-- opcje z baza.py]
 cd "$(dirname "$0")" || exit 1
 skrypt=$1; shift
 oszczednie=""; command -v taskpolicy >/dev/null && oszczednie="taskpolicy -b"

@@ -67,3 +67,14 @@ test('the player learns that the game could not start', async ({ page }) => {
   await expect(page.getByText('Nie udało się uruchomić gry.')).toBeVisible();
   await expect(bar(page)).toBeHidden();
 });
+
+test('the player learns that the browser cannot draw the game', async ({ page }) => {
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, id: string) {
+      return id.includes('webgl') ? null : Reflect.apply(getContext, this, [id]);
+    } as typeof getContext;
+  });
+  await page.goto('/');
+  await expect(page.getByText('Nie udało się uruchomić gry.')).toBeVisible();
+});

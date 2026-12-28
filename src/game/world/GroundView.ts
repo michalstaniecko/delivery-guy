@@ -1,4 +1,4 @@
-import type Phaser from 'phaser';
+import Phaser from 'phaser';
 import { tileCenterToWorld, worldToScreen } from '../../core/iso';
 import { mapScreenBounds, type CityMap } from '../../core/map/cityMap';
 import { itemsIn, splitIntoChunks } from '../../core/map/mapChunks';
@@ -56,7 +56,20 @@ export class GroundView {
     this.overlay = new GroundOverlay(scene, map);
     const size = { width: SHADOW_SIZE, height: SHADOW_SIZE };
     this.shade = scene.make.renderTexture(size, false).setOrigin(0).setAlpha(SHADOW_ALPHA);
-    scene.events.once('shutdown', () => this.shade.destroy());
+    // Phones take the graphics card away from an app in the background, along with what is baked.
+    const { RESTORE_WEBGL } = Phaser.Renderer.Events;
+    scene.renderer.on(RESTORE_WEBGL, this.forgetBaked, this);
+    scene.events.once('shutdown', () => {
+      scene.renderer.off(RESTORE_WEBGL, this.forgetBaked, this);
+      this.shade.destroy();
+    });
+  }
+
+  private forgetBaked(): void {
+    for (const chunk of this.chunks) {
+      chunk.texture?.destroy();
+      chunk.texture = undefined;
+    }
   }
 
   /**

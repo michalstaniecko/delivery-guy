@@ -1,9 +1,11 @@
 import type Phaser from 'phaser';
-import { crewPaints } from '../../core/car/paints';
+import { crewPaints, usualPaint } from '../../core/car/paints';
 import type { CarState } from '../../core/car/types';
 import { parseVehicleId } from '../../core/car/vehicles';
 import type { GameRoom } from '../../online/gameRoom';
-import { isVehicleLoaded, VehicleSprite } from '../car/VehicleSprite';
+import { isModelLoaded } from '../car/vehicleModels';
+import { VehicleSprite } from '../car/VehicleSprite';
+import { depthForWorld } from '../world/depth';
 import { HUD_DEPTH, HUD_TEXT_STYLE } from '../hud/hudStyle';
 
 const NAME_HEIGHT_ABOVE_CAR = 58;
@@ -41,9 +43,11 @@ export class CrewView {
       const player = room?.state.players.get(id);
       if (!player) continue;
       const vehicle = parseVehicleId(player.vehicle);
-      if (!this.figures.has(id) && !isVehicleLoaded(this.scene, vehicle)) continue;
-      const figure = this.figures.get(id) ?? this.addFigure(id, vehicle, car);
-      figure.sprite.show(vehicle, car, paints.get(id));
+      if (!this.figures.has(id) && !isModelLoaded(this.scene, vehicle)) continue;
+      const figure = this.figures.get(id) ?? this.addFigure(id);
+      figure.sprite
+        .show(vehicle, car, paints.get(id) ?? usualPaint(vehicle))
+        .setDepth(depthForWorld(car.position));
       const alpha = player.isConnected ? 1 : AWAY_ALPHA;
       figure.sprite.setAlpha(alpha);
       figure.name
@@ -54,12 +58,12 @@ export class CrewView {
     }
   }
 
-  private addFigure(id: string, vehicle: ReturnType<typeof parseVehicleId>, car: CarState): Figure {
+  private addFigure(id: string): Figure {
     const name = this.scene.add
       .text(0, 0, '', { ...HUD_TEXT_STYLE, fontSize: '16px' })
       .setOrigin(0.5, 1)
       .setDepth(HUD_DEPTH - 1);
-    const figure = { sprite: new VehicleSprite(this.scene, vehicle, car), name };
+    const figure = { sprite: new VehicleSprite(this.scene), name };
     this.figures.set(id, figure);
     return figure;
   }

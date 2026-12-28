@@ -1,6 +1,6 @@
 # Grafika gry: styl „Blacha”
 
-Ten plik czytasz, zanim zmienisz jakąkolwiek teksturę, kolor albo model. Styl jest wybrany i zatwierdzony: **poprawiaj go, nie wymyślaj nowego**. Wszystkie obrazki powstają ze skryptów w `tools/blender/blacha/`, więc zmianę robi się w skrypcie i renderuje od nowa, a nie maluje w pliku `.webp`.
+Ten plik czytasz, zanim zmienisz jakąkolwiek teksturę, kolor albo model. Styl jest wybrany i zatwierdzony: **poprawiaj go, nie wymyślaj nowego**. Wszystkie obrazki i modele aut powstają ze skryptów w `tools/blender/blacha/`, więc zmianę robi się w skrypcie i renderuje od nowa, a nie maluje w pliku `.webp`.
 
 ## Styl
 
@@ -45,23 +45,24 @@ Różowy zostaw adresom: ma się odcinać od wszystkiego na mapie.
 
 ## Gdzie co zmienić
 
-| Chcę zmienić                                         | Plik                                                                                                                     |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Kolory, światło, materiały, wysokości                | `tools/blender/blacha/styl.py`                                                                                           |
-| Domy, sklepy, znaki na dachach                       | `tools/blender/blacha/budynki.py` (listy `DOMY` i `SKLEPY` w `styl.py`)                                                  |
-| Drzewa                                               | `tools/blender/blacha/drzewa.py` (lista `DRZEWA`)                                                                        |
-| Trawa, jezdnia, chodnik, woda, krawężniki, płotki    | `tools/blender/blacha/podloze.py`                                                                                        |
-| Auta: lakier, koła, kluczyk, proporcje               | `tools/blender/blacha/auta.py`; bryły aut w `van_sprites.py`, `pickup_sprites.py`, `sport_sprites.py`, `ruch_uliczny.py` |
-| Kolory, w których jeżdżą auta                        | `src/core/car/paints.json` (bez Blendera)                                                                                |
-| Wygląd wgnieceń i zdartej farby po zderzeniu         | `src/game/car/bodyworkShader.ts` (bez Blendera); jak mocno gnie się auto: `src/core/car/damage.ts`                       |
-| Siła zabrudzeń i odprysków                           | słowniki `ZUZYCIE_*` w `styl.py`, na ziemi `BRUD` w `podloze.py`                                                         |
-| Olej, łaty, pęknięcia, liście, chwasty               | `ozdoba` i `OZDOBY` w `tools/blender/blacha/podloze.py`                                                                  |
-| Starta farba na jezdni, rdza na latarniach           | `STRIPE_WEAR` w `groundOverlay.ts`, `CHIPS` i `DUST` w `src/game/props/propTextures.ts`                                  |
-| Wzory tłoczenia (`kropki`, `plyty`, `cegla`, `fale`) | funkcja `M` w `tools/blender/blacha/baza.py`                                                                             |
-| Pasy, przejścia dla pieszych, rant tacki             | `src/game/world/groundOverlay.ts`, `palette.ts`, `src/core/map/roadMarkings.ts` (bez Blendera)                           |
-| Latarnie, hydranty, ławki, parasole, znaki           | `public/assets/world/props.json` (bez Blendera, gra rysuje je z brył, bo muszą się przewracać)                           |
-| Pola dostaw, wskazówki, minimapa                     | `src/game/delivery/deliveryStyle.ts`, `minimapGround.ts`, `minimapMarks.ts`                                              |
-| Menu i panele                                        | zmienne na początku `src/ui/menu.css`                                                                                    |
+| Chcę zmienić                                         | Plik                                                                                                                          |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Kolory, światło, materiały, wysokości                | `tools/blender/blacha/styl.py`                                                                                                |
+| Domy, sklepy, znaki na dachach                       | `tools/blender/blacha/budynki.py` (listy `DOMY` i `SKLEPY` w `styl.py`)                                                       |
+| Drzewa                                               | `tools/blender/blacha/drzewa.py` (lista `DRZEWA`)                                                                             |
+| Trawa, jezdnia, chodnik, woda, krawężniki, płotki    | `tools/blender/blacha/podloze.py`                                                                                             |
+| Auta: lakier, koła, kluczyk, proporcje               | `tools/blender/blacha/bryly_aut.py`; bryły aut w `van_sprites.py`, `pickup_sprites.py`, `sport_sprites.py`, `ruch_uliczny.py` |
+| Światło, odbicia i cień aut w grze                   | `src/game/car/vehicleShaders.ts` (bez Blendera)                                                                               |
+| Kolory, w których jeżdżą auta                        | `src/core/car/paints.json` (bez Blendera)                                                                                     |
+| Wygląd wgnieceń i zdartej farby po zderzeniu         | `src/game/car/vehicleShaders.ts` (bez Blendera); jak mocno gnie się auto: `src/core/car/damage.ts`                            |
+| Siła zabrudzeń i odprysków                           | słowniki `ZUZYCIE_*` w `styl.py`, na ziemi `BRUD` w `podloze.py`                                                              |
+| Olej, łaty, pęknięcia, liście, chwasty               | `ozdoba` i `OZDOBY` w `tools/blender/blacha/podloze.py`                                                                       |
+| Starta farba na jezdni, rdza na latarniach           | `STRIPE_WEAR` w `groundOverlay.ts`, `CHIPS` i `DUST` w `src/game/props/propTextures.ts`                                       |
+| Wzory tłoczenia (`kropki`, `plyty`, `cegla`, `fale`) | funkcja `M` w `tools/blender/blacha/baza.py`                                                                                  |
+| Pasy, przejścia dla pieszych, rant tacki             | `src/game/world/groundOverlay.ts`, `palette.ts`, `src/core/map/roadMarkings.ts` (bez Blendera)                                |
+| Latarnie, hydranty, ławki, parasole, znaki           | `public/assets/world/props.json` (bez Blendera, gra rysuje je z brył, bo muszą się przewracać)                                |
+| Pola dostaw, wskazówki, minimapa                     | `src/game/delivery/deliveryStyle.ts`, `minimapGround.ts`, `minimapMarks.ts`                                                   |
+| Menu i panele                                        | zmienne na początku `src/ui/menu.css`                                                                                         |
 
 ## Jak przebudować
 
@@ -71,17 +72,19 @@ Potrzebne: Blender 5 (polecenie `blender` albo zmienna `BLENDER` ze ścieżką) 
 # 1. Render, jeden naraz. Klatki trafiają do tools/blender/frames/blacha (poza gitem).
 tools/blender/blacha/render.sh swiat            # budynki i drzewa, ok. 1,5 min na M3
 tools/blender/blacha/render.sh podloze          # podłoże, ok. 6 min
-tools/blender/blacha/render.sh auta van sedan   # wybrane auta; bez nazw wszystkie
 
 # 2. Złożenie plików gry i wpisanie wymiarów do elements.json.
-python tools/blender/blacha/zloz.py swiat podloze van sedan
+python tools/blender/blacha/zloz.py swiat podloze
 npx prettier --write public/assets/world/elements.json
 
-# 3. Po zmianie auta gracza: obrazki do wyboru auta w menu.
-python tools/blender/karty_menu.py
+# Auta są modelami 3D i trafiają od razu do gry, bez składania. Ok. 1 min na auto; bez nazw wszystkie.
+tools/blender/blacha/render.sh modele van sedan
+
+# Po zmianie auta gracza: obrazki do wyboru auta w menu.
+tools/blender/blacha/render.sh karty van && python tools/blender/blacha/zloz.py van
 ```
 
-`render.sh` celowo używa dwóch wątków i najniższego priorytetu, żeby dało się pracować na komputerze. Nie uruchamiaj kilku renderów naraz. Do szybkiego podglądu dodaj `--probki 8 --out /inny/katalog`. Po zmianie samych cieni wystarczy `--tylko-cienie` (działa z `swiat` i `auta`).
+`render.sh` celowo używa dwóch wątków i najniższego priorytetu, żeby dało się pracować na komputerze. Nie uruchamiaj kilku renderów naraz. Do szybkiego podglądu dodaj `--probki 8 --out /inny/katalog`. Po zmianie samych cieni wystarczy `--tylko-cienie` (działa z `swiat`).
 
 Po każdej zmianie: `npm run verify`, a potem zrzut ekranu z gry (Playwright, `window.__DG__.placeCar`) z domami, wodą, skrzyżowaniem i autem gracza. Oceniaj w skali gry, nie na powiększonym renderze.
 
@@ -99,33 +102,38 @@ Po każdej zmianie: `npm run verify`, a potem zrzut ekranu z gry (Playwright, `w
 
 **Cienie budynków** (`*-shadow.webp`) są osobno i leżą na podłożu. Gra zbiera je razem i dopiero całość robi przezroczystą, żeby dwa cienie nie dawały ciemniejszej plamy (`GroundView.ts`).
 
-**Auta.** Arkusz ma 128 kierunków po 16 w rzędzie, klatka 0 patrzy w prawo ekranu, następne obracają się przeciwnie do ruchu wskazówek zegara. Klatka auta gracza ma 256 px, w ruchu ulicznym 128, 160 albo 192 px. Cień jest w klatce. Długość auta musi zostać zgodna z fizyką (`carSpec.ts`, `trafficKinds.ts`): `SKROCENIE_AUTA` razy `SKALA_AUTA` ma dawać około 1.
+**Auta** są modelami 3D w mieście 2D. Każde ma trzy pliki: `nazwa.glb` (siatka i zgrubna bryła do cienia, w metrach), `nazwa.webp` (kolor blachy) i `nazwa-surface.webp` (R: ile nieba widzi blacha, G: chropowatość, B: metaliczność). `VehicleStudio.ts` robi modelowi zdjęcie dokładnie pod kątem jazdy, z tej samej kamery co reszta miasta, i pokazuje je jako zwykły obrazek. Nowe zdjęcie powstaje tylko wtedy, gdy auto skręci, pogniecie się albo zmieni kolor. Skutki:
 
-**Kolory aut.** Arkusz pokazuje lakier w kolorze kluczowym, czystej zieleni `00FF00`, a gra podmienia go na farbę podczas rysowania (`src/game/car/paintwork.ts`). Dzięki temu jeden plik daje dowolnie wiele kolorów, a kurz, rdza, szyby i odbicia zostają. Skutki:
+- Światło w grze liczy shader (`vehicleShaders.ts`) według tych samych lamp, które są w `_oswietl` w `baza.py`. Po zmianie światła w Blenderze popraw też shader, inaczej auta przestaną pasować do domów.
+- Skrypt usuwa ściany, których kamera nie zobaczy z żadnej strony, na przykład spód auta. Gdyby kamera miała się kiedyś obracać w pionie, modele trzeba zapisać od nowa.
+- Długość auta musi zostać zgodna z fizyką (`carSpec.ts`, `trafficKinds.ts`): `SKROCENIE_AUTA` razy `SKALA_AUTA` ma dawać około 1. Pilnuje tego test `glb.test.ts`, razem z liczbą trójkątów.
+- Nowe auto: funkcja w `ruch_uliczny.py`, wpis w `AUTA` i w `paints.json`, a w grze w `trafficKinds.ts`. Jeśli jest dłuższe niż ok. 5 m, dopisz mu większy kadr w `vehicleModels.ts`.
+- Po zmianie samych brył do podglądu wystarczy `--tylko-siatki`, ale przed wysłaniem zrób pełny zapis, bo zmienia się też rozkład tekstury.
+
+**Kolory aut.** Tekstura pokazuje lakier w kolorze kluczowym, czystej zieleni `00FF00`, a gra podmienia go na farbę podczas rysowania (`vehicleShaders.ts`). Dzięki temu jeden plik daje dowolnie wiele kolorów, a kurz, rdza, szyby i odbicia zostają. Skutki:
 
 - Nic innego na aucie nie może być zielone, bo też zmieni kolor. Dotyczy to też żółtej zieleni.
 - Kolor auta w ruchu wynika z numeru pojazdu (`trafficPaint`), więc w grze online każdy widzi ten sam. Gracze z takim samym autem dostają kolejne kolory z listy (`crewPaints`).
-- Pierwszy kolor auta gracza jest jego zwykłym kolorem i trafia na kartę w menu. Po jego zmianie uruchom `karty_menu.py`.
+- Pierwszy kolor auta gracza jest jego zwykłym kolorem i trafia na kartę w menu. Po jego zmianie zrób karty od nowa (`render.sh karty`).
 
-**Uszkodzenia aut** rysuje shader (`src/game/car/bodyworkShader.ts`), a nie osobne obrazki, bo każde z sześciu miejsc auta gnie się osobno i stopniowo. Obok każdego arkusza leży drugi, dwa razy rzadszy: `*-heights.webp`. Jego szarość to wysokość blachy nad ziemią (biel to 4 m). Z wysokości, numeru klatki i kąta kamery shader wie, które miejsce auta pokazuje piksel, więc wgniecenie trzyma się blachy przy skręcaniu. Skutki:
+**Uszkodzenia aut** liczy ten sam shader, bo każde z sześciu miejsc auta gnie się osobno i stopniowo. Wierzchołki modelu przesuwają się do środka, a kolor dostaje fałdy, rdzę i goły metal. Skutki:
 
-- Po każdej zmianie bryły auta trzeba złożyć także arkusz wysokości. `render.sh auta` i `zloz.py` robią to same. Sam arkusz wysokości powstaje w kilkanaście sekund z opcją `--tylko-wysokosci` w obu poleceniach.
 - Zgnieciona blacha to płaskie fałdy z ostrymi załamaniami, a farba schodzi najpierw na załamaniach. Szare łaty na gładkim polu wyglądają jak na krowie.
-- Zgniecione auto może się tylko zmniejszyć, bo shader pokazuje blachę leżącą dalej od środka.
+- Zgniecione auto może się tylko zmniejszyć, bo shader przesuwa blachę tylko do środka, więc nie wystaje poza kadr.
 
-**Ślady używania** dodaje funkcja `M` z `baza.py`, gdy dostanie `zuzycie`: kurz zależy od wysokości nad ziemią, odpryski od odległości od krawędzi (węzeł Bevel), zacieki to szum rozciągnięty w pionie. `ziarno` ustala układ plam. Auto ma jedno ziarno na wszystkie kierunki, inaczej plamy skakałyby przy skręcaniu.
+**Ślady używania** dodaje funkcja `M` z `baza.py`, gdy dostanie `zuzycie`: kurz zależy od wysokości nad ziemią, odpryski od odległości od krawędzi (węzeł Bevel), zacieki to szum rozciągnięty w pionie. `ziarno` ustala układ plam. Auto ma zawsze to samo ziarno, więc po ponownym zapisaniu modelu plamy zostają na miejscu.
 
 **Cień w renderze** to model spłaszczony na ziemię macierzą `NA_ZIEMIE`. Ustawiaj modele tylko funkcją `postaw`: przypisanie do `matrix_world` w Blenderze gubi ścięcie i cień wychodzi w złą stronę.
 
-**Kierunek światła** jest zapisany w dwóch miejscach i musi być ten sam: `KLUCZ` w `styl.py` oraz `TO_LIGHT` i `SHADOW_SLANT` w `src/core/props/propPose.ts`.
+**Kierunek światła** jest zapisany w trzech miejscach i musi być ten sam: `KLUCZ` w `styl.py`, `TO_LIGHT` i `SHADOW_SLANT` w `src/core/props/propPose.ts` oraz `KEY_LIGHT` w `src/game/car/vehicleShaders.ts`.
 
 ## Częste zadania
 
 - **Nowy kolor domu:** dopisz trójkę do `DOMY`, potem `render.sh swiat` i `zloz.py swiat`.
 - **Nowy sklep:** dopisz go do `SKLEPY` i narysuj znak w funkcji `znak` w `budynki.py` (kontur, potem 2–4 kształty).
 - **Nowy rodzaj drzewa:** nowa gałąź w `drzewo` i wpis w `DRZEWA`. Trzymaj pień na środku, bo auto odbija się od niego (`footprint`).
-- **Inny lub nowy kolor auta:** `src/core/car/paints.json`, bez renderu. Drugi kolor (paski, dach) jest w `AUTA` w `styl.py` i wymaga renderu.
-- **Mocniejsze lub słabsze zabrudzenie:** `ZUZYCIE_*` w `styl.py`. Najpierw podgląd: `render.sh auta sedan --kierunkow 16 --probki 32 --out /inny/katalog`.
+- **Inny lub nowy kolor auta:** `src/core/car/paints.json`, bez renderu. Drugi kolor (paski, dach) jest w `AUTA` w `styl.py` i wymaga zapisania modelu od nowa.
+- **Mocniejsze lub słabsze zabrudzenie:** `ZUZYCIE_*` w `styl.py`. Potem `render.sh modele sedan` i podgląd w grze.
 - **Nowa plama na ziemi:** gałąź w `ozdoba` i wpis w `OZDOBY`. Musi zmieścić się w kafelku, a zwykłych pól (`None`) ma być więcej niż ozdobionych.
 - **Nowy element uliczny:** wpis w `props.json` według `public/assets/world/README.md`, w kolorach z palety i na podstawce `#16222e`.
 
@@ -133,5 +141,5 @@ Po każdej zmianie: `npm run verify`, a potem zrzut ekranu z gry (Playwright, `w
 
 - Nie generuj tekstur modelem do obrazów i nie wklejaj zdjęć ani gotowych paczek: rozjadą się ze światłem, skalą i paletą.
 - Nie dodawaj obrysów komiksowych, winiet, ziarna na obrazie ani filtrów na cały ekran.
-- Nie zmieniaj kątów kamery, liczby kierunków ani rozmiaru klatek bez zmiany kodu, który je czyta (`vehicleSheets.ts`, `VehicleSprite.ts`, `trafficSheets.ts`).
-- Nie zmieniaj samych plików `.webp`. Następny render je nadpisze.
+- Nie zmieniaj kątów kamery bez zmiany kodu, który z nich korzysta (`vehicleShaders.ts`, `VehicleSprite.ts`, `iso.ts`).
+- Nie zmieniaj samych plików `.webp` i `.glb`. Następny render je nadpisze.

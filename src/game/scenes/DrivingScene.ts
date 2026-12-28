@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { usualPaint } from '../../core/car/paints';
 import { createCar } from '../../core/car/carPhysics';
 import { NO_DAMAGE } from '../../core/car/damage';
 import { SIMULATION } from '../../core/car/simulation';
@@ -39,7 +40,8 @@ import { isTuned, tunedGame, tunedVehicle, type Tuning } from '../../core/tuning
 import { GameMenu } from '../../ui/GameMenu';
 import { TouchControls } from '../../ui/TouchControls';
 import { TuningPanel } from '../../ui/TuningPanel';
-import { preloadVehicle, VehicleSprite } from '../car/VehicleSprite';
+import { preloadModel, preloadTraffic } from '../car/vehicleModels';
+import { VehicleSprite } from '../car/VehicleSprite';
 import { DeliveryView } from '../delivery/DeliveryView';
 import { readKeys } from '../car/keyboard';
 import { showLoadError } from '../hud/loadError';
@@ -59,9 +61,8 @@ import { exposeTestHook } from '../testHook';
 import { GameSounds, preloadSounds } from '../sound/GameSounds';
 import { TrafficView } from '../traffic/TrafficView';
 import { trackLoading } from '../trackLoading';
-import { preloadTraffic } from '../traffic/trafficSheets';
 import { CityMapView } from '../world/CityMapView';
-import { GROUND_DEPTH } from '../world/depth';
+import { depthForWorld, GROUND_DEPTH } from '../world/depth';
 import {
   createLevel,
   listMaps,
@@ -121,7 +122,7 @@ export class DrivingScene extends Phaser.Scene {
     trackLoading(this);
     // First, as only the catalogue in it tells how many images are still to come.
     preloadWorld(this, this.mapName);
-    preloadVehicle(this, this.vehicle.id);
+    preloadModel(this, this.vehicle.id);
     preloadTraffic(this);
     preloadSounds(this);
   }
@@ -151,7 +152,8 @@ export class DrivingScene extends Phaser.Scene {
     this.beginShift();
 
     this.view = new CityMapView(this, map, level.groundSheet);
-    this.vehicleSprite = new VehicleSprite(this, this.vehicle.id, this.car);
+    this.vehicleSprite = new VehicleSprite(this);
+    this.showCar();
     this.trafficView = new TrafficView(this);
     this.propsView = new PropsView(this, level.props);
     this.hud = new SpeedHud(hudScene);
@@ -260,7 +262,7 @@ export class DrivingScene extends Phaser.Scene {
     this.vehicle = tunedVehicle(id, this.tuning);
     this.tuningPanel.showVehicle(id);
     saveVehicleId(id);
-    preloadVehicle(this, id);
+    preloadModel(this, id);
     this.load.start();
     this.best = loadBestResult(this.mapName, id);
     this.restart();
@@ -319,8 +321,15 @@ export class DrivingScene extends Phaser.Scene {
 
   private restart(): void {
     this.beginShift();
-    this.vehicleSprite.show(this.vehicle.id, this.car);
+    this.showCar();
     this.jumpToCar();
+  }
+
+  private showCar(): void {
+    const { id } = this.vehicle;
+    this.vehicleSprite
+      .show(id, this.car, usualPaint(id))
+      .setDepth(depthForWorld(this.car.position));
   }
 
   /**
@@ -349,7 +358,7 @@ export class DrivingScene extends Phaser.Scene {
     if (!this.menu.freezesGame) this.drive(dt);
     this.showDelivery(dt);
     this.frameCar();
-    this.vehicleSprite.show(this.vehicle.id, this.car);
+    this.showCar();
     const { worldView } = this.cameras.main;
     const silhouette = carSilhouette(this.car, this.vehicle.spec);
     this.view.update(worldView, silhouette, dt);

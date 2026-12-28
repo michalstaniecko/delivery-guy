@@ -3,7 +3,15 @@ import { headingToVector, tileCenterToWorld, TILE_SIDE } from '../iso';
 import { createCar, stepCar } from './carPhysics';
 import { PICKUP, SPORT, VAN, type CarSpec } from './carSpec';
 import { crash } from './crash';
-import { BODY_PARTS, isDamaged, mapParts, NO_DAMAGE, withDamage, type Damage } from './damage';
+import {
+  BODY_PARTS,
+  isDamaged,
+  isSameDamage,
+  mapParts,
+  NO_DAMAGE,
+  withDamage,
+  type Damage,
+} from './damage';
 import { HANDS_OFF } from './input';
 import type { CarInput, CarState, CollisionWorld } from './types';
 
@@ -97,6 +105,15 @@ describe('damage from a hit', () => {
     const target = createCar({ x: (SPORT.length + VAN.length) / 2 - 3, y: 0 }, 0);
     const { cars } = crash({ car: striker, spec: SPORT }, { car: target, spec: VAN }, OPEN_GROUND)!;
     expect(cars[0].damage.frontLeft).toBeGreaterThan(cars[1].damage.rearLeft);
+  });
+});
+
+describe('comparing damage', () => {
+  it('counts a copy from the network as the same, and a dent in any part as different', () => {
+    expect(isSameDamage(NO_DAMAGE, { ...NO_DAMAGE })).toBe(true);
+    for (const part of BODY_PARTS) {
+      expect(isSameDamage(NO_DAMAGE, { ...NO_DAMAGE, [part]: 0.1 }), part).toBe(false);
+    }
   });
 });
 
