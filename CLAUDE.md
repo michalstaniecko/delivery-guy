@@ -27,6 +27,7 @@ npm run dev        # serwer deweloperski
 npm run dev:server # serwer gry online (port 2567) z własną bazą i panelem /admin (admin@example.com, kod w logu)
 npm test           # testy jednostkowe (Vitest)
 npm run test:e2e   # testy w przeglądarce (Playwright, buduje i serwuje grę)
+npm run mobile:sync # wersja gry do projektów iOS i Android (potem `mobile:ios` lub `mobile:android`)
 npm run verify     # format + lint + typecheck + unit + build + e2e, bez Dockera i bez własnej bazy
 ```
 
@@ -47,6 +48,8 @@ TEST_DATABASE_URL=postgres://postgres:local@localhost:5433/postgres npx playwrig
 - `src/server/admin/` – panel administratora pod `/admin`: strony HTML składane na serwerze, bez skryptów w przeglądarce.
 - `src/net/` – stan pokoju i wiadomości wspólne dla gry i serwera. Zmiana, której starsza gra nie zrozumie, wymaga podniesienia `PROTOCOL_VERSION`.
 - `src/game/car/` – auta jako modele 3D w mieście 2D: `VehicleStudio` robi modelowi zdjęcie pod dokładnym kątem jazdy, a `VehicleSprite` pokazuje je w scenie.
+- `src/lan/` – gra przez hotspot w aplikacji: `LanHost` liczy miasto na telefonie gospodarza, `LanGuest` łączy się z nim. Zasady pokoju wspólne z serwerem są w `src/net/MatchRoom.ts`. W testach Playwright telefony zastępuje `e2e/support/lanPlugin.ts`.
+- `ios/`, `android/` – aplikacja na telefon (Capacitor). Połączenia przyjmuje kod natywny `LanPlugin` w obu projektach; zmieniaj oba naraz, zgodnie z `src/lan/lanPlugin.ts`.
 - `src/online/` – strona gracza: połączenie z pokojem i `OnlineCity`, czyli przewidywanie własnego auta i wszystkich pozostałych na tę samą chwilę (zasady w `src/core/netplay`).
 - `docker/` – obrazy `web` (nginx) i `game` (serwer gry), `docker-compose.yml` uruchamia całość lokalnie.
 - `src/ui/` – menu w HTML nad płótnem gry (start, pauza, wynik, pomoc, opcje). Stan menu i ustawienia są w `src/core`.

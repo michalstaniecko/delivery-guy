@@ -29,8 +29,7 @@ export interface EntryActions {
 
 export function entryScreen(view: EntryView, actions: EntryActions): HTMLElement[] {
   const join = button('Dołącz', actions.join, view.code ? 'primary' : 'plain');
-  const create = button('Utwórz pokój', actions.create, view.code ? 'plain' : 'primary');
-  for (const action of [join, create]) action.disabled = view.isConnecting;
+  join.disabled = view.isConnecting;
   const joinForm = el(
     'form',
     { class: 'join' },
@@ -49,29 +48,57 @@ export function entryScreen(view: EntryView, actions: EntryActions): HTMLElement
   });
   return [
     el('h2', {}, 'Graj online'),
-    ...(view.problem ? [el('p', { class: 'problem', role: 'alert' }, view.problem)] : []),
-    ...(view.isConnecting ? [el('p', { role: 'status' }, 'Łączenie…')] : []),
-    textField('Twoje imię lub ksywka', view.name, actions.changeName, {
-      name: 'player',
-      maxlength: String(MAX_NAME_LENGTH),
-      autocomplete: 'nickname',
-      placeholder: 'Kurier',
-    }),
+    ...progress(view),
+    nameField(view, actions),
     el('section', {}, el('h3', {}, 'Masz kod od znajomych?'), joinForm),
-    el(
-      'section',
-      { class: 'new-room' },
-      el('h3', {}, 'Albo zaproś ich do siebie'),
-      segmentChoice('Tryb', MODE_OPTIONS, view.mode, actions.chooseMode),
-      el('p', { class: 'mode-rules' }, MODE_LABELS[view.mode].rules),
-      ...(view.maps.length > 0 ? [mapChoice(view.maps, view.mapId, actions.chooseMap)] : []),
-      create,
-    ),
+    newRoomSection('Albo zaproś ich do siebie', view, actions, view.code ? 'plain' : 'primary'),
     button('Wróć', actions.goBack),
   ];
 }
 
-function textField(
+/** Whether the player is getting in, or why they did not. */
+export function progress({
+  problem,
+  isConnecting,
+}: Pick<EntryView, 'problem' | 'isConnecting'>): HTMLElement[] {
+  return [
+    ...(problem ? [el('p', { class: 'problem', role: 'alert' }, problem)] : []),
+    ...(isConnecting ? [el('p', { role: 'status' }, 'Łączenie…')] : []),
+  ];
+}
+
+export function nameField(
+  { name }: Pick<EntryView, 'name'>,
+  { changeName }: Pick<EntryActions, 'changeName'>,
+): HTMLElement {
+  return textField('Twoje imię lub ksywka', name, changeName, {
+    name: 'player',
+    maxlength: String(MAX_NAME_LENGTH),
+    autocomplete: 'nickname',
+    placeholder: 'Kurier',
+  });
+}
+
+export function newRoomSection(
+  title: string,
+  view: Pick<EntryView, 'mode' | 'maps' | 'mapId' | 'isConnecting'>,
+  actions: Pick<EntryActions, 'chooseMode' | 'chooseMap' | 'create'>,
+  kind: 'primary' | 'plain' = 'plain',
+): HTMLElement {
+  const create = button('Utwórz pokój', actions.create, kind);
+  create.disabled = view.isConnecting;
+  return el(
+    'section',
+    { class: 'new-room' },
+    el('h3', {}, title),
+    segmentChoice('Tryb', MODE_OPTIONS, view.mode, actions.chooseMode),
+    el('p', { class: 'mode-rules' }, MODE_LABELS[view.mode].rules),
+    ...(view.maps.length > 0 ? [mapChoice(view.maps, view.mapId, actions.chooseMap)] : []),
+    create,
+  );
+}
+
+export function textField(
   label: string,
   value: string,
   onInput: (value: string) => void,

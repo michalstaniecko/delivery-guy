@@ -8,6 +8,7 @@ describe('layoutHud', () => {
   it('uses the whole window without touch buttons', () => {
     expect(layoutHud({ width: 1280, height: 720 }, undefined)).toEqual({
       objective: { x: 640, bottom: 704, maxWidth: 798 },
+      clock: { right: 1264, top: 16 },
       warningTop: 16,
       badges: { x: 48, y: 145, width: 1184, height: 475 },
       badgeScale: 1,
@@ -51,6 +52,16 @@ describe('layoutHud', () => {
     }
     expect(rectsOverlap(line, badges)).toBe(false);
     expect(badges.height).toBeGreaterThan(150);
+  });
+
+  it.each([
+    ['upright', { width: 402, height: 874 }, { top: 62, right: 0, bottom: 34 }],
+    ['sideways', { width: 874, height: 402 }, { top: 0, right: 62, bottom: 21 }],
+  ])('stays clear of the camera of a phone held %s', (_how, phone, safeArea) => {
+    const { clock, warningTop, badges, objective } = layoutHud(phone, pads, safeArea);
+    expect(clock.right).toBeLessThan(phone.width - safeArea.right);
+    for (const top of [clock.top, warningTop, badges.y]) expect(top).toBeGreaterThan(safeArea.top);
+    expect(objective.bottom).toBeLessThan(phone.height - safeArea.bottom);
   });
 
   it('leaves the badges more room below the smaller corners of a phone', () => {

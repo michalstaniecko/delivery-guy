@@ -8,7 +8,7 @@ import { distanceBetween } from '../core/netplay/interpolation';
 import { TICK_SECONDS } from '../core/netplay/netRules';
 import { seededRandom } from '../core/traffic/random';
 import { PlayerState, RoomState } from '../net/roomState';
-import { publishMatch } from '../server/publishMatch';
+import { publishMatch } from '../net/publishMatch';
 import { OnlineCity } from './OnlineCity';
 
 const GAS = { ...HANDS_OFF, accelerate: true };

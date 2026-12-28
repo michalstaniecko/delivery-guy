@@ -11,10 +11,21 @@ export interface TouchPads {
   right: Size;
 }
 
+/** Edges of the window under the camera, the round corners and the system's gestures. */
+export interface SafeArea {
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+const WHOLE_WINDOW: SafeArea = { top: 0, right: 0, bottom: 0 };
+
 /** Where the HUD keeps clear of its fixed corners and of the player's thumbs, in window pixels. */
 export interface HudLayout {
   /** Bottom centre of the line that tells what to do next, and how wide it may get. */
   objective: { x: number; bottom: number; maxWidth: number };
+  /** Upper right corner of the clock. */
+  clock: { right: number; top: number };
   /** Top of the warnings in the middle of the window. */
   warningTop: number;
   /** Where the badges of the targets may be. */
@@ -40,27 +51,48 @@ const MIN_WIDTH_BETWEEN_PADS = 280;
 /** Narrower than this, the objective moves aside from the middle to get more room. */
 const MIN_CENTRED_OBJECTIVE = 420;
 
-export function layoutHud(window: Size, pads: TouchPads | undefined): HudLayout {
+/** The buttons grow over the unsafe edges themselves, so the pads already include them. */
+export function layoutHud(
+  window: Size,
+  pads: TouchPads | undefined,
+  safeArea = WHOLE_WINDOW,
+): HudLayout {
+  const clock = { right: window.width - MARGIN - safeArea.right, top: MARGIN + safeArea.top };
+  return { ...layoutBody(window, pads, safeArea), clock };
+}
+
+type HudBody = Omit<HudLayout, 'clock'>;
+
+function layoutBody(window: Size, pads: TouchPads | undefined, safeArea: SafeArea): HudBody {
   if (!pads) return layoutWithoutPads(window);
   const between = window.width - pads.left.width - pads.right.width;
   return between >= MIN_WIDTH_BETWEEN_PADS
-    ? layoutBetweenPads(window, pads, between)
-    : layoutAbovePads(window, pads);
+    ? layoutBetweenPads(window, pads, between, safeArea)
+    : layoutAbovePads(window, pads, safeArea);
 }
 
 /** Tickets of an online match stand in a row between the corners, or below them on a phone. */
 const ORDERS = { bottomOnPhone: 234, narrowWindow: 720 } as const;
 
 /** Makes room for the tickets with the orders where they would cover the badges. */
-export function belowOrders(layout: HudLayout, { width, height: windowHeight }: Size): HudLayout {
+export function belowOrders(
+  layout: HudLayout,
+  { width, height: windowHeight }: Size,
+  safeArea = WHOLE_WINDOW,
+): HudLayout {
   const isUpright = windowHeight >= width;
   if (width > ORDERS.narrowWindow || !isUpright) return layout;
   const { x, y, width: badgesWidth, height } = layout.badges;
-  const badges = area(x, Math.max(y, ORDERS.bottomOnPhone), x + badgesWidth, y + height);
+  const badges = area(
+    x,
+    Math.max(y, ORDERS.bottomOnPhone + safeArea.top),
+    x + badgesWidth,
+    y + height,
+  );
   return { ...layout, badges };
 }
 
-function layoutWithoutPads({ width, height }: Size): HudLayout {
+function layoutWithoutPads({ width, height }: Size): HudBody {
   const minimap = placeMinimap({ width, height });
   return {
     objective: { ...besideMinimap(width, minimap), bottom: height - MARGIN },
@@ -90,29 +122,38 @@ function besideMinimap(
 }
 
 /** A phone held sideways: too low to leave whole rows free, but with room in the middle. */
-function layoutBetweenPads({ height }: Size, { left }: TouchPads, between: number): HudLayout {
+function layoutBetweenPads(
+  { height }: Size,
+  { left }: TouchPads,
+  between: number,
+  { top, bottom }: SafeArea,
+): HudBody {
   return {
-    objective: { x: left.width + between / 2, bottom: height - MARGIN, maxWidth: between },
-    warningTop: MARGIN,
+    objective: { x: left.width + between / 2, bottom: height - bottom - MARGIN, maxWidth: between },
+    warningTop: top + MARGIN,
     badges: area(
       left.width + MARGIN,
-      BADGE_SIDE,
+      top + BADGE_SIDE,
       left.width + between - MARGIN,
-      height - OBJECTIVE_HEIGHT,
+      height - bottom - OBJECTIVE_HEIGHT,
     ),
     badgeScale: TOUCH_BADGE.scale,
     minimap: undefined,
   };
 }
 
-function layoutAbovePads({ width, height }: Size, { left, right }: TouchPads): HudLayout {
+function layoutAbovePads(
+  { width, height }: Size,
+  { left, right }: TouchPads,
+  { top }: SafeArea,
+): HudBody {
   const bottom = height - Math.max(left.height, right.height);
   return {
     objective: { x: width / 2, bottom, maxWidth: width - 2 * MARGIN },
-    warningTop: TOUCH_CORNERS_HEIGHT,
+    warningTop: top + TOUCH_CORNERS_HEIGHT,
     badges: area(
       TOUCH_BADGE.side,
-      TOUCH_BADGE.top,
+      top + TOUCH_BADGE.top,
       width - TOUCH_BADGE.side,
       bottom - OBJECTIVE_HEIGHT,
     ),

@@ -10,6 +10,9 @@ const MESSAGES = {
   outdated: 'Jest nowsza wersja gry. Odśwież stronę i spróbuj ponownie.',
   serverFull: 'Serwer ma teraz komplet pokoi. Spróbuj za kilka minut.',
   tooManyAttempts: 'Za dużo prób. Odczekaj minutę i spróbuj ponownie.',
+  hostUnreachable:
+    'Nie udało się połączyć z telefonem gospodarza. Sprawdź, czy oba telefony są w tej samej sieci.',
+  cannotHost: 'Ten telefon nie może teraz zostać gospodarzem. Spróbuj ponownie za chwilę.',
   lost: 'Połączenie z pokojem zostało zerwane.',
 } as const;
 

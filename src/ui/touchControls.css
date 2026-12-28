@@ -23,17 +23,19 @@
   bottom: 0;
   display: grid;
   gap: 8px;
-  padding: 12px var(--edge) 20px;
+  padding: 12px var(--edge) calc(20px + var(--safe-bottom));
 }
 
 .touch__pad--steering {
   left: 0;
+  padding-left: calc(var(--edge) + var(--safe-left));
   grid-template-columns: repeat(2, var(--button));
   grid-template-rows: var(--button);
 }
 
 .touch__pad--pedals {
   right: 0;
+  padding-right: calc(var(--edge) + var(--safe-right));
   grid-template-areas:
     'handbrake gas'
     'brake gas';
@@ -105,8 +107,8 @@
 }
 
 .touch__stick {
-  bottom: 20px;
-  left: 28px;
+  bottom: calc(20px + var(--safe-bottom));
+  left: calc(28px + var(--safe-left));
   width: 116px;
   height: 116px;
   border: 2px solid var(--touch-line);

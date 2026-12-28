@@ -15,11 +15,23 @@ export interface LobbyPlayer {
   isConnected: boolean;
 }
 
+export type Invitation =
+  | {
+      type: 'code';
+      code: string;
+      link: string;
+      /** The link as a picture; missing until it is drawn. */
+      qrImage: string | undefined;
+    }
+  | {
+      type: 'nearby';
+      hostName: string;
+      /** Of the host's phone; empty on the phones of guests. */
+      addresses: readonly string[];
+    };
+
 export interface LobbyView {
-  code: string;
-  link: string;
-  /** The link as a picture; missing until it is drawn. */
-  qrImage: string | undefined;
+  invitation: Invitation;
   players: readonly LobbyPlayer[];
   maxPlayers: number;
   mode: MatchMode;
@@ -39,7 +51,9 @@ export function lobbyScreen(view: LobbyView, actions: LobbyActions): HTMLElement
   const host = players.find(({ isHost }) => isHost);
   return [
     el('h2', {}, 'Poczekalnia'),
-    invitation(view),
+    view.invitation.type === 'code'
+      ? codeInvitation(view.invitation)
+      : nearbyInvitation(view.invitation),
     el(
       'section',
       {},
@@ -67,7 +81,30 @@ export function waiting(text: string): HTMLButtonElement {
   return element;
 }
 
-function invitation({ code, link, qrImage }: LobbyView): HTMLElement {
+function nearbyInvitation({
+  hostName,
+  addresses,
+}: Extract<Invitation, { type: 'nearby' }>): HTMLElement {
+  if (addresses.length === 0) {
+    return el('p', {}, `Gospodarzem jest ${hostName}. Zostańcie w tej samej sieci Wi-Fi.`);
+  }
+  return el(
+    'section',
+    {},
+    el(
+      'p',
+      {},
+      `Na drugim telefonie otwórz „Graj przez hotspot” i wybierz grę „${hostName}”. Gdyby jej tam nie było, wpisz adres:`,
+    ),
+    ...addresses.map((address) => el('p', { class: 'host-address' }, address)),
+  );
+}
+
+function codeInvitation({
+  code,
+  link,
+  qrImage,
+}: Extract<Invitation, { type: 'code' }>): HTMLElement {
   const copy = button('Kopiuj link', () => {
     navigator.clipboard.writeText(link).then(
       () => (copy.textContent = 'Skopiowane'),

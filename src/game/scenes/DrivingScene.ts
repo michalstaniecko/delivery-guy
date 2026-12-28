@@ -70,8 +70,10 @@ import {
   requestedMapName,
   type DrawnLevel,
 } from '../world/worldAssets';
+import { findLanPlugin, isInApp } from '../../lan/lanPlugin';
+import { safeArea } from '../../ui/safeArea';
 import { HudScene } from './HudScene';
-import { DRIVING_SCENE, ONLINE_SCENE } from './sceneKeys';
+import { DRIVING_SCENE, INTERNET, NEARBY, ONLINE_SCENE } from './sceneKeys';
 
 const CAMERA_LERP = 0.12;
 /** Far enough outside the window that a vehicle can appear or vanish unnoticed. */
@@ -221,7 +223,9 @@ export class DrivingScene extends Phaser.Scene {
         this.applySettings(settings);
       },
       onRestart: () => this.restart(),
-      onPlayOnline: () => this.scene.start(ONLINE_SCENE),
+      // The app does not know the address of the game server yet.
+      onPlayOnline: isInApp() ? undefined : () => this.scene.start(ONLINE_SCENE, INTERNET),
+      onPlayNearby: findLanPlugin() && (() => this.scene.start(ONLINE_SCENE, NEARBY)),
       onOpenTuning: () => this.tuningPanel.open(),
       onToggle: (isOpen) => this.handControlsTo(isOpen ? 'menu' : 'car'),
     });
@@ -389,7 +393,10 @@ export class DrivingScene extends Phaser.Scene {
     const { points } = this.score(this.shift, delivery);
     const progress = { shift: this.shift, drivingRecord: this.drivingRecord, points };
     const { pads } = this.touchControls;
-    const hud = { layout: layoutHud(this.scale, pads), hasTouchButtons: pads !== undefined };
+    const hud = {
+      layout: layoutHud(this.scale, pads, safeArea()),
+      hasTouchButtons: pads !== undefined,
+    };
     this.deliveryView?.update(progress, this.car, this.settings, hud, dt);
   }
 
