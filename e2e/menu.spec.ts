@@ -20,14 +20,14 @@ async function driveOff(page: Page): Promise<void> {
 
 test('the car stays parked until the player leaves the start screen', async ({ page }) => {
   await openStartScreen(page);
-  await expect(heading(page, 'Delivery Guy')).toBeVisible();
+  await expect(heading(page, 'Rattletown')).toBeVisible();
   await page.keyboard.down('ArrowUp');
   await page.waitForTimeout(300);
   await page.keyboard.up('ArrowUp');
   expect(await shiftPhase(page)).toBe('ready');
 
   await button(page, 'Zacznij zmianę').click();
-  await expect(heading(page, 'Delivery Guy')).toBeHidden();
+  await expect(heading(page, 'Rattletown')).toBeHidden();
   await driveOff(page);
 });
 

@@ -25,7 +25,12 @@ export function startScreen(actions: MenuActions, choices: StartChoices): HTMLEl
     ? 'Rozwieź paczki pod wszystkie adresy i zdąż przed końcem zmiany.'
     : 'Na tej mapie nie ma paczek ani zegara. Pojeździj po miasteczku, jak długo chcesz.';
   return [
-    el('h1', { class: 'logo' }, 'Delivery ', el('span', { class: 'logo__tape' }, 'Guy')),
+    el(
+      'h1',
+      { class: 'logo', 'aria-label': 'Rattletown' },
+      'Rattle',
+      el('span', { class: 'logo__tape' }, 'town'),
+    ),
     el('p', { class: 'pitch' }, pitch),
     ...(choices.maps.length > 0 ? [mapChoice(choices.maps, choices.mapId, choices.chooseMap)] : []),
     vehicleChoice(choices.vehicle, choices.chooseVehicle),
