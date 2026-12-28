@@ -18,7 +18,8 @@ function drawWithOneShader(game: Phaser.Game): void {
 }
 
 new Phaser.Game({
-  type: Phaser.AUTO,
+  // Cars are 3D models, so without WebGL the page says that the game could not start.
+  type: Phaser.WEBGL,
   parent: 'game',
   backgroundColor: '#16222e',
   scale: {

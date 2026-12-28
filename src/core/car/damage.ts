@@ -87,6 +87,10 @@ export function isDamaged(damage: Damage): boolean {
   return BODY_PARTS.some((part) => damage[part] > 0);
 }
 
+export function isSameDamage(a: Damage, b: Damage): boolean {
+  return a === b || BODY_PARTS.every((part) => a[part] === b[part]);
+}
+
 export function withDamage(spec: CarSpec, damage: Damage): DamagedSpec {
   if (!isDamaged(damage)) return { ...spec, steeringPull: 0 };
   const { left, right } = damage;

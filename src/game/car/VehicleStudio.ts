@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import type { Damage } from '../../core/car/damage';
+import { isSameDamage, type Damage } from '../../core/car/damage';
 import { CellGrid, type Cell } from '../../core/models/cellGrid';
 import { parseVehicleMesh, type MeshData } from '../../core/models/glb';
 import { colourKey, meshKey, modelSize, surfaceKey, type ModelId } from './vehicleModels';
@@ -106,6 +106,11 @@ export class VehicleStudio {
     renderer.on(Phaser.Renderer.Events.RESTORE_WEBGL, () => {
       for (const picture of this.pictures) picture.look = undefined;
     });
+  }
+
+  /** Nothing can be drawn between the loss of the graphics card and its return. */
+  get isClosed(): boolean {
+    return this.renderer.contextLost || this.renderer.gl.isContextLost();
   }
 
   /** Room for a picture; give it back with `release`. */
@@ -271,7 +276,7 @@ function looksDifferent(before: Look, after: Look): boolean {
   return (
     before.model !== after.model ||
     before.paint !== after.paint ||
-    before.damage !== after.damage ||
+    !isSameDamage(before.damage, after.damage) ||
     Math.abs(before.heading - after.heading) > VISIBLE_TURN
   );
 }
