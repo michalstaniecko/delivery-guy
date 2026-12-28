@@ -120,6 +120,14 @@ npx tsx tools/mobile/icons.ts   # ikony z modelu dostawczaka
 
 Potrzebne są Node 24, Xcode 26 lub nowszy i Android Studio z SDK 37. Na własnym iPhonie Xcode wymaga wybrania swojego konta w „Signing & Capabilities”. Identyfikator `com.rattletown.app` można zmienić tylko przed pierwszą publikacją w sklepach.
 
+Build do TestFlight idzie przez konto dodane w Xcode. Przed każdym zwiększ `CURRENT_PROJECT_VERSION` w projekcie iOS, bo numer builda nie może się powtórzyć w tej samej wersji:
+
+```bash
+npm run mobile:sync
+xcodebuild -project ios/App/App.xcodeproj -scheme App -destination 'generic/platform=iOS' -archivePath ios/App/build/Rattletown.xcarchive -allowProvisioningUpdates DEVELOPMENT_TEAM=8A9ZJPAGY8 archive
+xcodebuild -exportArchive -archivePath ios/App/build/Rattletown.xcarchive -exportOptionsPlist ios/TestFlight.plist -exportPath ios/App/build/export -allowProvisioningUpdates
+```
+
 Przeglądarka w aplikacji nie umie przyjmować połączeń, więc robi to kod natywny: `LanPlugin.swift` i `LanPlugin.java`, oba według `src/lan/lanPlugin.ts` (TCP, port 25670, wyszukiwanie przez Bonjour). Emulator Androida dołączy do gry w symulatorze iOS pod adresem `10.0.2.2`.
 
 Budowanie map i dodawanie elementów świata: [public/assets/world/README.md](public/assets/world/README.md).
