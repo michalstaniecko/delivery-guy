@@ -1,56 +1,68 @@
 import Phaser from 'phaser';
-import { usualPaint } from '../../core/car/paints';
-import type { Damage } from '../../core/car/damage';
 import type { CarState } from '../../core/car/types';
-import type { VehicleId } from '../../core/car/vehicles';
-import { headingToFrame, worldToScreen } from '../../core/iso';
-import { depthForWorld } from '../world/depth';
-import { dentSprite, paintSprite } from './paintwork';
-import { preloadSheet, VEHICLE_DIRECTIONS } from './vehicleSheets';
+import { SIMULATION } from '../../core/car/simulation';
+import { worldToScreen } from '../../core/iso';
+import { isModelLoaded, modelSize, type ModelId } from './vehicleModels';
+import { CAMERA_TARGET_HEIGHT } from './vehicleShaders';
+import {
+  PICTURE_PIXELS_PER_METRE,
+  studioOf,
+  type Picture,
+  type VehicleStudio,
+} from './VehicleStudio';
 
-const textureKey = (id: VehicleId) => `vehicle-${id}`;
+const DISPLAY_SCALE = SIMULATION.pixelsPerMetre / PICTURE_PIXELS_PER_METRE;
+const CAMERA_ELEVATION = Math.PI / 6;
 
-/** Layout shared by the Blender renders, see `public/assets/vehicles/*.meta.json`. */
-const SHEET_FRAME_SIZE = 256;
-const GROUND_PIVOT = { x: 0.5, y: 158 / SHEET_FRAME_SIZE };
-/** Scales the renders so each car matches the `length` of its `CarSpec` in world pixels. */
-const DISPLAY_SCALE = 0.4;
+/** A vehicle in the 2D city: a picture of its 3D model, kept in sync with a simulated `CarState`. */
+export class VehicleSprite extends Phaser.GameObjects.Image {
+  private readonly studio: VehicleStudio;
+  private picture: Picture | undefined;
 
-/** Queues one car's sheet; each takes 40 MB on the GPU, so only cars in use are loaded. */
-export function preloadVehicle(scene: Phaser.Scene, id: VehicleId): void {
-  preloadSheet(scene, textureKey(id), `assets/vehicles/${id}`, SHEET_FRAME_SIZE);
-}
-
-export function isVehicleLoaded(scene: Phaser.Scene, id: VehicleId): boolean {
-  return scene.textures.exists(textureKey(id));
-}
-
-/** The pre-rendered car, kept in sync with a simulated `CarState`. */
-export class VehicleSprite extends Phaser.GameObjects.Sprite {
-  private dented: { id: VehicleId; damage: Damage } | undefined;
-
-  constructor(scene: Phaser.Scene, id: VehicleId, car: CarState) {
-    super(scene, 0, 0, textureKey(id), 0);
-    this.setOrigin(GROUND_PIVOT.x, GROUND_PIVOT.y).setScale(DISPLAY_SCALE);
+  constructor(scene: Phaser.Scene) {
+    super(scene, 0, 0, '__DEFAULT');
+    this.studio = studioOf(scene);
+    this.setScale(DISPLAY_SCALE).setVisible(false);
     scene.add.existing(this);
-    this.show(id, car);
   }
 
-  /** Keeps the previous car's looks until the sheet of a newly chosen one arrives. */
-  show(id: VehicleId, car: CarState, paint = usualPaint(id)): void {
-    const wanted = textureKey(id);
-    if (this.texture.key !== wanted && this.scene.textures.exists(wanted)) this.setTexture(wanted);
-    if (this.texture.key === wanted && this.tint !== paint) paintSprite(this, paint);
-    if (this.texture.key === wanted) this.showDamage(id, car.damage);
-    const screen = worldToScreen(car.position);
-    this.setPosition(screen.x, screen.y);
-    this.setFrame(headingToFrame(car.heading, VEHICLE_DIRECTIONS));
-    this.setDepth(depthForWorld(car.position));
+  /** Keeps showing the previous model until the files of a newly chosen one arrive. */
+  show(wanted: ModelId, car: CarState, paint: number): this {
+    const { x, y } = worldToScreen(car.position);
+    this.setPosition(x, y);
+    const model = isModelLoaded(this.scene, wanted) ? wanted : this.picture?.model;
+    if (!model) return this;
+    const picture = this.pictureOf(model);
+    const { heading, damage } = car;
+    const shownPaint = model === wanted ? paint : (picture.look?.paint ?? paint);
+    this.studio.photograph(picture, { model, heading, paint: shownPaint, damage });
+    return this.setVisible(true);
   }
 
-  private showDamage(id: VehicleId, damage: Damage): void {
-    if (this.dented?.id === id && this.dented.damage === damage) return;
-    this.dented = { id, damage };
-    dentSprite(this, id, damage);
+  /** Makes room for the pictures of other vehicles. */
+  hide(): this {
+    this.dropPicture();
+    return this.setVisible(false);
+  }
+
+  override destroy(fromScene?: boolean): void {
+    this.dropPicture();
+    super.destroy(fromScene);
+  }
+
+  private pictureOf(model: ModelId): Picture {
+    if (this.picture?.model === model) return this.picture;
+    this.dropPicture();
+    this.picture = this.studio.reserve(model);
+    const { texture, frame } = this.picture;
+    const targetAboveGround = CAMERA_TARGET_HEIGHT * Math.cos(CAMERA_ELEVATION);
+    this.setTexture(texture, frame);
+    this.setOrigin(0.5, 0.5 + targetAboveGround / modelSize(model).frame);
+    return this.picture;
+  }
+
+  private dropPicture(): void {
+    if (this.picture) this.studio.release(this.picture);
+    this.picture = undefined;
   }
 }

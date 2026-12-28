@@ -52,20 +52,9 @@ export function worldToTile(world: Vec2): TileCoord {
 }
 
 /**
- * Index of the sprite frame that shows a vehicle facing `heading`.
- *
- * Heading is the travel direction in world space, in radians, measured from +x
- * toward −y (counter-clockwise as seen on screen). Frame 0 faces screen right and
- * each next frame turns a further 360°/frameCount counter-clockwise, matching the
- * Blender render in `tools/blender/scena.py`.
+ * Unit vector in world space for a heading: the travel direction in radians, measured from +x
+ * toward −y, so counter-clockwise as seen on screen.
  */
-export function headingToFrame(heading: number, frameCount: number): number {
-  const step = (Math.PI * 2) / frameCount;
-  const frame = Math.round(heading / step) % frameCount;
-  return frame < 0 ? frame + frameCount : frame;
-}
-
-/** Unit vector in world space for a heading (see `headingToFrame`). */
 export function headingToVector(heading: number): Vec2 {
   return { x: Math.cos(heading), y: -Math.sin(heading) };
 }

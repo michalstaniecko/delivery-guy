@@ -53,7 +53,7 @@ export async function findStraightSeam(page: Page, png: Buffer): Promise<number>
   }, png.toString('base64'));
 }
 
-/** How many visible pixels are the pure green that the sheets of the cars show paintwork in. */
+/** How many visible pixels are the pure green that the textures of the cars show paintwork in. */
 export async function countKeyColour(page: Page, imageUrl: string): Promise<number> {
   return page.evaluate(async (url) => {
     const image = new Image();

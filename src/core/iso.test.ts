@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   TILE_HEIGHT,
   TILE_WIDTH,
-  headingToFrame,
   headingToVector,
   screenToWorld,
   tileCenterToWorld,
@@ -37,29 +36,6 @@ describe('projection', () => {
       expect(worldToTileFloat(tileCenterToWorld(tile))).toEqual(tile);
       expect(worldToTile(tileCenterToWorld(tile))).toEqual(tile);
     }
-  });
-});
-
-describe('headingToFrame', () => {
-  it('faces screen right at heading 0 and turns counter-clockwise', () => {
-    expect(headingToFrame(0, 16)).toBe(0);
-    expect(headingToFrame(Math.PI / 2, 16)).toBe(4);
-    expect(headingToFrame(Math.PI, 16)).toBe(8);
-  });
-
-  it('wraps negative and full-turn headings', () => {
-    expect(headingToFrame(-Math.PI / 2, 16)).toBe(12);
-    expect(headingToFrame(Math.PI * 2, 16)).toBe(0);
-    expect(headingToFrame(-Math.PI / 8 + 0.01, 16)).toBe(15);
-  });
-
-  it('passes through every frame in order during a full turn', () => {
-    const frameCount = 128;
-    const step = (Math.PI * 2) / frameCount;
-    const frames = Array.from({ length: frameCount }, (_, i) =>
-      headingToFrame(i * step, frameCount),
-    );
-    expect(frames).toEqual(Array.from({ length: frameCount }, (_, i) => i));
   });
 });
 

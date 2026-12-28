@@ -46,12 +46,13 @@ TEST_DATABASE_URL=postgres://postgres:local@localhost:5433/postgres npx playwrig
 - `src/server/` – serwer gry online (Node, Colyseus): pokoje i mecze na zasadach z `src/core/match`. Bez Phasera. Baza PostgreSQL (`database.ts`) trzyma tylko dziennik meczów i administratorów; mecze nigdy na nią nie czekają, a lokalnie i w testach baza działa w procesie (PGlite, `tools/localDatabase.ts`).
 - `src/server/admin/` – panel administratora pod `/admin`: strony HTML składane na serwerze, bez skryptów w przeglądarce.
 - `src/net/` – stan pokoju i wiadomości wspólne dla gry i serwera. Zmiana, której starsza gra nie zrozumie, wymaga podniesienia `PROTOCOL_VERSION`.
+- `src/game/car/` – auta jako modele 3D w mieście 2D: `VehicleStudio` robi modelowi zdjęcie pod dokładnym kątem jazdy, a `VehicleSprite` pokazuje je w scenie.
 - `src/online/` – strona gracza: połączenie z pokojem i `OnlineCity`, czyli przewidywanie własnego auta i wszystkich pozostałych na tę samą chwilę (zasady w `src/core/netplay`).
 - `docker/` – obrazy `web` (nginx) i `game` (serwer gry), `docker-compose.yml` uruchamia całość lokalnie.
 - `src/ui/` – menu w HTML nad płótnem gry (start, pauza, wynik, pomoc, opcje). Stan menu i ustawienia są w `src/core`.
 - `window.__DG__` – hak testowy (stan auta, ruch uliczny, mapa) używany przez Playwright; nie używać w kodzie gry. Tryb online ma osobny: `window.__DG_ONLINE__`.
 - `public/assets/world/` – elementy świata (obrazki w grupach, katalog `elements.json`), niszczalne elementy uliczne (`props.json`) i mapy (`maps/*.json`), poza kodem gry. Instrukcja dodawania: `public/assets/world/README.md`.
-- Assety w `public/assets/`; źródła Blendera sprite'ów w `tools/blender/`.
+- Assety w `public/assets/`; źródła Blendera obrazków i modeli aut w `tools/blender/`.
 - **Grafika:** styl („Blacha”) jest ustalony. Przed zmianą tekstur, kolorów lub modeli przeczytaj `docs/grafika.md` i zmieniaj skrypty w `tools/blender/blacha/`, a nie gotowe obrazki.
 
 ## Phaser 4

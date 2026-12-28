@@ -4,18 +4,18 @@ import { TRAFFIC_KIND_IDS } from '../src/core/traffic/trafficKinds';
 import { countKeyColour } from './support/canvas';
 import { startGame } from './support/game';
 
-const SHEETS = [
+const TEXTURES = [
   ...VEHICLE_IDS.map((id) => `/assets/vehicles/${id}.webp`),
   ...TRAFFIC_KIND_IDS.map((id) => `/assets/traffic/${id}.webp`),
 ];
 
-test('every car can be painted, as its sheet shows paintwork in the key colour', async ({
+test('every car can be painted, as its texture shows paintwork in the key colour', async ({
   page,
 }) => {
   test.setTimeout(90_000);
   await page.goto('/');
-  for (const sheet of SHEETS) {
-    expect(await countKeyColour(page, sheet), sheet).toBeGreaterThan(10_000);
+  for (const texture of TEXTURES) {
+    expect(await countKeyColour(page, texture), texture).toBeGreaterThan(10_000);
   }
 });
 

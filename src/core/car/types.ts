@@ -5,7 +5,7 @@ import type { Damage } from './damage';
 /** Snapshot of a car on the ground plane. Units: world pixels, radians, seconds. */
 export interface CarState {
   position: Vec2;
-  /** Direction the nose points, see `headingToFrame` in `core/iso`. */
+  /** Direction the nose points, see `headingToVector` in `core/iso`. */
   heading: number;
   /** Signed speed along the heading: positive forward, negative in reverse. */
   speed: number;

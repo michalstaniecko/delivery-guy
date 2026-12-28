@@ -49,7 +49,7 @@ import { MatchHud } from '../../ui/online/MatchHud';
 import { OnlineMenu, type OnlineMenuActions, type OnlineScreen } from '../../ui/online/OnlineMenu';
 import { TouchControls } from '../../ui/TouchControls';
 import { readKeys } from '../car/keyboard';
-import { isVehicleLoaded, preloadVehicle } from '../car/VehicleSprite';
+import { isModelLoaded, preloadModel, preloadTraffic } from '../car/vehicleModels';
 import { PlaceMarker } from '../delivery/PlaceMarker';
 import { ServiceBar } from '../delivery/ServiceBar';
 import { TargetGuide } from '../delivery/TargetGuide';
@@ -68,7 +68,6 @@ import { PropsView } from '../props/PropsView';
 import { GameSounds, preloadSounds } from '../sound/GameSounds';
 import { TrafficView } from '../traffic/TrafficView';
 import { trackLoading } from '../trackLoading';
-import { preloadTraffic } from '../traffic/trafficSheets';
 import { CityMapView } from '../world/CityMapView';
 import {
   createLevel,
@@ -573,12 +572,12 @@ export class OnlineScene extends Phaser.Scene {
     this.cameras.main.setZoom(DRIVING_ZOOM * fittingZoom * this.cameraMotion.zoomFactor);
   }
 
-  /** Only cars that someone has chosen, as each sheet takes a lot of the GPU's memory. */
+  /** Only cars that someone has chosen, as there may be many more to choose from than there are players. */
   private loadVehiclesInUse(): void {
     if (!this.room || this.load.isLoading()) return;
     const used = new Set([...this.room.state.players.values()].map(({ vehicle }) => vehicle));
-    const missing = VEHICLE_IDS.filter((id) => used.has(id) && !isVehicleLoaded(this, id));
-    for (const id of missing) preloadVehicle(this, id);
+    const missing = VEHICLE_IDS.filter((id) => used.has(id) && !isModelLoaded(this, id));
+    for (const id of missing) preloadModel(this, id);
     if (missing.length > 0) this.load.start();
   }
 }

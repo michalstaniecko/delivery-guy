@@ -42,7 +42,7 @@ ZUZYCIE_KOL = dict(odpryski=0, kurz=.8, siega=1.7, zacieki=0, rdza=0)
 ZUZYCIE_SZYB = dict(odpryski=0, kurz=.4, siega=1.9, zacieki=0, rdza=0)
 ZUZYCIE_DOMU = dict(odpryski=.44, kurz=.7, siega=1.6, zacieki=.65, rdza=.8)
 ZUZYCIE_DRZEWA = dict(odpryski=.42, kurz=.45, siega=.9, zacieki=.2, rdza=.8)
-# W tym kolorze renderuje sie lakier nadwozia, a gra podmienia go na farbe z src/core/car/paints.json.
+# W tym kolorze jest lakier nadwozia na teksturze, a gra podmienia go na farbe z src/core/car/paints.json.
 KOLOR_KLUCZOWY = '00FF00'
 
 # Skala wzorow podloza liczy sie w powtorzeniach na kafelek, zeby kafelki laczyly sie bez szwu.
@@ -53,11 +53,9 @@ WODA = dict(kolor='2F9FCF', r=.2, coat=1, metal=.35, relief=('fale', 1, .8, .5))
 WYSOKOSC_CHODNIKA, WYSOKOSC_TRAWY, POZIOM_WODY = .2, .32, -.4
 SZEROKOSC_KRAWEZNIKA, PROMIEN_ROGU = .42, 1.5
 
-# Swiatlo: skad swieci (x w prawo ekranu, -y do kamery, z w gore). Ten sam kierunek ma cien w src/core/props/propPose.ts.
+# Swiatlo: skad swieci (x w prawo ekranu, -y do kamery, z w gore). Ten sam kierunek ma cien w src/core/props/propPose.ts i auta w src/game/car/vehicleShaders.ts.
 KLUCZ = (-.6, -.25, 1.3)
 MOC_KLUCZA, KAT_KLUCZA, WYPELNIENIE, OTOCZENIE, EKSPOZYCJA = 2.3, 2, .25, .5, -.55
 
 # Auta: krotsze i grubsze od prawdziwych, z wiekszymi kolami.
 SKROCENIE_AUTA, SKALA_AUTA = .9, 1.1
-# Biel na obrazkach *-heights.webp, w metrach. Musi zgadzac sie z HEIGHT_RANGE w src/game/car/bodyworkShader.ts.
-NAJWYZSZE_AUTO = 4
