@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openStartScreen, startGame } from './support/game';
+import { startGame } from './support/game';
 
 /** Listens in on everything that the page sends to the speakers. */
 async function tapSpeakers(page: Page): Promise<void> {
@@ -61,21 +61,6 @@ test('sounds reach the speakers sooner than the browser would send them by defau
     usual: new AudioContext().baseLatency,
   }));
   expect(game).toBeLessThan(usual);
-});
-
-test('an iPhone in silent mode plays the game, but keeps the music of others when it is mute', async ({
-  page,
-}) => {
-  // Only Safari has audio sessions. With any type but `playback`, silent mode mutes the page.
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'audioSession', { value: { type: 'auto' } });
-  });
-  const sessionType = () => page.evaluate(() => navigator.audioSession!.type);
-  await openStartScreen(page);
-  expect(await sessionType()).toBe('playback');
-  await page.getByRole('button', { name: 'Opcje' }).click();
-  await page.getByText('Bez dźwięku').click();
-  expect(await sessionType()).toBe('ambient');
 });
 
 test('the game works without its sound files', async ({ page }) => {

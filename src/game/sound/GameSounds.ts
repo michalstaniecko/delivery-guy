@@ -12,7 +12,6 @@ import {
   type LoopMix,
   type SoundId,
 } from '../../core/sound/sounds';
-import { claimSpeakers } from './audioSession';
 
 const LOOPS: readonly Loop[] = [...VEHICLE_IDS.map((id) => `engine-${id}` as const), 'skid'];
 
@@ -84,7 +83,6 @@ export class GameSounds {
   }
 
   setLevel(level: SoundLevel): void {
-    claimSpeakers(level);
     this.scene.sound.setVolume(SOUND_VOLUME[level]);
   }
 
