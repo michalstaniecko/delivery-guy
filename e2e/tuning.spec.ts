@@ -1,8 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { kmhToSpeed } from '../src/core/car/carPhysics';
 import { DRIVING_ZOOM } from '../src/core/camera/cameraMotion';
+import { DEFAULT_GAME_TUNING } from '../src/core/tuning/tuning';
 import { openStartScreen, startGame } from './support/game';
 
+const STANDING_ZOOM = DRIVING_ZOOM / DEFAULT_GAME_TUNING.cameraHeight;
 const HEADING_ALONG_COLS = -Math.PI / 4;
 const panel = (page: Page) => page.getByRole('complementary', { name: 'Panel dewelopera' });
 const field = (page: Page, name: string) => panel(page).getByRole('spinbutton', { name });
@@ -76,17 +78,20 @@ test('a shift that has not started takes the new load', async ({ page }) => {
   expect(await page.evaluate(() => window.__DG__!.getShift()!.parcelsOnBoard)).toBe(5);
 });
 
-test('the camera moves back at speed and returns when the car stops', async ({ page }) => {
+test('the camera set to move back at speed returns when the car stops', async ({ page }) => {
   test.setTimeout(60_000);
   await startGame(page);
   const readZoom = () => page.evaluate(() => window.__DG__!.getZoom());
-  expect(await readZoom()).toBe(DRIVING_ZOOM);
+  expect(await readZoom()).toBe(STANDING_ZOOM);
+  await page.keyboard.press('t');
+  await panel(page).getByRole('switch', { name: 'Oddalenie przy prędkości' }).check();
+  await expect(field(page, 'Oddalenie przy prędkości')).toHaveValue('12');
   await page.evaluate(
     (heading) => window.__DG__!.placeCar({ col: 5, row: 16 }, heading, 400),
     HEADING_ALONG_COLS,
   );
-  await expect.poll(readZoom).toBeLessThan(DRIVING_ZOOM * 0.97);
-  await expect.poll(readZoom, { timeout: 30_000 }).toBeCloseTo(DRIVING_ZOOM, 2);
+  await expect.poll(readZoom).toBeLessThan(STANDING_ZOOM * 0.97);
+  await expect.poll(readZoom, { timeout: 30_000 }).toBeCloseTo(STANDING_ZOOM, 2);
 });
 
 test('the camera hangs as high as it is set', async ({ page }, testInfo) => {
@@ -120,7 +125,7 @@ test('the camera stays at its height at speed once that is switched off', async 
     }
     return lowest;
   }, HEADING_ALONG_COLS);
-  expect(lowestZoom).toBe(DRIVING_ZOOM);
+  expect(lowestZoom).toBe(STANDING_ZOOM);
 
   await panel(page).getByRole('button', { name: 'Sportowe' }).click();
   await zoomOutSwitch.check();

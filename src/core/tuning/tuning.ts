@@ -10,7 +10,7 @@ import { TRAFFIC_RULES } from '../traffic/traffic';
 export interface GameTuning extends CameraFeel {
   /** How many times faster every car of the player drives the same lines, see `withPace`. */
   pace: number;
-  /** How far the camera hangs above the city, as a multiple of its usual height. */
+  /** How far the camera hangs above the city, as a multiple of the height at `DRIVING_ZOOM`. */
   cameraHeight: number;
   serviceSeconds: number;
   /** From 0 for empty roads to 1 for as many vehicles as the roads take. */
@@ -45,8 +45,8 @@ export interface Knob<Key extends KnobKey = KnobKey> {
   min: number;
   max: number;
   step: number;
-  /** Has a switch next to the slider; at 0 the effect is off. */
-  canBeSwitchedOff?: boolean;
+  /** Gives the slider a switch, which sets 0 when turned off and this value when turned on. */
+  switchedOnValue?: number;
 }
 
 /** Only the values that differ from the defaults, in shown units. */
@@ -63,7 +63,7 @@ export interface ChangedValue {
 
 export const DEFAULT_GAME_TUNING: GameTuning = {
   pace: 1,
-  cameraHeight: 1,
+  cameraHeight: 0.85,
   ...DRIVING_CAMERA,
   serviceSeconds: SHIFT_RULES.serviceSeconds,
   trafficDensity: TRAFFIC_RULES.defaultDensity,
@@ -81,7 +81,7 @@ const GAME_KNOBS: readonly Knob<keyof GameTuning>[] = [
   { key: 'pace', ...TIMES, min: 0.5, max: 2, step: 0.05 },
   { key: 'cameraHeight', ...PERCENT, min: 50, max: 200, step: 5 },
   { key: 'leadSeconds', ...SECONDS, min: 0, max: 1, step: 0.05 },
-  { key: 'speedZoomOut', ...PERCENT, min: 0, max: 40, step: 1, canBeSwitchedOff: true },
+  { key: 'speedZoomOut', ...PERCENT, min: 0, max: 40, step: 1, switchedOnValue: 12 },
   { key: 'serviceSeconds', ...SECONDS, min: 0.1, max: 3, step: 0.1 },
   { key: 'trafficDensity', ...PERCENT, min: 0, max: 100, step: 5 },
 ];

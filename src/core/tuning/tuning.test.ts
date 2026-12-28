@@ -32,10 +32,17 @@ describe('tuning', () => {
   it('has room on both sides of every default', () => {
     for (const group of TUNING_GROUPS) {
       for (const each of knobsOf(group)) {
-        expect(defaultValue(group, each), `${group}.${each.key}`).toBeGreaterThan(each.min);
-        expect(defaultValue(group, each), `${group}.${each.key}`).toBeLessThan(each.max);
+        const usual = defaultValue(group, each);
+        const isSwitchedOff = each.switchedOnValue !== undefined && usual === 0;
+        if (!isSwitchedOff) expect(usual, `${group}.${each.key}`).toBeGreaterThan(each.min);
+        expect(usual, `${group}.${each.key}`).toBeLessThan(each.max);
       }
     }
+  });
+
+  it('keeps the camera low and at one height at any speed by default', () => {
+    expect(defaultValue('game', knob('game', 'cameraHeight'))).toBe(85);
+    expect(defaultValue('game', knob('game', 'speedZoomOut'))).toBe(0);
   });
 
   it('changes one car and leaves the others alone', () => {
