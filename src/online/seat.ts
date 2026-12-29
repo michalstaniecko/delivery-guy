@@ -35,8 +35,8 @@ export function rememberedSeat(): Seat | undefined {
 }
 
 /** Link that opens the room, for friends to follow or scan. */
-export function linkToRoom(code: string): string {
-  const link = new URL(location.href);
+export function linkToRoom(code: string, page: string): string {
+  const link = new URL(page);
   link.search = new URLSearchParams({ [CODE_PARAMETER]: code }).toString();
   link.hash = '';
   return link.href;

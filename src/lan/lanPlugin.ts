@@ -48,9 +48,9 @@ declare global {
 
 const native = registerPlugin<LanPlugin>('Lan');
 
-export const isInApp = (): boolean => Capacitor.isNativePlatform();
-
 /** Undefined in a browser. */
 export function findLanPlugin(): LanPlugin | undefined {
-  return isInApp() ? native : window.__DG_LAN_PLUGIN__;
+  return Capacitor.isNativePlatform() ? native : globalThis.window?.__DG_LAN_PLUGIN__;
 }
+
+export const isInApp = (): boolean => findLanPlugin() !== undefined;

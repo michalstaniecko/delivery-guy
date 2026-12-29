@@ -11,6 +11,9 @@ import type { GameRoom } from './gameRoom';
 import { findGameServer } from './gameServer';
 import { OnlineError } from './onlineError';
 
+/** With up to 5 s between them, enough for as long as the server keeps a seat in the lobby. */
+const RECONNECTION_ATTEMPTS = 30;
+
 type InternetRoom = Room<unknown, RoomState>;
 
 type NewPlayer = Omit<JoinOptions, 'protocolVersion'>;
@@ -46,6 +49,7 @@ async function enter(ask: (client: Client) => Promise<InternetRoom>): Promise<In
     const room = await ask(new Client(address));
     // By default a connection that breaks within the first seconds is given up.
     room.reconnection.minUptime = 0;
+    room.reconnection.maxRetries = RECONNECTION_ATTEMPTS;
     await firstState(room);
     return room;
   } catch (error) {

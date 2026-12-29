@@ -34,7 +34,7 @@ export interface GameMenuOptions {
   onVehicleChange(id: VehicleId): BestResult | undefined;
   /** Puts the car and the shift back to the start. */
   onRestart(): void;
-  onPlayOnline: (() => void) | undefined;
+  onPlayOnline: () => void;
   onPlayNearby: (() => void) | undefined;
   onOpenTuning(): void;
   /** Called whenever the menu opens or closes. */
