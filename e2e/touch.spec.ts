@@ -1,6 +1,8 @@
 import { devices, expect, test, type Page } from '@playwright/test';
 import { Fingers, middleOf } from './support/fingers';
 import { openStartScreen, startGame } from './support/game';
+import { connectPagesAsPhones } from './support/lanPlugin';
+import { addStore } from './support/storePlugin';
 
 // Without the browser of the device, as these tests run in Chromium.
 const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = devices['iPhone 13'];
@@ -106,6 +108,20 @@ test.describe('on a phone', () => {
     // The car faces down and left on the screen, so the way to the right is a turn to its left.
     expect(await readTurn(page)).toBeGreaterThan(0);
     await testInfo.attach('stick', { body: await page.screenshot(), contentType: 'image/png' });
+  });
+
+  test('every way to play leaves the goal of the shift in sight', async ({ page, context }) => {
+    await connectPagesAsPhones(context);
+    await addStore(page);
+    // An iPhone 17 without what its status bar and home bar take.
+    await page.setViewportSize({ width: 402, height: 778 });
+    await openStartScreen(page, '/');
+    await expect(page.getByRole('button', { name: 'Pełna wersja' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Graj przez hotspot' })).toBeVisible();
+
+    const goal = (await page.getByText('Do rozwiezienia').locator('..').boundingBox())!;
+    const start = (await page.getByRole('button', { name: 'Zacznij zmianę' }).boundingBox())!;
+    expect(goal.y + goal.height).toBeLessThanOrEqual(start.y);
   });
 
   for (const [how, size] of [

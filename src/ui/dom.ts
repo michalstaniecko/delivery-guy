@@ -48,6 +48,6 @@ export function field(name: string, ...value: readonly Child[]): HTMLElement {
   return el('div', { class: 'label__field' }, el('dt', {}, name), el('dd', {}, ...value));
 }
 
-export function actionList(...buttons: readonly HTMLButtonElement[]): HTMLElement {
+export function actionList(...buttons: readonly HTMLElement[]): HTMLElement {
   return el('div', { class: 'actions' }, ...buttons);
 }
