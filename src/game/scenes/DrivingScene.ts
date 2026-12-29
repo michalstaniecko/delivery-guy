@@ -24,6 +24,7 @@ import { CAMPAIGN, type MissionPlace } from '../../core/campaign/campaign';
 import { missionDelivery } from '../../core/campaign/missionShift';
 import {
   currentMission,
+  mergeProgress,
   reachedMilestone,
   withResult,
   type CampaignState,
@@ -549,6 +550,7 @@ export class DrivingScene extends Phaser.Scene {
 
   private showResult(shift: ShiftState, delivery: Delivery): void {
     const result = this.score(shift, delivery);
+    this.catchUpWithOtherTabs();
     const isRecord = !this.isTestDrive && isNewBest(result, this.best);
     const milestone = this.isTestDrive ? undefined : this.saveToCampaign(result);
     if (this.mission) this.best = this.loadBest();
@@ -563,6 +565,13 @@ export class DrivingScene extends Phaser.Scene {
       this.best,
       this.campaign,
     );
+  }
+
+  /** Otherwise saving this shift would erase what was passed in another tab meanwhile. */
+  private catchUpWithOtherTabs(): void {
+    const progress = mergeProgress(this.campaign.progress, loadCampaignProgress());
+    this.campaign = { ...this.campaign, progress };
+    if (this.mission) this.best = this.loadBest();
   }
 
   private saveToCampaign(result: ShiftResult): Milestone | undefined {

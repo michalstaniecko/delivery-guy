@@ -111,13 +111,14 @@ function missionButton(
 }
 
 function statusOf(
-  { progress }: CampaignState,
+  { progress, hasFullVersion }: CampaignState,
   { id, bonus }: Mission,
   access: ReturnType<typeof missionAccess>,
   canBuy: boolean,
 ): HTMLElement {
   if (access === 'open') return stars(progress[id]?.stars ?? 0);
   const { common, missions } = texts();
-  const label = bonus ? (canBuy ? common.fullVersion : missions.inApp) : missions.locked;
+  const howToGet = canBuy ? common.fullVersion : missions.inApp;
+  const label = bonus && !hasFullVersion ? howToGet : missions.locked;
   return el('span', { class: 'mission__status' }, label);
 }

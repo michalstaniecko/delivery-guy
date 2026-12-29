@@ -78,6 +78,22 @@ test('passing a mission leads to the next one, also after a reload', async ({ pa
   await expect(briefing(page)).toContainText('Szkło pani Zosi');
 });
 
+test('missions passed meanwhile in another tab are not lost', async ({ page, context }) => {
+  test.setTimeout(90_000);
+  await startGame(page, CAMPAIGN);
+  const otherTab = await context.newPage();
+  await havePassed(otherTab, ...missionsOf('zielona-dolina'));
+  await openStartScreen(otherTab, CAMPAIGN);
+  await expect(playButton(otherTab)).toContainText('Zakole, misja 1 z 3');
+  await otherTab.close();
+
+  await deliverEverything(page);
+  await button(page, 'Następna misja').click();
+  await expect(briefing(page)).toContainText('Zakole, misja 1 z 3');
+  await openStartScreen(page, CAMPAIGN);
+  await expect(playButton(page)).toContainText('Zakole, misja 1 z 3');
+});
+
 test('the player chooses a car after seeing the mission', async ({ page }) => {
   test.setTimeout(90_000);
   const cars = page.getByRole('group', { name: 'Auto' });

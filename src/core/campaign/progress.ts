@@ -44,6 +44,14 @@ export function withResult(
   };
 }
 
+/** Keeps the best of both, e.g. when the player has played in two tabs at once. */
+export function mergeProgress(one: CampaignProgress, other: CampaignProgress): CampaignProgress {
+  return Object.entries(other).reduce(
+    (merged, [missionId, result]) => withResult(merged, missionId, result),
+    one,
+  );
+}
+
 export function isPassed(progress: CampaignProgress, missionId: string): boolean {
   return (progress[missionId]?.stars ?? 0) > 0;
 }
