@@ -63,6 +63,7 @@ Różowy zostaw adresom: ma się odcinać od wszystkiego na mapie.
 | Latarnie, hydranty, ławki, parasole, znaki           | `public/assets/world/props.json` (bez Blendera, gra rysuje je z brył, bo muszą się przewracać)                                |
 | Pola dostaw, wskazówki, minimapa                     | `src/game/delivery/deliveryStyle.ts`, `minimapGround.ts`, `minimapMarks.ts`                                                   |
 | Menu i panele                                        | zmienne na początku `src/ui/menu.css`                                                                                         |
+| Logo i ikona aplikacji                               | kształty w `index.html` (`#logo-shapes`), kolory przy miejscu użycia; po zmianie `npx tsx tools/mobile/icons.ts`              |
 
 ## Jak przebudować
 

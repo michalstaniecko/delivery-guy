@@ -89,20 +89,16 @@
 }
 
 .logo {
-  font-size: 54px;
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: -0.045em;
-  white-space: nowrap;
+  --logo-van: var(--depot);
+  --logo-key: var(--parcel);
+  --logo-wheel: #c8372d;
+  --logo-hub: var(--paper);
+  --logo-name: var(--ink);
+  line-height: 0;
 }
 
-/* A strip of parcel tape */
-.logo__tape {
-  display: inline-block;
-  margin-left: 0.08em;
-  padding: 0 14px 4px;
-  background: var(--parcel);
-  rotate: -3deg;
+.logo__image {
+  width: min(320px, 100%);
 }
 
 .label {
@@ -486,10 +482,6 @@ kbd {
   padding: 24px 32px;
 }
 
-.menu[data-screen='start'] .logo {
-  font-size: 46px;
-}
-
 @media (max-height: 640px) {
   .menu {
     padding: 12px;
@@ -498,6 +490,10 @@ kbd {
   .menu__panel {
     gap: 14px;
     padding: 20px 24px;
+  }
+
+  .logo__image {
+    width: min(220px, 100%);
   }
 
   .menu[data-screen='help'] .actions {
@@ -515,10 +511,6 @@ kbd {
 
   .menu[data-screen='start'] .menu__panel {
     padding: 20px;
-  }
-
-  .menu[data-screen='start'] .logo {
-    font-size: 40px;
   }
 
   .vehicle__card {

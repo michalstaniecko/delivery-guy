@@ -115,7 +115,7 @@ Gra jest też aplikacją na iOS i Androida (`ios/`, `android/`), opakowaną prze
 npm run mobile:ios       # buduje grę i otwiera projekt w Xcode
 npm run mobile:android   # buduje grę i otwiera projekt w Android Studio
 npm run mobile:sync      # sama gra do obu projektów, po każdej zmianie w kodzie
-npx tsx tools/mobile/icons.ts   # ikony z modelu dostawczaka
+npx tsx tools/mobile/icons.ts   # ikony z logo zapisanego w index.html
 ```
 
 Potrzebne są Node 24, Xcode 26 lub nowszy i Android Studio z SDK 37. Na własnym iPhonie Xcode wymaga wybrania swojego konta w „Signing & Capabilities”. Identyfikator `com.rattletown.app` można zmienić tylko przed pierwszą publikacją w sklepach.
