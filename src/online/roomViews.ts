@@ -1,3 +1,4 @@
+import { crewColour } from '../core/crew/crew';
 import { parseVehicleId, VEHICLES } from '../core/car/vehicles';
 import { isInPlace, type Place, type Places } from '../core/delivery/places';
 import type { Service } from '../core/delivery/service';
@@ -7,6 +8,7 @@ import { parseMatchMode, type MatchMode } from '../core/match/matchModes';
 import { teamPoints } from '../core/match/matchScore';
 import type { Progress } from '../core/sound/progress';
 import type { PlayerState, RoomState } from '../net/roomState';
+import { claimsIn, crewIn } from './crew';
 import type { MatchHudView } from '../ui/online/MatchHud';
 import type { LobbyPlayer } from '../ui/online/lobbyScreen';
 import type { MatchResultView } from '../ui/online/matchResultScreen';
@@ -18,10 +20,11 @@ export function modeOf({ mode }: Pick<RoomState, 'mode'>): MatchMode {
 }
 
 export function lobbyPlayers({ players, hostId }: RoomState, myId: string): LobbyPlayer[] {
-  return [...players].map(([id, { name, vehicle, isConnected }]) => ({
+  return [...players].map(([id, { name, vehicle, isConnected, colourNumber }]) => ({
     id,
     name,
     vehicle: parseVehicleId(vehicle),
+    colour: crewColour(colourNumber),
     isMe: id === myId,
     isHost: id === hostId,
     isConnected,
@@ -44,10 +47,11 @@ export function matchResult(state: RoomState, myId: string): MatchResultView {
 }
 
 export function scoresIn(state: RoomState, myId: string): MatchHudView['scores'] {
-  const players = [...state.players].map(([id, { name, points }]) => ({
+  const players = [...state.players].map(([id, { name, points, colourNumber }]) => ({
     id,
     name,
     points,
+    colour: crewColour(colourNumber),
     isMe: id === myId,
   }));
   if (modeOf(state) === 'race') return players.sort((a, b) => b.points - a.points);
@@ -55,17 +59,29 @@ export function scoresIn(state: RoomState, myId: string): MatchHudView['scores']
     [...players.map((player) => player.points), state.departedPoints],
     state.missedCount,
   );
-  return [{ id: 'team', name: 'Razem', points, isMe: true }];
+  return [{ id: 'team', name: 'Razem', points, colour: undefined, isMe: true }];
+}
+
+/** In a race everyone sees the friends' points instead. */
+export function friendsIn(state: RoomState, myId: string): MatchHudView['friends'] {
+  if (modeOf(state) === 'race') return [];
+  return crewIn(state, myId)
+    .filter(({ isMe }) => !isMe)
+    .map(({ id, name, colour }) => {
+      const { parcelsOnBoard } = state.players.get(id)!;
+      return { id, name, colour, parcelsOnBoard };
+    });
 }
 
 /** The most urgent first. */
-export function ordersIn(
-  { orders, patienceSeconds, round }: RoomState,
-  places: Places,
-): MatchHudView['orders'] {
+export function ordersIn(state: RoomState, places: Places, myId: string): MatchHudView['orders'] {
+  const { orders, patienceSeconds, round } = state;
+  const claims = claimsIn(state, crewIn(state, myId));
   return [...orders]
     .map(([id, { placeId, secondsLeft }]) => ({
       id: `${round}-${id}`,
+      orderId: id,
+      claimant: claims.get(placeId),
       name: places.deliveries.find((place) => place.id === placeId)?.name ?? placeId,
       secondsLeft,
       share: secondsLeft / Math.max(1, patienceSeconds),

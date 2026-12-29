@@ -117,8 +117,8 @@ Po każdej zmianie: `npm run verify`, a potem zrzut ekranu z gry (Playwright, `w
 **Kolory aut.** Tekstura pokazuje lakier w kolorze kluczowym, czystej zieleni `00FF00`, a gra podmienia go na farbę podczas rysowania (`vehicleShaders.ts`). Dzięki temu jeden plik daje dowolnie wiele kolorów, a kurz, rdza, szyby i odbicia zostają. Skutki:
 
 - Nic innego na aucie nie może być zielone, bo też zmieni kolor. Dotyczy to też żółtej zieleni.
-- Kolor auta w ruchu wynika z numeru pojazdu (`trafficPaint`), więc w grze online każdy widzi ten sam. Gracze z takim samym autem dostają kolejne kolory z listy (`crewPaints`).
-- Pierwszy kolor auta gracza jest jego zwykłym kolorem i trafia na kartę w menu. Po jego zmianie zrób karty od nowa (`render.sh karty`).
+- Kolor auta w ruchu wynika z numeru pojazdu (`trafficPaint`), więc w grze online każdy widzi ten sam. W grze online każdy gracz ma własny kolor bez względu na auto (`src/core/crew/crew.ts`): pomarańczowy, morski albo kremowy. Ten sam kolor ma podpis nad autem, strzałka na radarze i zlecenie, do którego gracz jedzie.
+- Auto gracza ma w `paints.json` jeden kolor, ten z jazdy solo i z karty w menu. Po jego zmianie zrób karty od nowa (`render.sh karty`).
 
 **Uszkodzenia aut** liczy ten sam shader, bo każde z sześciu miejsc auta gnie się osobno i stopniowo. Wierzchołki modelu przesuwają się do środka, a kolor dostaje fałdy, rdzę i goły metal. Skutki:
 

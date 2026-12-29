@@ -1,7 +1,9 @@
 import { HANDS_OFF } from '../core/car/input';
 import { DEFAULT_VEHICLE } from '../core/car/vehicles';
 import type { Level } from '../core/map/level';
+import { freeColourNumber } from '../core/crew/crew';
 import {
+  claimOrder,
   createMatch,
   stepMatch,
   withoutPlayer,
@@ -15,7 +17,7 @@ import { InputQueue } from '../core/netplay/inputQueue';
 import { NET_RULES, TICK_SECONDS } from '../core/netplay/netRules';
 import type { MatchRecord, NewMatch } from './matchRecord';
 import { clearMatch, publishMatch } from './publishMatch';
-import { fieldOf, readInputFrame, readMode, readName, readVehicle } from './requests';
+import { fieldOf, readClaim, readInputFrame, readMode, readName, readVehicle } from './requests';
 import { PlayerState, type RoomState } from './roomState';
 
 export interface MatchRoomSetup {
@@ -56,6 +58,9 @@ export class MatchRoom {
     const player = new PlayerState();
     player.name = readName(options) || this.unusedName();
     player.vehicle = readVehicle(fieldOf(options, 'vehicle')) ?? DEFAULT_VEHICLE;
+    player.colourNumber = freeColourNumber(
+      [...this.state.players.values()].map(({ colourNumber }) => colourNumber),
+    );
     this.inputQueues.set(id, new InputQueue());
     this.state.players.set(id, player);
     if (!this.state.hostId) this.state.hostId = id;
@@ -70,6 +75,7 @@ export class MatchRoom {
   drop(id: string): void {
     this.state.players.get(id)!.isConnected = false;
     this.inputQueues.get(id)?.clear();
+    if (this.match) this.match = claimOrder(this.match, id, undefined);
   }
 
   reconnect(id: string): void {
@@ -94,6 +100,13 @@ export class MatchRoom {
       case 'vehicle': {
         const vehicle = readVehicle(message);
         if (vehicle && !this.match) this.state.players.get(id)!.vehicle = vehicle;
+        return;
+      }
+      case 'claim': {
+        const orderId = readClaim(message);
+        if (this.match && orderId !== undefined) {
+          this.match = claimOrder(this.match, id, orderId ?? undefined);
+        }
         return;
       }
       case 'mode': {

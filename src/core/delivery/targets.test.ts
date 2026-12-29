@@ -31,6 +31,13 @@ describe('chooseTargets', () => {
     expect(chosen.filter(({ isNearest }) => isNearest).map(({ id }) => id)).toEqual(['B']);
   });
 
+  it('marks the chosen target instead of the nearest', () => {
+    const chosen = { ...target('A', 5000, 900), isChosen: true };
+    const [first, second] = chooseTargets([chosen, target('B', 0, 400)], WINDOW, 'all');
+    expect(first).toMatchObject({ id: 'A', isNearest: true });
+    expect(second).toMatchObject({ id: 'B', isNearest: false });
+  });
+
   it.each(['all', 'nearest', 'off'] as const)('mode %s keeps a permanent target', (mode) => {
     const depot = { ...target('depot', -5000, 100), isPermanent: true };
     const chosen = chooseTargets([depot, target('A', 5000, 900)], WINDOW, mode);

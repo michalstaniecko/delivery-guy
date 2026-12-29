@@ -1,7 +1,7 @@
 {
-  "sport": ["#2f8f46", "#c8372d", "#1d4e7a"],
-  "pickup": ["#c8372d", "#1d4e7a", "#f28a1c"],
-  "van": ["#1d4e7a", "#2f8f46", "#c8372d"],
+  "sport": ["#2f8f46"],
+  "pickup": ["#c8372d"],
+  "van": ["#1d4e7a"],
   "hatchback": ["#f2b705", "#c8372d", "#f6f4ee", "#7dbb3c", "#2e8c8a"],
   "sedan": ["#2e8c8a", "#1d4e7a", "#c8372d", "#dde6e4", "#4a5560"],
   "estate": ["#8e1f2f", "#1f6b3f", "#1d4e7a", "#a9b0b7", "#f6f4ee"],

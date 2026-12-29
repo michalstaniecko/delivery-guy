@@ -22,6 +22,8 @@ export const PlayerState = schema(
   {
     name: t.string().default(''),
     vehicle: t.string().default(''),
+    /** Stays the same for as long as the player is in the room, see `crewColour`. */
+    colourNumber: t.uint8().default(0),
     /** False while the player may still come back. */
     isConnected: t.boolean().default(true),
     /** Last input that the server has used for the car. */
@@ -91,7 +93,12 @@ export const PropState = schema(
 export type PropState = SchemaType<typeof PropState>;
 
 export const OrderState = schema(
-  { placeId: t.string().default(''), secondsLeft: t.uint16().default(0) },
+  {
+    placeId: t.string().default(''),
+    secondsLeft: t.uint16().default(0),
+    /** Id of the player who is on the way there, or empty. */
+    claimedBy: t.string().default(''),
+  },
   'OrderState',
 );
 export type OrderState = SchemaType<typeof OrderState>;

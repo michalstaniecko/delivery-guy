@@ -8,7 +8,8 @@ import type { CityMap } from '../../core/map/cityMap';
 import type { ScreenRect } from '../../core/screenRect';
 import { HUD_TEXT_STYLE } from '../hud/hudStyle';
 import { showWithScene } from '../hud/showWithScene';
-import { drawCar, drawDepot, drawDot, INK } from './minimapMarks';
+import type { CrewGuidance } from './crewGuidance';
+import { drawCar, drawDepot, drawDot, drawFriend, INK } from './minimapMarks';
 import { drawMinimapGround, type MinimapGround } from './minimapGround';
 import './minimap.css';
 
@@ -16,7 +17,7 @@ const GRID_TURN = Math.PI / 4;
 const DISC = { colour: '22, 34, 46', alpha: 0.72, solidShare: 0.8 } as const;
 const STREET_ALPHA = 0.95;
 /** Half of the width that a mark takes, border included. */
-const MARK_RADIUS = { nearest: 10.5, depot: 8.5, other: 6.5 } as const;
+const MARK_RADIUS = { nearest: 10.5, claimed: 9.5, depot: 8.5, other: 6.5 } as const;
 const LABEL_FONT = `600 13px ${HUD_TEXT_STYLE.fontFamily}`;
 const LABEL_HEIGHT = 15;
 /** Beside the circle, for names of targets at its edge. */
@@ -57,7 +58,12 @@ export class Minimap {
     this.isShown = false;
   }
 
-  show(area: ScreenRect, targets: readonly GuidedTarget[], car: CarState): void {
+  show(
+    area: ScreenRect,
+    targets: readonly GuidedTarget[],
+    car: CarState,
+    crew: CrewGuidance,
+  ): void {
     this.isShown = true;
     const density = window.devicePixelRatio;
     // Painting the same picture again would only take time.
@@ -66,11 +72,13 @@ export class Minimap {
       density,
       car.position,
       car.heading,
-      targets.map(({ id, isNearest }) => [id, isNearest]),
+      targets.map(({ id, isNearest }) => [id, isNearest, crew.claims.get(id)]),
+      crew.friends.map((friend) => [friend.colour, friend.car.position, friend.car.heading]),
+      crew.myColour,
     ]);
     if (picture === this.painted) return;
     this.painted = picture;
-    this.paint(this.prepareCanvas(area, density), area, targets, car, density);
+    this.paint(this.prepareCanvas(area, density), area, targets, car, crew, density);
   }
 
   /** Returns a context whose origin is the top left corner of `area`. */
@@ -99,6 +107,7 @@ export class Minimap {
     area: ScreenRect,
     targets: readonly GuidedTarget[],
     car: CarState,
+    { claims, friends, myColour }: CrewGuidance,
     density: number,
   ): void {
     const projection = new MinimapProjection({ ...area, x: 0, y: 0 }, car.position);
@@ -116,14 +125,27 @@ export class Minimap {
       byImportance.map((target) => ({
         id: target.id,
         position: tileCenterToWorld(placeCentre(this.places.get(target.id)!)),
-        radius: radiusOf(target),
+        radius: radiusOf(target, claims.has(target.id)),
       })),
     );
     for (const target of [...byImportance].reverse()) {
-      const draw = target.isPermanent ? drawDepot : drawDot;
-      draw(context, marks.get(target.id)!, radiusOf(target));
+      const at = marks.get(target.id)!;
+      const claimant = claims.get(target.id);
+      const radius = radiusOf(target, claimant !== undefined);
+      if (target.isPermanent) drawDepot(context, at, radius);
+      else drawDot(context, at, radius, claimant);
     }
-    drawCar(context, centre, car.heading);
+    const friendMarks = projection.marks(
+      friends.map(({ id, car: { position } }) => ({
+        id,
+        position,
+        radius: MARK_RADIUS.depot,
+      })),
+    );
+    for (const { id, colour, car: friend } of friends) {
+      drawFriend(context, friendMarks.get(id)!, friend.heading, colour);
+    }
+    drawCar(context, centre, car.heading, myColour);
     if (this.hasNames) this.paintNames(context, byImportance, marks, centre, area);
   }
 
@@ -180,8 +202,9 @@ function importanceOf({ isNearest, isPermanent }: GuidedTarget): number {
   return 2 * Number(isNearest) + Number(isPermanent);
 }
 
-function radiusOf({ isNearest, isPermanent }: GuidedTarget): number {
+function radiusOf({ isNearest, isPermanent }: GuidedTarget, isClaimed: boolean): number {
   if (isNearest) return MARK_RADIUS.nearest;
+  if (isClaimed) return MARK_RADIUS.claimed;
   return isPermanent ? MARK_RADIUS.depot : MARK_RADIUS.other;
 }
 

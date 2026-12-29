@@ -6,6 +6,7 @@ import { placeCentre } from '../delivery/places';
 import { tileCenterToWorld } from '../iso';
 import { seededRandom } from '../traffic/random';
 import {
+  claimOrder,
   createMatch,
   MATCH_RULES,
   pointsOf,
@@ -150,5 +151,20 @@ describe('players', () => {
     const left = withoutPlayer({ ...match, players: [earner, ...others] }, earner.id);
     expect(left.departed).toEqual({ points: 300, deliveredCount: 2 });
     expect(withoutPlayer(left, 'nobody')).toBe(left);
+  });
+
+  it('tell the others in a joint shift where they go, until they leave', () => {
+    const match = running();
+    const [order] = match.orders.open;
+    const claimed = claimOrder(match, 'p1', order!.id);
+    expect(claimed.orders.open[0]!.claimedBy).toBe('p1');
+    expect(withoutPlayer(claimed, 'p1').orders.open[0]!.claimedBy).toBeUndefined();
+    const delivered = run(parkAt(claimed, 'p2', order!.placeId), 1);
+    expect(playerOf(delivered, 'p2').deliveredCount).toBe(1);
+  });
+
+  it('keep their way to themselves in a race', () => {
+    const race = running(start(undefined, 'race'));
+    expect(claimOrder(race, 'p1', race.orders.open[0]!.id)).toBe(race);
   });
 });

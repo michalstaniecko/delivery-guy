@@ -4,12 +4,14 @@ import { formatRoomCode } from '../../core/netplay/roomCode';
 import { segmentChoice, vehicleChoice } from '../choices';
 import { actionList, button, el } from '../dom';
 import { VEHICLE_LABELS } from '../vehicleLabels';
+import { colourChip } from './colourChip';
 import { MODE_LABELS, MODE_OPTIONS } from './modeLabels';
 
 export interface LobbyPlayer {
   id: string;
   name: string;
   vehicle: VehicleId;
+  colour: number;
   isMe: boolean;
   isHost: boolean;
   isConnected: boolean;
@@ -127,11 +129,19 @@ function codeInvitation({
   );
 }
 
-function crewMember({ name, vehicle, isMe, isHost, isConnected }: LobbyPlayer): HTMLElement {
+function crewMember({
+  name,
+  vehicle,
+  colour,
+  isMe,
+  isHost,
+  isConnected,
+}: LobbyPlayer): HTMLElement {
   const notes = [isMe && 'ty', isHost && 'gospodarz', !isConnected && 'wraca…'].filter(Boolean);
   return el(
     'li',
     {},
+    colourChip(colour),
     el('b', {}, name),
     ...(notes.length > 0 ? [` (${notes.join(', ')})`] : []),
     el('span', { class: 'crew__vehicle' }, VEHICLE_LABELS[vehicle].name),

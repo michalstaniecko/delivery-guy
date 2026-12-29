@@ -31,6 +31,11 @@ export function readInputFrame(message: unknown): InputFrame | undefined {
   return { seq, input: decodeInput(bits) };
 }
 
+/** Null calls the claim off; undefined means that the message makes no sense. */
+export function readClaim(message: unknown): number | null | undefined {
+  return message === null || isCount(message) ? message : undefined;
+}
+
 export function fieldOf(value: unknown, key: string): unknown {
   return typeof value === 'object' && value !== null
     ? (value as Record<string, unknown>)[key]

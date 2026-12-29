@@ -25,10 +25,12 @@ import { OnlineCity, type CityFrame } from '../../online/OnlineCity';
 import { OnlineError } from '../../online/onlineError';
 import { drawQrCode } from '../../online/qrCode';
 import { createRoom, joinRoom, returnToRoom, tell } from '../../online/rooms';
+import { claimAfterChoosing, claimsIn, crewIn } from '../../online/crew';
 import type { GameRoom } from '../../online/gameRoom';
 import { hostNearby, joinNearby, myAddresses, watchNearbyGames } from '../../online/nearbyRooms';
 import type { LanTarget, NearbyGame } from '../../lan/lanPlugin';
 import {
+  friendsIn,
   lobbyPlayers,
   matchResult,
   modeOf,
@@ -53,6 +55,7 @@ import { MatchHud } from '../../ui/online/MatchHud';
 import { OnlineMenu, type OnlineMenuActions, type OnlineScreen } from '../../ui/online/OnlineMenu';
 import { safeArea } from '../../ui/safeArea';
 import { TouchControls } from '../../ui/TouchControls';
+import type { CrewGuidance } from '../delivery/crewGuidance';
 import { readKeys } from '../car/keyboard';
 import { isModelLoaded, preloadModel, preloadTraffic } from '../car/vehicleModels';
 import { PlaceMarker } from '../delivery/PlaceMarker';
@@ -169,7 +172,7 @@ export class OnlineScene extends Phaser.Scene {
     this.settings = loadSettings();
     this.buildCity(this.level);
     this.touchControls = new TouchControls(this.settings.touchSteering);
-    this.matchHud = new MatchHud();
+    this.matchHud = new MatchHud((orderId) => this.chooseOrder(orderId));
     this.sounds = new GameSounds(this, this.settings.sound);
     this.menu = new OnlineMenu(this.menuActions(), (isOpen) => this.handControlsTo(isOpen));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -227,6 +230,7 @@ export class OnlineScene extends Phaser.Scene {
         )
       : [];
     this.cursors = this.input.keyboard!.createCursorKeys();
+    this.input.keyboard!.on('keydown', (event: KeyboardEvent) => this.chooseOrderWithKey(event));
     const { x, y } = worldToScreen(tileCenterToWorld(spawn.tile));
     this.cameraTarget = this.add.zone(x, y, 1, 1);
     const bounds = this.view.cameraBounds;
@@ -552,6 +556,32 @@ export class OnlineScene extends Phaser.Scene {
     return combineInputs(readKeys(this.cursors), this.touchControls.readInput(car));
   }
 
+  private chooseOrderWithKey({ code, repeat }: KeyboardEvent): void {
+    const digit = /^(?:Digit|Numpad)([1-9])$/.exec(code)?.[1];
+    if (!digit || repeat || !this.room) return;
+    const { state, sessionId } = this.room;
+    const order = ordersIn(state, this.level.delivery!.places, sessionId)[Number(digit) - 1];
+    if (order) this.chooseOrder(order.orderId);
+  }
+
+  private chooseOrder(orderId: string): void {
+    if (!this.room || this.isMenuOpen) return;
+    const claim = claimAfterChoosing(this.room.state, orderId, this.room.sessionId);
+    if (claim !== undefined) tell(this.room, 'claim', claim);
+  }
+
+  private crewGuidance({ state, sessionId }: GameRoom): CrewGuidance {
+    const crew = crewIn(state, sessionId);
+    return {
+      myColour: crew.find(({ isMe }) => isMe)?.colour,
+      claims: claimsIn(state, crew),
+      friends: crew.flatMap(({ id, colour, initial, isMe }) => {
+        const car = this.crewView.cars.get(id);
+        return car && !isMe ? [{ id, colour, initial, car }] : [];
+      }),
+    };
+  }
+
   private drawCity(
     frame: CityFrame | undefined,
     myCar: CarState,
@@ -585,7 +615,7 @@ export class OnlineScene extends Phaser.Scene {
       const status = marker.place === places.depot ? 'depot' : 'address';
       marker.show(isTarget ? status : 'idle');
     }
-    this.guide?.show(targets, myCar, this.settings, layout, dt);
+    this.guide?.show(targets, myCar, this.settings, layout, dt, this.crewGuidance(room));
     this.serviceBar.show(serviceOf(me), myCar);
     this.speedHud.showSpeed(myCar.speed);
     if (state.phase === 'finished') {
@@ -597,8 +627,10 @@ export class OnlineScene extends Phaser.Scene {
       {
         countdown: state.phase === 'countdown' ? state.secondsUntilStart : undefined,
         secondsLeft: state.secondsLeft,
-        orders: ordersIn(state, places),
+        orders: ordersIn(state, places, sessionId),
+        canClaim: modeOf(state) === 'coop',
         scores: scoresIn(state, sessionId),
+        friends: friendsIn(state, sessionId),
         parcelsOnBoard: me.parcelsOnBoard,
         parcelCapacity: VEHICLES[parseVehicleId(me.vehicle)].parcelCapacity,
         objective: pads ? (this.briefObjective.show(objective, dt) ?? '') : objective,

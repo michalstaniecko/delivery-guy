@@ -1,6 +1,8 @@
 import type Phaser from 'phaser';
+import { cssColour } from '../../core/colour';
 import type { EdgeMark } from '../../core/delivery/edgeMarks';
 import { showWithScene } from '../hud/showWithScene';
+import type { Claimant } from './crewGuidance';
 import './edgeNames.css';
 
 const FONT = '700 13px system-ui, sans-serif';
@@ -33,7 +35,11 @@ export class EdgeNames {
     return width;
   }
 
-  show(marks: readonly EdgeMark[], texts: ReadonlyMap<string, string>): void {
+  show(
+    marks: readonly EdgeMark[],
+    texts: ReadonlyMap<string, string>,
+    claims: ReadonlyMap<string, Claimant> = new Map(),
+  ): void {
     this.isShown = marks.length > 0;
     for (const [id, label] of this.labels) {
       label.hidden = !marks.some((mark) => mark.id === id);
@@ -42,7 +48,10 @@ export class EdgeNames {
       const label = this.labelOf(id);
       const text = texts.get(id) ?? '';
       if (label.textContent !== text) label.textContent = text;
+      const claimant = claims.get(id);
       label.classList.toggle('edge-names__name--nearest', isNearest);
+      label.classList.toggle('edge-names__name--claimed', claimant !== undefined);
+      label.style.setProperty('--claimant', claimant ? cssColour(claimant.colour) : '');
       label.style.transform = `translate(${name.x}px, ${name.y}px) translate(-50%, -50%) rotate(${name.angle}rad)`;
     }
   }

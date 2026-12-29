@@ -96,7 +96,7 @@ function layoutBody(window: Size, pads: TouchPads | undefined, safeArea: SafeAre
 }
 
 /** Tickets of an online match stand in a row between the corners, or below them on a phone. */
-const ORDERS = { bottomOnPhone: 234, bottomSideways: 84, narrowWindow: 720 } as const;
+const ORDERS = { bottomOnPhone: 252, bottomSideways: 104, narrowWindow: 720 } as const;
 
 /** The layout for an online match, whose clock and points take up `corner`. */
 export function layoutMatchHud(

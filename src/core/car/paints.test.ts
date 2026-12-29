@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { TRAFFIC_KIND_IDS } from '../traffic/trafficKinds';
-import { crewPaints, trafficPaint, usualPaint } from './paints';
+import { trafficPaint } from './paints';
 import paintsFile from './paints.json';
 import { VEHICLE_IDS } from './vehicles';
 
 describe('paints', () => {
-  it('are colours that every model has several of', () => {
+  it('are colours, several of them for each model in the traffic', () => {
     expect(Object.keys(paintsFile).sort()).toEqual([...VEHICLE_IDS, ...TRAFFIC_KIND_IDS].sort());
+    for (const id of TRAFFIC_KIND_IDS) {
+      expect(paintsFile[id].length).toBeGreaterThanOrEqual(3);
+    }
     for (const colours of Object.values(paintsFile)) {
       expect(new Set(colours).size).toBe(colours.length);
-      expect(colours.length).toBeGreaterThanOrEqual(3);
       for (const colour of colours) expect(colour).toMatch(/^#[0-9a-f]{6}$/);
     }
   });
@@ -20,18 +22,5 @@ describe('trafficPaint', () => {
     const paint = () => Array.from({ length: 40 }, (_, id) => trafficPaint('sedan', id));
     expect(paint()).toEqual(paint());
     expect(new Set(paint()).size).toBe(paintsFile.sedan.length);
-  });
-});
-
-describe('crewPaints', () => {
-  it('tells apart players with the same car', () => {
-    const paints = crewPaints([
-      ['ann', 'van'],
-      ['ben', 'pickup'],
-      ['cat', 'van'],
-    ]);
-    expect(paints.get('ann')).toBe(usualPaint('van'));
-    expect(paints.get('ben')).toBe(usualPaint('pickup'));
-    expect(paints.get('cat')).not.toBe(usualPaint('van'));
   });
 });

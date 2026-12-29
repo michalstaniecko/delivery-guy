@@ -1,7 +1,8 @@
 import type Phaser from 'phaser';
-import { crewPaints, usualPaint } from '../../core/car/paints';
 import type { CarState } from '../../core/car/types';
 import { parseVehicleId } from '../../core/car/vehicles';
+import { cssColour } from '../../core/colour';
+import { crewColour } from '../../core/crew/crew';
 import type { GameRoom } from '../../online/gameRoom';
 import { isModelLoaded } from '../car/vehicleModels';
 import { VehicleSprite } from '../car/VehicleSprite';
@@ -35,10 +36,6 @@ export class CrewView {
       name.destroy();
       this.figures.delete(id);
     }
-    const crew = [...(room?.state.players.entries() ?? [])].map(
-      ([id, { vehicle }]) => [id, parseVehicleId(vehicle)] as const,
-    );
-    const paints = crewPaints(crew);
     for (const [id, car] of cars) {
       const player = room?.state.players.get(id);
       if (!player) continue;
@@ -46,10 +43,14 @@ export class CrewView {
       if (!this.figures.has(id) && !isModelLoaded(this.scene, vehicle)) continue;
       const figure = this.figures.get(id) ?? this.addFigure(id);
       figure.sprite
-        .show(vehicle, car, paints.get(id) ?? usualPaint(vehicle))
+        .show(vehicle, car, crewColour(player.colourNumber))
         .setDepth(depthForWorld(car.position));
       const alpha = player.isConnected ? 1 : AWAY_ALPHA;
       figure.sprite.setAlpha(alpha);
+      const background = cssColour(crewColour(player.colourNumber));
+      if (figure.name.style.backgroundColor !== background) {
+        figure.name.setBackgroundColor(background);
+      }
       figure.name
         .setText(player.name)
         .setPosition(figure.sprite.x, figure.sprite.y - NAME_HEIGHT_ABOVE_CAR)
@@ -60,7 +61,13 @@ export class CrewView {
 
   private addFigure(id: string): Figure {
     const name = this.scene.add
-      .text(0, 0, '', { ...HUD_TEXT_STYLE, fontSize: '16px' })
+      .text(0, 0, '', {
+        fontFamily: HUD_TEXT_STYLE.fontFamily,
+        fontSize: '16px',
+        fontStyle: 'bold',
+        color: HUD_TEXT_STYLE.stroke,
+        padding: { x: 7, y: 2 },
+      })
       .setOrigin(0.5, 1)
       .setDepth(HUD_DEPTH - 1);
     const figure = { sprite: new VehicleSprite(this.scene), name };

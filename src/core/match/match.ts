@@ -21,6 +21,7 @@ import {
   EMPTY_ORDER_BOOK,
   orderPaceOf,
   stepOrders,
+  withClaim,
   withoutOrder,
   type OrderBook,
   type OrderPace,
@@ -130,11 +131,18 @@ export function withoutPlayer(match: Match, id: string): Match {
   return {
     ...match,
     players: match.players.filter((player) => player !== leaving),
+    orders: withClaim(match.orders, id, undefined),
     departed: {
       points: match.departed.points + pointsOf(leaving),
       deliveredCount: match.departed.deliveredCount + leaving.deliveredCount,
     },
   };
+}
+
+/** In a race nobody tells the others where they go. */
+export function claimOrder(match: Match, playerId: string, orderId: number | undefined): Match {
+  if (match.mode !== 'coop') return match;
+  return { ...match, orders: withClaim(match.orders, playerId, orderId) };
 }
 
 export function pointsOf({ earnedByDeliveries, drivingRecord }: MatchPlayer): number {

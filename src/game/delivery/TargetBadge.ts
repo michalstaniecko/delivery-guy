@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { pointAroundBox, type Badge } from '../../core/delivery/badges';
 import type { Size } from '../../core/delivery/targets';
 import { HUD_DEPTH, HUD_TEXT_STYLE, recolourText } from '../hud/hudStyle';
+import { nameWithClaimant, type Claimant } from './crewGuidance';
 import { DELIVERY_COLOURS } from './deliveryStyle';
 
 const HEIGHT = 34;
@@ -25,6 +26,7 @@ export class TargetBadge {
   private readonly frame: Phaser.GameObjects.Graphics;
   private readonly arrow: Phaser.GameObjects.Triangle;
   private readonly name: Phaser.GameObjects.Text;
+  private colour: number;
   private readonly distance: Phaser.GameObjects.Text;
   private metres: number | undefined;
   private hasName = true;
@@ -38,18 +40,19 @@ export class TargetBadge {
 
   constructor(
     scene: Phaser.Scene,
-    name: string,
-    private readonly colour: number,
+    private readonly placeName: string,
+    private readonly usualColour: number,
   ) {
+    this.colour = usualColour;
     const text = (content: string, color: string) =>
       scene.add
         .text(0, 0, content, { ...HUD_TEXT_STYLE, strokeThickness: 0, color, fontSize: '16px' })
         .setOrigin(0, 0.5);
     this.frame = scene.add.graphics();
     this.arrow = scene.add
-      .triangle(0, 0, 0, 0, 0, ARROW.width, ARROW.length, ARROW.width / 2, colour)
+      .triangle(0, 0, 0, 0, 0, ARROW.width, ARROW.length, ARROW.width / 2, usualColour)
       .setStrokeStyle(3, DELIVERY_COLOURS.light);
-    this.name = text(name, TEXT_COLOURS.name).setFontStyle('bold');
+    this.name = text(placeName, TEXT_COLOURS.name).setFontStyle('bold');
     this.distance = text('', TEXT_COLOURS.distance);
     this.container = scene.add
       .container(0, 0, [this.arrow, this.frame, this.name, this.distance])
@@ -71,6 +74,16 @@ export class TargetBadge {
     if (metres === this.metres) return;
     this.metres = metres;
     this.distance.setText(metres === undefined ? '' : `${metres} m`);
+    this.redraw();
+  }
+
+  setClaimant(claimant: Claimant | undefined): void {
+    const colour = claimant?.colour ?? this.usualColour;
+    const name = nameWithClaimant(this.placeName, claimant);
+    if (colour === this.colour && name === this.name.text) return;
+    this.colour = colour;
+    this.arrow.setFillStyle(colour);
+    this.name.setText(name);
     this.redraw();
   }
 

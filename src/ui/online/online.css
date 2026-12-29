@@ -271,7 +271,6 @@
   display: flex;
   gap: 8px;
   padding: 6px 10px 11px;
-  overflow: hidden;
   border-radius: 4px;
   background: var(--paper);
   color: var(--ink);
@@ -287,7 +286,105 @@
   bottom: 0;
   left: 0;
   height: 5px;
+  border-radius: 0 0 0 4px;
   background: var(--served);
+}
+
+/* In a joint shift a ticket tells the others where the player goes. */
+.hud-orders--open .ticket {
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* Reaches halfway to the next ticket, as thumbs are not precise. */
+.hud-orders--open .ticket::after {
+  position: absolute;
+  inset: -4px;
+  content: '';
+}
+
+.ticket__key {
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+.hud-orders:not(.hud-orders--open) .ticket__key {
+  display: none;
+}
+
+.ticket--claimed {
+  box-shadow:
+    0 0 0 2px var(--claimant),
+    0 0 0 3.5px var(--ink);
+}
+
+/* Over the corner, so that the tickets stay where they are when someone takes one. */
+.ticket__claimant {
+  position: absolute;
+  top: -12px;
+  left: -12px;
+  box-sizing: border-box;
+  min-width: 21px;
+  padding: 0 5px;
+  border: 2px solid var(--ink);
+  border-radius: 11px;
+  background: var(--claimant);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 17px;
+  text-align: center;
+}
+
+.ticket__claimant:empty {
+  display: none;
+}
+
+.colour-chip {
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  width: 0.95em;
+  height: 0.95em;
+  margin-right: 5px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  vertical-align: -0.1em;
+}
+
+.crew .colour-chip {
+  align-self: center;
+  width: 18px;
+  height: 18px;
+  margin-right: 2px;
+}
+
+.hud-friends {
+  display: grid;
+  gap: 3px;
+}
+
+.hud-friends li {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.hud-friends .colour-chip {
+  margin: 0;
+}
+
+.hud-friends__name {
+  max-width: 9em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hud-friends .hud-parcel {
+  width: 12px;
+  height: 12px;
 }
 
 .ticket--urgent {
@@ -296,6 +393,10 @@
 
 .ticket--urgent .ticket__bar {
   background: var(--address);
+}
+
+.ticket--mine {
+  background: var(--claimant);
 }
 
 .hud-notice {
@@ -360,13 +461,14 @@
   }
 
   .hud-scores,
+  .hud-friends,
   .ticket {
     font-size: 13px;
   }
 
   .ticket {
     gap: 6px;
-    padding: 4px 8px 8px;
+    padding: 6px 8px 10px;
   }
 
   .hud-objective,
@@ -381,6 +483,12 @@
   .qr {
     width: 116px;
     height: 116px;
+  }
+}
+
+@media (max-height: 480px) {
+  .ticket {
+    padding: 5px 8px 9px;
   }
 }
 

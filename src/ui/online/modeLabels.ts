@@ -3,7 +3,8 @@ import { MATCH_MODES, type MatchMode } from '../../core/match/matchModes';
 export const MODE_LABELS: Record<MatchMode, { name: string; rules: string }> = {
   coop: {
     name: 'Wspólna zmiana',
-    rules: 'Zlecenia spływają na bieżąco, a wy zbieracie punkty razem. Podzielcie się adresami.',
+    rules:
+      'Zlecenia spływają na bieżąco, a wy zbieracie punkty razem. Wybierz zlecenie u góry ekranu, a inni zobaczą, że tam jedziesz.',
   },
   race: {
     name: 'Wyścig kurierów',

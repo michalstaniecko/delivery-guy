@@ -29,3 +29,8 @@
   background: #f6f4ee;
   color: #16222e;
 }
+
+.edge-names__name--claimed {
+  background: var(--claimant);
+  color: #16222e;
+}
