@@ -41,6 +41,9 @@ Utwórz `maps/nazwa.json` i otwórz grę z `?map=nazwa` w adresie. Bez parametru
 | `~`       | woda                                 |
 | `T`       | drzewo na trawniku                   |
 | `1` – `4` | budynek o tylu piętrach, na chodniku |
+| `a` – `f` | magazyn, na chodniku; patrz niżej    |
+
+Magazyn to jedna hala z sześciu kawałków, bo obiekt zajmuje jeden kafelek. Ustaw je zawsze razem, w trzech wierszach: `ab`, `cd`, `ef`. Bramy wychodzą na prawo (`+col`), więc tam zrób plac z drogi (`#`) i na nim pole `depot`. Wjazd i plac o szerokości co najmniej trzech kafelków nie dostają pasów ruchu, więc inne auta tam nie wjeżdżają. Przykład: `maps/zielona-dolina.json`.
 
 ## Elementy uliczne
 
@@ -54,6 +57,7 @@ Znaki w warstwie `street`. Element może stać na każdym kafelku, który nie je
 | `Z`  | znak drogowy          | `G`  | ogródek: stolik z parasolem, krzesła, żywopłot |
 | `B`  | ławka                 | `M`  | stolik z krzesłami, tablica z menu i donica    |
 | `K`  | kosz                  | `R`  | ławka z koszem i donicą                        |
+| `C`  | paleta z paczkami     |      |                                                |
 
 Pojedynczy element obok drogi sam staje przy krawężniku, przodem do jezdni. Zestaw stoi na środku kafelka.
 

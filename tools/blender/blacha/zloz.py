@@ -43,7 +43,7 @@ def zloz_swiat():
         elementy.setdefault(m['element'], []).append((m, kom(calosc, g), kom(cienie, 1)))
     def wpisz(katalog):
         for nazwa, lista in elementy.items():
-            grupa, id_ = nazwa.split('/'); wpis = katalog['objects'][grupa][id_]; r = wspolny_kadr([im for _, im, _ in lista])
+            grupa, id_ = nazwa.split('/'); wpis = katalog['objects'].setdefault(grupa, {}).setdefault(id_, {}); r = wspolny_kadr([im for _, im, _ in lista])
             for m, im, _ in lista: zapisz(im.crop(r), os.path.join(SWIAT, grupa, m['nazwa']+'.webp'))
             c = Image.fromarray(np.max([np.asarray(q) for _, _, q in lista], axis=0)); c = cien(c); rc = wspolny_kadr([c]); plik = f'{id_}-shadow.webp'; zapisz(c.crop(rc), os.path.join(SWIAT, grupa, plik), 80)
             ma_footprint = wpis.get('footprint')

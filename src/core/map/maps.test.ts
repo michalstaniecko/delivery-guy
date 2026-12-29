@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PICKUP } from '../car/carSpec';
 import { headingToVector, tileCenterToWorld, worldToTile, type TileCoord } from '../iso';
+import { buildLaneNetwork, DIRECTIONS } from '../traffic/laneNetwork';
 import type { CityMap } from './cityMap';
 import { parseLevel } from './level';
 import { parseProps } from '../props/propCatalogue';
@@ -82,6 +83,28 @@ describe.each(mapFiles())('%s', (file) => {
         (col === 0 || row === 0 || col === map.cols - 1 || row === map.rows - 1),
     );
     expect(edgeRoads).toEqual([]);
+  });
+});
+
+describe('the depot of zielona-dolina.json', () => {
+  const { map, delivery } = parseLevel(readMapFile('zielona-dolina.json'), legend, catalogue);
+  const { col, row, cols, rows } = delivery!.places.depot;
+  const tiles = Array.from({ length: cols * rows }, (_, i) => ({
+    col: col + (i % cols),
+    row: row + Math.floor(i / cols),
+  }));
+
+  it('is a paved yard that no traffic passes through', () => {
+    const { nodeAt } = buildLaneNetwork(map);
+    for (const tile of tiles) {
+      expect(map.isRoad(tile.col, tile.row)).toBe(true);
+      expect(DIRECTIONS.filter((direction) => nodeAt(tile, direction))).toEqual([]);
+    }
+  });
+
+  it('lies in front of the warehouse', () => {
+    const nextToYard = Array.from({ length: rows }, (_, i) => map.cellAt(col - 2, row + i));
+    expect(nextToYard.map((cell) => cell?.object?.id)).toEqual(['warehouse-2-2', 'warehouse-3-2']);
   });
 });
 
