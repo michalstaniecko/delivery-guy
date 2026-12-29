@@ -16,7 +16,7 @@ Obrazki powstają ze skryptów Blendera. Zanim zmienisz wygląd, przeczytaj [`do
 
 ## Nowa mapa
 
-Utwórz `maps/nazwa.json` i otwórz grę z `?map=nazwa` w adresie. Bez parametru gra otwiera misję, na której gracz skończył. Żeby mapa była miastem w kampanii, dopisz ją z misjami do `src/core/campaign/missions.json`. Żeby była do wyboru w grze online, dopisz ją do `maps.json` (`id` to nazwa pliku bez `.json`).
+Utwórz `maps/nazwa.json` i otwórz grę z `?map=nazwa` w adresie. Bez parametru gra otwiera misję, na której gracz skończył. Żeby mapa była miastem w kampanii, dopisz ją z misjami do `src/core/campaign/missions.json` i dodaj jej obrazek na ekran misji: `public/assets/cities/nazwa.webp` (960×400, wycinek zrzutu z gry). Żeby była do wyboru w grze online, dopisz ją do `maps.json` (`id` to nazwa pliku bez `.json`).
 
 ```json
 {

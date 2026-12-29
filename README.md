@@ -113,7 +113,9 @@ docker/game.Dockerfile
 
 Gra jest też aplikacją na iOS i Androida (`ios/`, `android/`), opakowaną przez [Capacitor](https://capacitorjs.com). Wszystkie pliki są w środku, więc jazda solo działa bez internetu.
 
-„Graj przez hotspot” łączy 2–3 telefony bez internetu, także iPhone'a z Androidem: jedna osoba włącza hotspot, pozostałe łączą się z nim jak z Wi-Fi, a gospodarz tworzy pokój. Miasto liczy wtedy telefon gospodarza, na tych samych zasadach co serwer (`src/net/MatchRoom.ts`). Gra gospodarza pojawia się na liście u znajomych, a gdyby jej tam nie było, wpisują adres z jego ekranu. Gdy gospodarz wyjdzie, mecz się kończy. „Graj online” nie jest jeszcze dostępne w aplikacji.
+„Graj przez hotspot” łączy 2–3 telefony bez internetu, także iPhone'a z Androidem: jedna osoba włącza hotspot, pozostałe łączą się z nim jak z Wi-Fi, a gospodarz tworzy pokój. Miasto liczy wtedy telefon gospodarza, na tych samych zasadach co serwer (`src/net/MatchRoom.ts`). Gra gospodarza pojawia się na liście u znajomych, a gdyby jej tam nie było, wpisują adres z jego ekranu. Gdy gospodarz wyjdzie, mecz się kończy.
+
+„Graj online” działa w aplikacji tak samo jak w przeglądarce, na tym samym serwerze, więc w jednym pokoju mogą być gracze z obu. Link i kod QR z poczekalni otwierają grę w przeglądarce, a w aplikacji wpisuje się kod pokoju. Adresy aplikacja dostaje przy budowaniu: skopiuj `mobile.env.example` do `mobile.env` (plik zostaje na Twoim komputerze) i wpisz `GAME_SERVER_URL` oraz `GAME_PAGE_URL`, bez nich `npm run mobile:sync` się zatrzyma. Zmiana `PROTOCOL_VERSION` wymaga nowej wersji aplikacji, bo starsza nie wejdzie już na serwer.
 
 ```bash
 npm run mobile:ios       # buduje grę i otwiera projekt w Xcode

@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseLevel } from '../map/level';
 import { parseProps } from '../props/propCatalogue';
@@ -26,6 +27,10 @@ describe.each(citiesOf(CAMPAIGN))('$name', ({ map, missions }) => {
       missions.filter(({ bonus }) => !bonus).flatMap(({ deliveries }) => deliveries),
     );
     expect([...visited].sort()).toEqual(delivery.places.deliveries.map(({ id }) => id).sort());
+  });
+
+  it('has a picture for the list of missions', () => {
+    expect(existsSync(`public/assets/cities/${map}.webp`)).toBe(true);
   });
 
   it('offers something more in the full version', () => {

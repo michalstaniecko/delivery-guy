@@ -1,19 +1,36 @@
 import { OnlineError } from './onlineError';
 
-/** File next to the page that tells where its game server is; filled in when it is deployed. */
+/**
+ * File next to the page that tells where its game server is; filled in when the page is deployed
+ * or the app is built.
+ */
 const CONFIG_URL = 'config.json';
 const LOCAL_PORT = 2567;
 
 type PageAddress = Pick<Location, 'protocol' | 'host' | 'hostname'>;
 
-let configured: string | undefined;
+interface GameConfig {
+  /** Empty where no address was set. */
+  gameServer: string;
+  /** Page where friends can play, given where this one is out of their reach. */
+  page: string | undefined;
+}
+
+let configured: GameConfig | undefined;
 
 /** Address of the game server, or undefined where there is none. */
 export async function findGameServer(): Promise<string | undefined> {
   // Kept only once it is known, so that a failed download can be repeated.
-  configured ??= await readConfiguredServer();
-  return configured ? serverAddress(configured, location) : localServer(location);
+  configured ??= await readConfig();
+  const { gameServer } = configured;
+  return gameServer ? serverAddress(gameServer, location) : localServer(location);
 }
+
+/**
+ * Page to which players invite friends. The app is at an address that works only on its own phone,
+ * so it names the page in its config, which is known since it found the game server.
+ */
+export const pageForFriends = (): string => configured?.page ?? location.href;
 
 /** Address to connect to, whichever way it was typed in where the game was deployed. */
 export function serverAddress(typed: string, page: PageAddress): string {
@@ -41,12 +58,15 @@ function misconfigured(typed: string, reason: string): OnlineError {
   return new OnlineError('misconfigured');
 }
 
-/** Throws when there is no connection; empty where no address was set. */
-async function readConfiguredServer(): Promise<string> {
+/** Throws when there is no connection. */
+async function readConfig(): Promise<GameConfig> {
   const response = await fetch(CONFIG_URL, { cache: 'no-cache' });
   if (!response.ok) throw new Error(`${CONFIG_URL}: ${response.status}`);
-  const { gameServer } = (await response.json()) as { gameServer?: unknown };
-  return typeof gameServer === 'string' ? gameServer : '';
+  const { gameServer, page } = (await response.json()) as Record<string, unknown>;
+  return {
+    gameServer: typeof gameServer === 'string' ? gameServer : '',
+    page: typeof page === 'string' ? page : undefined,
+  };
 }
 
 /** A page opened during development, also from a phone in the same network. */

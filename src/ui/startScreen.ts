@@ -29,7 +29,7 @@ export function startScreen(actions: MenuActions, choices: StartChoices): HTMLEl
     actionList(
       button(delivery ? 'Zacznij zmianę' : 'Jedź', actions.play, 'primary'),
       button('Misje', actions.openMissions),
-      ...(actions.playOnline ? [button('Graj online', actions.playOnline)] : []),
+      button('Graj online', actions.playOnline),
       ...(actions.playNearby ? [button('Graj przez hotspot', actions.playNearby)] : []),
       button('Jak grać', actions.openHelp),
       button('Opcje', actions.openOptions),

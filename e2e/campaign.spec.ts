@@ -97,10 +97,11 @@ test('one collision too many breaks fragile parcels and ends the shift', async (
   await expect.poll(async () => (await readShift(page)).phase).toBe('driving');
   const collisions = () =>
     page.evaluate(() => window.__DG__!.getDrivingRecord().offences.collision);
-  for (let before = await collisions(); before < 3; before = await collisions()) {
-    await driveIntoSomeone(page);
-    await expect.poll(collisions).toBeGreaterThan(before);
-  }
+  // The other car may turn off just in time, so one attempt more or less makes no difference.
+  await expect(async () => {
+    if ((await collisions()) < 3) await driveIntoSomeone(page);
+    await expect.poll(collisions, { timeout: 3000 }).toBe(3);
+  }).toPass({ timeout: 90_000 });
   await expect(page.getByRole('heading', { name: 'Paczki się potłukły' })).toBeVisible();
   await expect(button(page, 'Następna misja')).toHaveCount(0);
 });
