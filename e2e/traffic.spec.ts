@@ -1,12 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import { VAN } from '../src/core/car/carSpec';
 import { TRAFFIC_KIND_IDS } from '../src/core/traffic/trafficKinds';
-import { startGame } from './support/game';
+import { FREE_SHIFT, startGame } from './support/game';
 
 const countVehicles = (page: Page) => page.evaluate(() => window.__DG__!.getTraffic().length);
 
 test.beforeEach(async ({ page }) => {
-  await startGame(page, '/', { hasTraffic: true });
+  await startGame(page, FREE_SHIFT, { hasTraffic: true });
 });
 
 test('ten kinds of vehicles drive around the city', async ({ page }, testInfo) => {

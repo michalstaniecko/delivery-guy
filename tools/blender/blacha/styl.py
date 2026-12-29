@@ -59,3 +59,35 @@ MOC_KLUCZA, KAT_KLUCZA, WYPELNIENIE, OTOCZENIE, EKSPOZYCJA = 2.3, 2, .25, .5, -.
 
 # Auta: krotsze i grubsze od prawdziwych, z wiekszymi kolami.
 SKROCENIE_AUTA, SKALA_AUTA = .9, 1.1
+
+# Slad pod trawa przy krawezniku i ksztalt dachow; zmieniaja sie z klimatem.
+ZIEMIA_POD_TRAWA, KEPKA = '7A6244', '2F8F46'
+SNIEG = None              # kolor sniegu na dachach i drzewach albo None
+TYLKO_PLASKIE_DACHY = False
+OZDOBY_TRAWY = ['kwiaty', 'kepki', 'kepki', 'gola_ziemia']
+OZDOBY_CHODNIKA = ['pekniecie_plyt', 'plama', 'liscie', 'chwasty']
+BRUD_TRAWY, BRUD_CHODNIKA = '8A7B45', '66786F'
+
+# Klimat miasta podmienia tylko to, co wypisane; reszta stylu jest wspolna. Pliki trafiaja do public/assets/world/climates.
+KLIMATY = {
+    'pustynia': dict(
+        TRAWA=dict(kolor='E39A2D', r=.5, coat=.3, relief=('fale', 1, .7, .45), wzor=('fale', 1, .62, .3), kolor2='EDB04A'),
+        WODA=dict(kolor='22AFA8', r=.2, coat=1, metal=.35, relief=('fale', 1, .8, .5)),
+        ZIEMIA_POD_TRAWA='A85A24', KEPKA='6C9A3A', KURZ='D08A3C', BRUD_TRAWY='B8641F', BRUD_CHODNIKA='B98A55',
+        OZDOBY_TRAWY=['kepki', 'kamienie', 'kamienie', 'gola_ziemia'], OZDOBY_CHODNIKA=['pekniecie_plyt', 'plama', 'nawiane', 'nawiane'],
+        TYLKO_PLASKIE_DACHY=True,
+        DOMY=[('D9602F', KREM, None), (KREM, MORSKI, None), (ZOLTY, CZERWONY, None), (MORSKI, ZOLTY, None), (CZERWONY, KREM, 'E88F7C')],
+        DRZEWA=[('kaktus', '2F8F46'), ('palma', '2F8F46'), ('kaktus', ZIELEN), ('palma', '7DBB3C'), ('kaktus', '7DBB3C')],
+    ),
+    'zima': dict(
+        TRAWA=dict(kolor='E3EDF3', r=.45, coat=.4, relief=('kropki', 3, .8, .3), wzor=('kropki', 3, .3, .08), kolor2='F4F9FB'),
+        CHODNIK=dict(kolor='86A9BD', r=.35, coat=.4, relief=('plyty', 1, 1, .12), wzor=('plyty', 1, .5, .3), kolor2='64879C'),
+        WODA=dict(kolor='3F8FC4', r=.12, coat=1, metal=.35, relief=('fale', 1, .5, .3)),
+        SNIEG='F1F7FA', ZIEMIA_POD_TRAWA='A9C0CF', KEPKA='F4F9FB', KURZ='E6EFF4', BRUD_TRAWY='B4CBDA', BRUD_CHODNIKA='D5E3EB',
+        OZDOBY_TRAWY=['kepki', 'kepki', 'kamienie'], OZDOBY_CHODNIKA=['pekniecie_plyt', 'nawiane', 'nawiane', 'nawiane'],
+        DRZEWA=[('choinka', '2F8F46'), ('kula', '2F8F46'), ('choinka', ZIELEN), ('choinka', '2E8C8A'), ('kula', ZIELEN)],
+    ),
+}
+def zastosuj(klimat):
+    """Wolana przez baza.py, zanim inne skrypty wezma stad kolory."""
+    if klimat: globals().update(KLIMATY[klimat])

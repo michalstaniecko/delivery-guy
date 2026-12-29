@@ -30,6 +30,15 @@ export interface ShiftResult {
   points: number;
   breakdown: ScoreBreakdown;
   stars: 0 | 1 | 2 | 3;
+  /** The car crashed more often than the parcels could take, which costs every star. */
+  isCargoBroken: boolean;
+}
+
+export function isCargoBroken(
+  { offences }: Pick<DrivingRecord, 'offences'>,
+  { maxCollisions = Infinity }: ShiftGoals,
+): boolean {
+  return offences.collision > maxCollisions;
 }
 
 export function scoreShift(
@@ -40,6 +49,7 @@ export function scoreShift(
 ): ShiftResult {
   const delivered = deliveredIds.length;
   const secondsUsed = goals.durationSeconds - secondsLeft;
+  const isBroken = isCargoBroken(record, goals);
   const breakdown: ScoreBreakdown = {
     parcels: delivered * SCORE_RULES.pointsPerParcel,
     time: delivered === total ? Math.floor(secondsLeft) * SCORE_RULES.pointsPerSecondLeft : 0,
@@ -56,7 +66,8 @@ export function scoreShift(
     secondsUsed,
     points: sumUp(breakdown),
     breakdown,
-    stars: starsFor(delivered, total, secondsUsed <= goals.threeStarSeconds),
+    stars: isBroken ? 0 : starsFor(delivered, total, secondsUsed <= goals.threeStarSeconds),
+    isCargoBroken: isBroken,
   };
 }
 

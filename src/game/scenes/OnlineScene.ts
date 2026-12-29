@@ -79,9 +79,10 @@ import { trackLoading } from '../trackLoading';
 import { CityMapView } from '../world/CityMapView';
 import {
   createLevel,
+  DEFAULT_MAP,
+  mapNameInAddress,
   listMaps,
   preloadWorld,
-  requestedMapName,
   type DrawnLevel,
 } from '../world/worldAssets';
 import { HudScene } from './HudScene';
@@ -94,7 +95,7 @@ const ADDRESS_CHECK_MS = 2000;
 
 /** A game with friends in one city, from the room's code to the result. */
 export class OnlineScene extends Phaser.Scene {
-  private mapName = requestedMapName();
+  private mapName = mapNameInAddress() ?? DEFAULT_MAP;
   /** Where to go back to when another map fails to load. */
   private workingMapName: string | undefined;
   private room: GameRoom | undefined;

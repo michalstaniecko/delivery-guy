@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseWorldElements, pickVariant, type WorldElementsFile } from './elements';
-import { readElementsFile, worldFileExists } from './worldFiles';
+import { inClimate, parseWorldElements, pickVariant, type WorldElementsFile } from './elements';
+import { climates, readClimateFile, readElementsFile, worldFileExists } from './worldFiles';
 
 const file: WorldElementsFile = {
   groundSheet: {
@@ -125,6 +125,33 @@ describe('the game’s world elements', () => {
   it('only refer to images that exist', () => {
     const { images, groundSheet } = parseWorldElements(readElementsFile());
     expect(images.length).toBeGreaterThan(0);
+    expect([...images, groundSheet.image].filter((image) => !worldFileExists(image))).toEqual([]);
+  });
+});
+
+describe('inClimate', () => {
+  const { groundSheet } = file;
+  const oak = { images: ['snowy-oak.png'], anchor: [12, 34], outline: [[0, 0]] } as const;
+
+  it('takes the look from the climate and the behaviour from the usual elements', () => {
+    const snowy = inClimate(file, 'winter', { groundSheet, objects: { trees: { oak } } });
+    const { images, legend, groundSheet: ground } = parseWorldElements(snowy);
+    expect(images).toEqual(['climates/winter/trees/snowy-oak.png']);
+    expect(ground.image).toBe('climates/winter/ground.webp');
+    expect(legend.o?.object).toMatchObject({ solid: true, anchor: { x: 12, y: 34 } });
+  });
+
+  it('rejects a climate without images of an element', () => {
+    expect(() => inClimate(file, 'winter', { groundSheet, objects: {} })).toThrow(/'oak'/);
+  });
+});
+
+describe.each(climates())('climate %s', (climate) => {
+  const { images, groundSheet } = parseWorldElements(
+    inClimate(readElementsFile(), climate, readClimateFile(climate)),
+  );
+
+  it('has every image that it lists', () => {
     expect([...images, groundSheet.image].filter((image) => !worldFileExists(image))).toEqual([]);
   });
 });

@@ -83,14 +83,14 @@ def przybrudzenie(x, y, z, kolor, moc, ziarno):
     maska = licz('MULTIPLY', wezel('ShaderNodeMapRange', szum, .36, .74, interpolation_type='SMOOTHSTEP')[0], wezel('ShaderNodeMapRange', od_srodka, KAFEL*.49, KAFEL*.3, interpolation_type='SMOOTHSTEP')[0])
     L.new(licz('MULTIPLY', maska, moc), next(n for n in N if n.type == 'BSDF_PRINCIPLED').inputs['Alpha'])
     s = KAFEL*.49; box('brud', (x-s, x+s), (y-s, y+s), (z+.004, z+.008), m, 0)
-BRUD = {'grass': ('8A7B45', .3, WYSOKOSC_TRAWY+.045), 'road': ('1D262D', .3, 0), 'sidewalk': ('66786F', .34, WYSOKOSC_CHODNIKA)}   # kolor, moc, wysokosc; trawa jest tloczona, wiec wyzej
+BRUD = {'grass': (BRUD_TRAWY, .3, WYSOKOSC_TRAWY+.045), 'road': ('1D262D', .3, 0), 'sidewalk': (BRUD_CHODNIKA, .34, WYSOKOSC_CHODNIKA)}   # kolor, moc, wysokosc; trawa jest tloczona, wiec wyzej
 def ozdoba(rodzaj, kol, wie, powierzchnia, ziarno):
     x0, y0 = (kol+.5)*KAFEL, -(wie+.5)*KAFEL
     if powierzchnia in BRUD: kolor, moc, z = BRUD[powierzchnia]; przybrudzenie(x0, y0, z, kolor, moc, ziarno)
     if rodzaj == 'kwiaty':
         for dx, dy, k in ((-.9, .5, KREM), (-.2, 1.1, KREM), (.6, -.7, ZOLTY), (1.2, .1, KREM)): kula((x0+dx, y0+dy, WYSOKOSC_TRAWY), .2, lakier(k), .5, 12); kula((x0+dx, y0+dy, WYSOKOSC_TRAWY+.08), .09, lakier(ZOLTY if k == KREM else KREM), .6, 10)
     elif rodzaj == 'kepki':
-        for dx, dy, r in ((-.5, .4, .34), (.1, .1, .26), (.75, .7, .3)): kula((x0+dx, y0+dy, WYSOKOSC_TRAWY-.03), r, lakier('2F8F46'), .8, 16)
+        for dx, dy, r in ((-.5, .4, .34), (.1, .1, .26), (.75, .7, .3)): kula((x0+dx, y0+dy, WYSOKOSC_TRAWY-.03), r, lakier(KEPKA), .8, 16)
     elif rodzaj == 'studzienka':
         x, y = x0+KAFEL*.24, y0+KAFEL*.24; walec(x, y, 0, .5, .02, M('22303A', .5), 0, 28); walec(x, y, 0, .4, .035, M('6E7B84', .35, metal=1), .01, 28)
         for i in (-1, 0, 1): box('rowek', (x-.24, x+.24), (y+i*.15-.03, y+i*.15+.03), (.03, .04), M('22303A', .6), 0)
@@ -116,17 +116,21 @@ def ozdoba(rodzaj, kol, wie, powierzchnia, ziarno):
             o = box('lisc', (-.13, .13), (-.07, .07), (0, .025), lakier(('B5652B', 'D99A2B', '8C5A2E')[i % 3]), .01); o.location = (x0+dx, y0+dy, WYSOKOSC_CHODNIKA); o.rotation_euler.z = i*1.9
     elif rodzaj == 'chwasty':
         for dx, dy, r in ((-.9, .02, .13), (-.6, -.05, .09), (.05, .7, .12), (.02, .35, .08), (.8, .04, .1)): kula((x0+dx, y0+dy, WYSOKOSC_CHODNIKA-.02), r, lakier('4C7F36'), .9, 10)
+    elif rodzaj == 'kamienie':
+        for dx, dy, r, k in ((-.6, .3, .3, 'A9B0AE'), (-.2, .05, .2, '8C969A'), (.8, -.4, .24, 'A9B0AE'), (.5, .8, .13, '8C969A')): kula((x0+dx, y0+dy, WYSOKOSC_TRAWY-.02), r, M(k, .5, .3), .75, 8)
+    elif rodzaj == 'nawiane':   # piasek albo snieg z pobocza
+        for dx, dy, r in ((-.7, .5, .55), (-.1, .75, .4), (.55, .3, .3), (.8, -.6, .22)): kula((x0+dx, y0+dy, WYSOKOSC_CHODNIKA-.05), r, M(TRAWA['kolor'], .6), .28, 20)
     elif rodzaj == 'gola_ziemia':
-        for dx, dy, r in ((0, 0, .62), (.6, .25, .42), (-.55, -.2, .38), (.2, -.55, .26)): plama(x0+dx, y0+dy, WYSOKOSC_TRAWY-.0, r, M('7A6244', .9), .09)
+        for dx, dy, r in ((0, 0, .62), (.6, .25, .42), (-.55, -.2, .38), (.2, -.55, .26)): plama(x0+dx, y0+dy, WYSOKOSC_TRAWY-.0, r, M(ZIEMIA_POD_TRAWA, .9), .09)
         for dx, dy, r in ((.1, .1, .1), (.5, .3, .07), (-.4, -.25, .08)): kula((x0+dx, y0+dy, WYSOKOSC_TRAWY+.08), r, M('A9B0AE', .7), .6, 10)
 def plama(x, y, z, r, m, grubosc=.012): walec(x, y, z, r, grubosc, m, 0, 26).scale.y = .8
 def rysa(x0, y0, z, punkty, szer, m):
     for (ax, ay), (bx, by) in zip(punkty, punkty[1:]):
         d = math.hypot(bx-ax, by-ay); o = box('rysa', (-d/2-szer/3, d/2+szer/3), (-szer/2, szer/2), (0, .012), m, 0); o.location = (x0+(ax+bx)/2, y0+(ay+by)/2, z); o.rotation_euler.z = math.atan2(by-ay, bx-ax)
 OZDOBY = {   # None: czyste pole, brud: samo przybrudzenie, za kazdym razem inne
-    'grass': [None]*2+['brud']*3+['kwiaty', 'kepki', 'kepki', 'gola_ziemia'],
+    'grass': [None]*2+['brud']*3+OZDOBY_TRAWY,
     'road': [None]*3+['brud']*6+['studzienka', 'olej', 'lata', 'pekniecie', 'hamowanie_kol', 'hamowanie_wie'],
-    'sidewalk': [None]*3+['brud']*5+['pekniecie_plyt', 'plama', 'liscie', 'chwasty'],
+    'sidewalk': [None]*3+['brud']*5+OZDOBY_CHODNIKA,
     'water': [None, None, 'fala'],
 }
 
@@ -150,7 +154,7 @@ plyta(z(TRAWA_, DROGA_, CHODNIK_), -1.2, 0, M(**DROGA), 0, .03)
 plyta(z(TRAWA_, CHODNIK_), -.2, .012, M(BLOTO_PRZY_KRAWEZNIKU, .85), .3, .004); plyta(z(TRAWA_, CHODNIK_), -.2, .02, M(BLOTO_PRZY_KRAWEZNIKU_2, .85), .13, .004)
 plyta(z(TRAWA_, CHODNIK_), -.2, WYSOKOSC_CHODNIKA-.03, M(KRAWEZNIK, .3, .6), 0, .05)
 plyta(z(TRAWA_, CHODNIK_), -.2, WYSOKOSC_CHODNIKA, M(**CHODNIK), -SZEROKOSC_KRAWEZNIKA, .03)
-plyta(z(TRAWA_), -.2, WYSOKOSC_CHODNIKA+.03, M('7A6244', .9), -SZEROKOSC_KRAWEZNIKA-.01, .02)
+plyta(z(TRAWA_), -.2, WYSOKOSC_CHODNIKA+.03, M(ZIEMIA_POD_TRAWA, .9), -SZEROKOSC_KRAWEZNIKA-.01, .02)
 plyta(z(TRAWA_), -.2, WYSOKOSC_TRAWY, M(**TRAWA), -SZEROKOSC_KRAWEZNIKA-.12, .1)
 
 KOMORKA = (256, 128); wierszy = -(-len(uklady)//KOLUMN); czesci = -(-wierszy//WIERSZY_NA_RENDER)

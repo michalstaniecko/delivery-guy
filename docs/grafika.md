@@ -43,6 +43,12 @@ Kolory śladów (kurz `8C7A62`, rdza `9A4F2A`, sadza `39352F`, goła blacha `A3A
 
 Różowy zostaw adresom: ma się odcinać od wszystkiego na mapie.
 
+### Klimaty
+
+Miasto może mieć inny klimat: `pustynia` albo `zima`. Klimat podmienia tylko to, co wypisane w `KLIMATY` w `styl.py`: podłoże, drzewa, kolory domów, kurz i śnieg. Auta, magazyn, znaki, rzeczy uliczne i światło są wspólne. Zasady stylu obowiązują bez zmian. Piasek jest nasyconym pomarańczem (`E39A2D`), a nie beżem, śnieg to chłodna biel (`E3EDF3`), a kurz na ścianach przyjmuje kolor podłoża.
+
+Gra bierze z klimatu tylko wygląd (`climates/<klimat>/elements.json`). To, od czego auto się odbija, zawsze pochodzi z głównego `elements.json`, więc serwer nie musi znać klimatu.
+
 ## Gdzie co zmienić
 
 | Chcę zmienić                                         | Plik                                                                                                                          |
@@ -56,6 +62,7 @@ Różowy zostaw adresom: ma się odcinać od wszystkiego na mapie.
 | Światło, odbicia i cień aut w grze                   | `src/game/car/vehicleShaders.ts` (bez Blendera)                                                                               |
 | Kolory, w których jeżdżą auta                        | `src/core/car/paints.json` (bez Blendera)                                                                                     |
 | Wygląd wgnieceń i zdartej farby po zderzeniu         | `src/game/car/vehicleShaders.ts` (bez Blendera); jak mocno gnie się auto: `src/core/car/damage.ts`                            |
+| Wygląd pustyni i zimy                                | słownik `KLIMATY` w `styl.py`; kaktus i palma w `drzewa.py`                                                                   |
 | Siła zabrudzeń i odprysków                           | słowniki `ZUZYCIE_*` w `styl.py`, na ziemi `BRUD` w `podloze.py`                                                              |
 | Olej, łaty, pęknięcia, liście, chwasty               | `ozdoba` i `OZDOBY` w `tools/blender/blacha/podloze.py`                                                                       |
 | Starta farba na jezdni, rdza na latarniach           | `STRIPE_WEAR` w `groundOverlay.ts`, `CHIPS` i `DUST` w `src/game/props/propTextures.ts`                                       |
@@ -85,6 +92,16 @@ tools/blender/blacha/render.sh modele van sedan
 # Po zmianie auta gracza: obrazki do wyboru auta w menu.
 tools/blender/blacha/render.sh karty van && python tools/blender/blacha/zloz.py van
 ```
+
+Klimat renderuje się tymi samymi poleceniami z `--klimat`, a pliki trafiają do `public/assets/world/climates/`:
+
+```bash
+tools/blender/blacha/render.sh podloze --klimat zima && tools/blender/blacha/render.sh swiat --klimat zima
+python tools/blender/blacha/zloz.py swiat podloze --klimat zima
+npx prettier --write public/assets/world/climates
+```
+
+Po zmianie wspólnego budynku lub magazynu wyrenderuj też oba klimaty.
 
 `render.sh` celowo używa dwóch wątków i najniższego priorytetu, żeby dało się pracować na komputerze. Nie uruchamiaj kilku renderów naraz. Same wybrane modele zrobi np. `render.sh swiat magazyn` (początek nazwy), a `zloz.py swiat` nie ruszy wtedy pozostałych; podaj cały element, bo jego warianty mają wspólny kadr. Do szybkiego podglądu dodaj `--probki 8 --out /inny/katalog`. Po zmianie samych cieni wystarczy `--tylko-cienie` (działa z `swiat`).
 

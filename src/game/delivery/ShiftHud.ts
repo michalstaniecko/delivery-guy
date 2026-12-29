@@ -9,22 +9,36 @@ import { DELIVERY_COLOURS } from './deliveryStyle';
 
 /** Sizes of the corner, and how far below its top each line starts. */
 const CORNER = {
-  normal: { clockSize: 40, lineSize: 18, deliveriesTop: 44, parcelsTop: 74, parcel: 22, gap: 6 },
+  normal: {
+    clockSize: 40,
+    lineSize: 18,
+    deliveriesTop: 44,
+    parcelsTop: 74,
+    pointsTop: 104,
+    parcel: 22,
+    gap: 6,
+  },
   withTouchButtons: {
     clockSize: 28,
     lineSize: 15,
     deliveriesTop: 29,
     parcelsTop: 32,
+    pointsTop: 50,
     parcel: 14,
     gap: 4,
   },
 } as const;
-const POINTS_TOP = 104;
 const COUNT_GAP = 8;
 const OBJECTIVE_PADDING = { x: 16, y: 8 } as const;
 const OBJECTIVE_BACKGROUND = 'rgba(22, 34, 46, 0.85)';
 const LAST_SECONDS = 30;
 const LAST_SECONDS_COLOUR = '#ff8f7a';
+
+interface Collisions {
+  count: number;
+  /** Undefined unless the parcels are fragile. */
+  limit: number | undefined;
+}
 
 /**
  * Clock, points, parcels on board and deliveries in the upper right corner, and what to do next.
@@ -59,6 +73,7 @@ export class ShiftHud {
   show(
     shift: ShiftState,
     points: number,
+    collisions: Collisions,
     places: Places,
     { clock, objective }: Pick<HudLayout, 'clock' | 'objective'>,
     hasTouchButtons: boolean,
@@ -84,9 +99,9 @@ export class ShiftHud {
       .setText(hasTouchButtons ? `${delivered}/${total}` : `Dostawy: ${delivered} z ${total}`);
     this.drawParcels(shift, right - parcelsWidth, top + corner.parcelsTop, corner);
     this.points
-      .setPosition(right, top + POINTS_TOP)
-      .setVisible(!hasTouchButtons)
-      .setText(`Punkty: ${points}`);
+      .setPosition(right, top + corner.pointsTop)
+      .setText(pointsText(points, collisions, hasTouchButtons));
+    resizeText(this.points, corner.lineSize);
     this.fitObjective(objective.maxWidth, hasTouchButtons);
     const text = this.currentObjective(shift, places, hasTouchButtons, dt);
     this.objective
@@ -134,6 +149,15 @@ export class ShiftHud {
         .strokeRect(x, y, size, size);
     }
   }
+}
+
+function pointsText(
+  points: number,
+  { count, limit }: Collisions,
+  hasTouchButtons: boolean,
+): string {
+  const fragile = limit === undefined ? [] : [`Stłuczki: ${count} (limit ${limit})`];
+  return [...fragile, ...(hasTouchButtons ? [] : [`Punkty: ${points}`])].join(' · ');
 }
 
 function objectiveText(shift: ShiftState, places: Places, hasTouchButtons: boolean): string {

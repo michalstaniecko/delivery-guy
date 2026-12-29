@@ -41,8 +41,7 @@ test('the start screen shows the whole logo', async ({ page }) => {
 
 test('the keyboard alone leads through the help and into the game', async ({ page }) => {
   await openStartScreen(page);
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('ArrowDown');
+  for (let step = 0; step < 3; step++) await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(heading(page, 'Jak grać')).toBeVisible();
   await expect(heading(page, 'Punkty i gwiazdki')).toBeVisible();
@@ -145,9 +144,6 @@ test.describe('on a narrow screen', () => {
 
   test('a label in two lines makes its neighbours just as tall', async ({ page }, testInfo) => {
     await openStartScreen(page);
-    await expectEvenSegments(page, 'Mapa', 'Zielona Dolina (mała)');
-    await testInfo.attach('map', { body: await page.screenshot(), contentType: 'image/png' });
-
     await button(page, 'Opcje').click();
     await expectEvenSegments(page, 'Dźwięk', 'Bez dźwięku');
     await testInfo.attach('options', { body: await page.screenshot(), contentType: 'image/png' });

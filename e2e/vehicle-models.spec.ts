@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { countChangedPixels, countKeyColour } from './support/canvas';
-import { openStartScreen, startGame } from './support/game';
+import { FREE_SHIFT, openStartScreen, startGame } from './support/game';
 
 const OPEN_ROAD = { col: 6, row: 15 };
 /** The pull of a bent wheel turns a car by this much in a small part of a second. */
@@ -69,7 +69,7 @@ test('models are drawn without disturbing the rest of the picture, also one pick
   page.on('console', (message) => {
     if (/GL_INVALID|WebGL: /.test(message.text())) errors.push(message.text());
   });
-  await openStartScreen(page, '/', { hasTraffic: true });
+  await openStartScreen(page, FREE_SHIFT, { hasTraffic: true });
   await page.getByRole('radio', { name: /Sportowe/ }).check({ force: true });
   await page.getByRole('button', { name: 'Zacznij zmianę' }).click();
   await page.waitForTimeout(1000);

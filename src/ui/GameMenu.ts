@@ -1,3 +1,5 @@
+import type { MissionPlace } from '../core/campaign/campaign';
+import { isPassed, nextMission, type CampaignState } from '../core/campaign/progress';
 import type { VehicleId } from '../core/car/vehicles';
 import type { BestResult } from '../core/delivery/bestResult';
 import {
@@ -10,26 +12,28 @@ import {
   type MenuStack,
 } from '../core/menu/menuStack';
 import type { Delivery } from '../core/map/level';
-import type { MapEntry } from '../core/map/mapCatalogue';
 import type { Settings } from '../core/settings/settings';
 import { button, el, withShortcut } from './dom';
 import { helpScreen } from './helpScreen';
 import { pauseScreen, resultScreen, type FinishedShift, type MenuActions } from './homeScreens';
 import './menu.css';
+import './missions.css';
+import { missionsScreen } from './missionsScreen';
 import { optionsScreen } from './optionsScreen';
 import { startScreen } from './startScreen';
 
 export interface GameMenuOptions {
   /** Undefined on a map without places. */
   delivery: Delivery | undefined;
-  maps: readonly MapEntry[];
-  mapId: string;
+  campaign: CampaignState;
+  /** Undefined on a map played outside the campaign. */
+  mission: MissionPlace | undefined;
   vehicle: VehicleId;
   settings: Settings;
   best: BestResult | undefined;
   onSettingsChange(settings: Settings): void;
-  /** Opens another map, with a menu of its own. */
-  onMapChange(id: string): void;
+  /** Opens the city of another mission, with a menu of its own. */
+  onMissionChange(mission: MissionPlace): void;
   /** Returns the record with the chosen car. */
   onVehicleChange(id: VehicleId): BestResult | undefined;
   /** Puts the car and the shift back to the start. */
@@ -45,6 +49,7 @@ export interface GameMenuOptions {
 export class GameMenu {
   private stack: MenuStack = CLOSED_MENU;
   private settings: Settings;
+  private campaign: CampaignState;
   private vehicle: VehicleId;
   private readonly listeners = new AbortController();
   private best: BestResult | undefined;
@@ -68,10 +73,13 @@ export class GameMenu {
       openOptions: () => this.show(openSubScreen(this.stack, 'options')),
       playOnline: options.onPlayOnline,
       playNearby: options.onPlayNearby,
+      openMissions: () => this.show(openSubScreen(this.stack, 'missions')),
+      openFullVersion: undefined,
       openTuning: () => this.options.onOpenTuning(),
       quitToStart: () => this.quitToStart(),
     };
     this.settings = options.settings;
+    this.campaign = options.campaign;
     this.vehicle = options.vehicle;
     this.best = options.best;
     this.pauseButton.classList.add('pause-button');
@@ -103,8 +111,9 @@ export class GameMenu {
     return right < window.innerWidth * 0.6 ? right : 0;
   }
 
-  showResult(finished: FinishedShift, best: BestResult | undefined): void {
+  showResult(finished: FinishedShift, best: BestResult | undefined, campaign: CampaignState): void {
     this.finished = finished;
+    this.campaign = campaign;
     this.best = best;
     this.show(['result']);
   }
@@ -128,6 +137,7 @@ export class GameMenu {
     this.overlay.dataset.screen = screen ?? '';
     this.panel.replaceChildren(...(screen ? this.render(screen) : []));
     this.panel.scrollTop = 0;
+    this.panel.querySelector('.mission[aria-current]')?.scrollIntoView({ block: 'center' });
     this.nameDialog();
     if (screen)
       this.panel.querySelector<HTMLElement>('.button--primary')?.focus({ preventScroll: true });
@@ -143,7 +153,15 @@ export class GameMenu {
       case 'pause':
         return pauseScreen(this.actions);
       case 'result':
-        return this.finished ? resultScreen(this.actions, this.finished, this.best) : [];
+        return this.finished
+          ? resultScreen(this.actions, this.finished, this.best, this.playNext())
+          : [];
+      case 'missions':
+        return missionsScreen(this.campaign, this.options.mission, {
+          chooseMission: this.options.onMissionChange,
+          openFullVersion: this.actions.openFullVersion,
+          goBack,
+        });
       case 'help':
         return helpScreen(this.options.delivery, this.vehicle, goBack);
       case 'options':
@@ -156,15 +174,21 @@ export class GameMenu {
     }
   }
 
+  /** Undefined until the mission just played is passed. */
+  private playNext(): (() => void) | undefined {
+    const { mission, onMissionChange } = this.options;
+    if (!mission || !isPassed(this.campaign.progress, mission.mission.id)) return undefined;
+    const next = nextMission(this.campaign);
+    return next && (() => onMissionChange(next));
+  }
+
   private renderStart(): HTMLElement[] {
-    const { delivery, maps, mapId, onMapChange } = this.options;
+    const { delivery, mission } = this.options;
     return startScreen(this.actions, {
       delivery,
-      maps,
-      mapId,
+      mission,
       vehicle: this.vehicle,
       best: this.best,
-      chooseMap: onMapChange,
       chooseVehicle: (id) => this.changeVehicle(id),
     });
   }
@@ -202,7 +226,9 @@ export class GameMenu {
       document.activeElement !== document.body && !this.panel.contains(document.activeElement);
     if (isUsingAnotherPanel) return;
     const stops = [
-      ...this.panel.querySelectorAll<HTMLElement>('button, input[type=checkbox], input:checked'),
+      ...this.panel.querySelectorAll<HTMLElement>(
+        'button:enabled, input[type=checkbox], input:checked',
+      ),
     ];
     if (stops.length < 2) return;
     event.preventDefault();

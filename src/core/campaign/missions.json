@@ -1,0 +1,283 @@
+{
+  "climates": [
+    {
+      "id": "dolina",
+      "name": "Zielone miasta",
+      "cities": [
+        {
+          "map": "zielona-dolina",
+          "name": "Zielona Dolina",
+          "description": "Małe miasteczko z rzeką w środku. Wszędzie blisko.",
+          "missions": [
+            {
+              "id": "zielona-dolina-1",
+              "name": "Pierwszy dzień",
+              "brief": "Trzy paczki na dobry początek. Zatrzymaj się na różowym polu, żeby oddać paczkę.",
+              "deliveries": ["B", "C", "F"],
+              "traffic": 0.4,
+              "durationSeconds": 90,
+              "threeStarSeconds": 30
+            },
+            {
+              "id": "zielona-dolina-2",
+              "name": "Szkło pani Zosi",
+              "brief": "Pani Zosia i pizzeria czekają na szklanki. Jedź tak, żeby dojechały całe.",
+              "deliveries": ["E", "D", "F"],
+              "traffic": 1,
+              "maxCollisions": 2,
+              "durationSeconds": 90,
+              "threeStarSeconds": 30
+            },
+            {
+              "id": "zielona-dolina-3",
+              "name": "Całe miasteczko",
+              "brief": "Wszystkie adresy naraz. Zaplanuj, co zabrać w pierwszy kurs.",
+              "deliveries": ["A", "B", "C", "D", "E", "F"],
+              "durationSeconds": 180,
+              "threeStarSeconds": 55
+            },
+            {
+              "id": "zielona-dolina-bonus",
+              "name": "Dzień targowy",
+              "brief": "Cała okolica zjechała na targ. Sześć paczek, zatłoczone ulice i mniej czasu.",
+              "deliveries": ["A", "B", "C", "D", "E", "F"],
+              "traffic": 2,
+              "bonus": true,
+              "durationSeconds": 120,
+              "threeStarSeconds": 60
+            }
+          ]
+        },
+        {
+          "map": "zakole",
+          "name": "Zakole",
+          "description": "Duże miasto nad rzeką. Adresy są daleko od siebie.",
+          "missions": [
+            {
+              "id": "zakole-1",
+              "name": "Północny brzeg",
+              "brief": "Cztery adresy po północnej stronie miasta. Długie proste, ale mało mostów.",
+              "deliveries": ["A", "B", "C", "D"],
+              "durationSeconds": 150,
+              "threeStarSeconds": 60
+            },
+            {
+              "id": "zakole-2",
+              "name": "Leki do apteki",
+              "brief": "Ampułki nie lubią wstrząsów. Omijaj inne auta.",
+              "deliveries": ["E", "F", "G", "H"],
+              "maxCollisions": 2,
+              "durationSeconds": 160,
+              "threeStarSeconds": 60
+            },
+            {
+              "id": "zakole-3",
+              "name": "Wielka zmiana",
+              "brief": "Osiem paczek na wszystkich końcach miasta.",
+              "deliveries": ["A", "B", "C", "D", "E", "F", "G", "H"],
+              "durationSeconds": 240,
+              "threeStarSeconds": 110
+            },
+            {
+              "id": "zakole-bonus",
+              "name": "Godziny szczytu",
+              "brief": "Wszyscy wracają z pracy, a Ty masz osiem kruchych paczek.",
+              "deliveries": ["A", "B", "C", "D", "E", "F", "G", "H"],
+              "traffic": 2,
+              "maxCollisions": 3,
+              "bonus": true,
+              "durationSeconds": 220,
+              "threeStarSeconds": 120
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pustynia",
+      "name": "Pustynia",
+      "cities": [
+        {
+          "map": "rudy-kanion",
+          "name": "Rudy Kanion",
+          "description": "Górnicze miasteczko przecięte kanionem. Przez wodę prowadzą tylko mosty.",
+          "missions": [
+            {
+              "id": "rudy-kanion-1",
+              "name": "Zachodni brzeg",
+              "brief": "Paczki dla kopalni i okolicy. Piasek zwalnia tak samo jak trawa.",
+              "deliveries": ["A", "B", "C", "D"],
+              "durationSeconds": 120,
+              "threeStarSeconds": 50
+            },
+            {
+              "id": "rudy-kanion-2",
+              "name": "Dynamit",
+              "brief": "Kopalnia zamówiła dynamit, a kuźnia proch. Jedna stłuczka to już dużo.",
+              "deliveries": ["A", "F", "G", "E"],
+              "maxCollisions": 1,
+              "durationSeconds": 130,
+              "threeStarSeconds": 55
+            },
+            {
+              "id": "rudy-kanion-3",
+              "name": "Gorączka złota",
+              "brief": "Ktoś znalazł złoto i wszyscy naraz potrzebują łopat. Siedem adresów.",
+              "deliveries": ["A", "B", "C", "D", "E", "F", "G"],
+              "traffic": 1.4,
+              "durationSeconds": 210,
+              "threeStarSeconds": 90
+            },
+            {
+              "id": "rudy-kanion-bonus",
+              "name": "Ostatni dyliżans",
+              "brief": "Siedem paczek, zanim zajdzie słońce. Tu liczy się każda sekunda.",
+              "deliveries": ["A", "B", "C", "D", "E", "F", "G"],
+              "bonus": true,
+              "durationSeconds": 130,
+              "threeStarSeconds": 80
+            }
+          ]
+        },
+        {
+          "map": "slona-oaza",
+          "name": "Słona Oaza",
+          "description": "Miasto wokół słonego jeziora. Wszystkie drogi prowadzą na okrężną.",
+          "missions": [
+            {
+              "id": "slona-oaza-1",
+              "name": "Dookoła jeziora",
+              "brief": "Cztery adresy blisko jeziora. Okrężną dojedziesz wszędzie.",
+              "deliveries": ["B", "G", "E", "H"],
+              "durationSeconds": 140,
+              "threeStarSeconds": 60
+            },
+            {
+              "id": "slona-oaza-2",
+              "name": "Dzbany z gliny",
+              "brief": "Garncarz wysyła świeże dzbany na krańce miasta. Kruche i drogie.",
+              "deliveries": ["A", "C", "D", "F", "G"],
+              "maxCollisions": 2,
+              "durationSeconds": 200,
+              "threeStarSeconds": 90
+            },
+            {
+              "id": "slona-oaza-3",
+              "name": "Wielki bazar",
+              "brief": "Bazar otwiera się dziś, a ulice już są pełne. Osiem adresów.",
+              "deliveries": ["A", "B", "C", "D", "E", "F", "G", "H"],
+              "traffic": 1.5,
+              "durationSeconds": 270,
+              "threeStarSeconds": 115
+            },
+            {
+              "id": "slona-oaza-bonus",
+              "name": "Karawana",
+              "brief": "Osiem kruchych paczek i najgorszy ruch na pustyni.",
+              "deliveries": ["A", "B", "C", "D", "E", "F", "G", "H"],
+              "traffic": 2,
+              "maxCollisions": 2,
+              "bonus": true,
+              "durationSeconds": 240,
+              "threeStarSeconds": 125
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "zima",
+      "name": "Zima",
+      "cities": [
+        {
+          "map": "sniezna-przelecz",
+          "name": "Śnieżna Przełęcz",
+          "description": "Górska wioska przy krętej drodze. Skrót przez śnieg zwalnia.",
+          "missions": [
+            {
+              "id": "sniezna-przelecz-1",
+              "name": "Przed zamiecią",
+              "brief": "Cztery paczki, zanim zasypie drogę.",
+              "deliveries": ["D", "E", "F", "G"],
+              "durationSeconds": 120,
+              "threeStarSeconds": 50
+            },
+            {
+              "id": "sniezna-przelecz-2",
+              "name": "Bombki na choinkę",
+              "brief": "Szklane bombki dla schroniska i kaplicy. Serpentyny kuszą, żeby się spieszyć.",
+              "deliveries": ["A", "B", "C", "D"],
+              "maxCollisions": 1,
+              "durationSeconds": 140,
+              "threeStarSeconds": 60
+            },
+            {
+              "id": "sniezna-przelecz-3",
+              "name": "Wigilia",
+              "brief": "Siedem prezentów, od lodowiska aż po wyciąg.",
+              "deliveries": ["A", "B", "C", "D", "E", "F", "G"],
+              "traffic": 1.4,
+              "durationSeconds": 230,
+              "threeStarSeconds": 115
+            },
+            {
+              "id": "sniezna-przelecz-bonus",
+              "name": "Długi weekend",
+              "brief": "Wszyscy jadą na narty. Siedem paczek w korku na serpentynach.",
+              "deliveries": ["A", "B", "C", "D", "E", "F", "G"],
+              "traffic": 2.2,
+              "bonus": true,
+              "durationSeconds": 190,
+              "threeStarSeconds": 120
+            }
+          ]
+        },
+        {
+          "map": "lodowa-zatoka",
+          "name": "Lodowa Zatoka",
+          "description": "Największe miasto, z portem i groblą na wyspę.",
+          "missions": [
+            {
+              "id": "lodowa-zatoka-1",
+              "name": "Port",
+              "brief": "Pięć paczek wokół zatoki. Do latarni prowadzi grobla.",
+              "deliveries": ["A", "C", "D", "F", "H"],
+              "durationSeconds": 150,
+              "threeStarSeconds": 65
+            },
+            {
+              "id": "lodowa-zatoka-2",
+              "name": "Szczepionki",
+              "brief": "Szpital, dworzec i hala czekają na szczepionki. Pudełka znoszą najwyżej dwie stłuczki.",
+              "deliveries": ["I", "G", "E", "B", "F"],
+              "traffic": 1.3,
+              "maxCollisions": 2,
+              "durationSeconds": 190,
+              "threeStarSeconds": 90
+            },
+            {
+              "id": "lodowa-zatoka-3",
+              "name": "Ostatnia zmiana",
+              "brief": "Dziewięć adresów w największym mieście. Po tej zmianie znasz już każdą ulicę.",
+              "deliveries": ["A", "B", "C", "D", "E", "F", "G", "H", "I"],
+              "traffic": 1.5,
+              "durationSeconds": 300,
+              "threeStarSeconds": 135
+            },
+            {
+              "id": "lodowa-zatoka-bonus",
+              "name": "Mistrz kurierów",
+              "brief": "Dziewięć kruchych paczek, pełne ulice, mało czasu. Tylko dla najlepszych.",
+              "deliveries": ["A", "B", "C", "D", "E", "F", "G", "H", "I"],
+              "traffic": 2.2,
+              "maxCollisions": 2,
+              "bonus": true,
+              "durationSeconds": 260,
+              "threeStarSeconds": 140
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

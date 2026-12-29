@@ -5,15 +5,22 @@ interface StartOptions {
   hasTraffic?: boolean;
 }
 
+/** A whole shift with every address, whatever the player has reached in the campaign. */
+export const FREE_SHIFT = '/?map=zielona-dolina';
+
 /** Opens the game and leaves the start screen, so the car is ready to drive. */
-export async function startGame(page: Page, address = '/', options?: StartOptions): Promise<void> {
+export async function startGame(
+  page: Page,
+  address = FREE_SHIFT,
+  options?: StartOptions,
+): Promise<void> {
   await openStartScreen(page, address, options);
   await page.getByRole('button', { name: /Zacznij zmianę|Jedź/ }).click();
 }
 
 export async function openStartScreen(
   page: Page,
-  address = '/',
+  address = FREE_SHIFT,
   { hasTraffic = false }: StartOptions = {},
 ): Promise<void> {
   await page.goto(address);
