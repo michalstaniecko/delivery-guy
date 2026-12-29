@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { pointAroundBox, type Badge } from '../../core/delivery/badges';
 import type { Size } from '../../core/delivery/targets';
 import { HUD_DEPTH, HUD_TEXT_STYLE, recolourText } from '../hud/hudStyle';
-import type { Claimant } from './crewGuidance';
+import { nameWithClaimant, type Claimant } from './crewGuidance';
 import { DELIVERY_COLOURS } from './deliveryStyle';
 
 const HEIGHT = 34;
@@ -79,8 +79,7 @@ export class TargetBadge {
 
   setClaimant(claimant: Claimant | undefined): void {
     const colour = claimant?.colour ?? this.usualColour;
-    const who = claimant?.isMe ? 'Ty' : claimant?.initial;
-    const name = who ? `${this.placeName} · ${who}` : this.placeName;
+    const name = nameWithClaimant(this.placeName, claimant);
     if (colour === this.colour && name === this.name.text) return;
     this.colour = colour;
     this.arrow.setFillStyle(colour);

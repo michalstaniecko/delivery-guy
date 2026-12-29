@@ -13,5 +13,10 @@ export function safeArea(): SafeArea {
 function measure(): SafeArea {
   const style = getComputedStyle(document.documentElement);
   const inset = (edge: keyof SafeArea) => parseFloat(style.getPropertyValue(`--safe-${edge}`)) || 0;
-  return { top: inset('top'), right: inset('right'), bottom: inset('bottom') };
+  return {
+    top: inset('top'),
+    right: inset('right'),
+    bottom: inset('bottom'),
+    left: inset('left'),
+  };
 }

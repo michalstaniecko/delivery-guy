@@ -9,13 +9,14 @@ import {
 import { exitPoint, layoutEdgeMarks, type EdgeMark } from '../../core/delivery/edgeMarks';
 import { placeCentre, type Place, type Places } from '../../core/delivery/places';
 import { chooseTargets, type GuidedTarget } from '../../core/delivery/targets';
-import type { HudLayout } from '../../core/hud/hudLayout';
+import type { EdgeLayout, HudLayout } from '../../core/hud/hudLayout';
 import { TILE_HEIGHT, tileCenterToWorld, worldToScreen, type Vec2 } from '../../core/iso';
 import type { CityMap } from '../../core/map/cityMap';
-import { growRect, type ScreenRect } from '../../core/screenRect';
+import type { ScreenRect } from '../../core/screenRect';
 import type { Settings } from '../../core/settings/settings';
-import { ALONE, type CrewGuidance } from './crewGuidance';
+import { ALONE, nameWithClaimant, type CrewGuidance } from './crewGuidance';
 import { EdgeMarks } from './EdgeMarks';
+import { EdgeNames } from './EdgeNames';
 import { FriendMarks, type FriendMark } from './FriendMarks';
 import { Minimap } from './Minimap';
 import { TargetBadge } from './TargetBadge';
@@ -23,8 +24,6 @@ import { DELIVERY_COLOURS } from './deliveryStyle';
 
 /** From the middle of a place to its badge: up to the top of its area, then clear of the arrow. */
 const ANCHOR_LIFT = { world: TILE_HEIGHT, window: 38 } as const;
-/** From the edge of the window to the middle of the marks along it. */
-const EDGE_MARK_INSET = 8;
 /** How quickly edge marks move to where they should be, per second. */
 const GLIDE_RATE = 14;
 
@@ -48,6 +47,7 @@ export class TargetGuide {
   private readonly minimap: Minimap;
   private readonly edgeMarks: EdgeMarks;
   private readonly friendMarks: FriendMarks;
+  private readonly edgeNames: EdgeNames;
   private shown = NOTHING;
 
   constructor(
@@ -68,6 +68,7 @@ export class TargetGuide {
     this.minimap = new Minimap(hudScene, map, places, options.hasNames);
     this.edgeMarks = new EdgeMarks(hudScene, depot.id);
     this.friendMarks = new FriendMarks(hudScene);
+    this.edgeNames = new EdgeNames(hudScene);
   }
 
   get guidance(): Guidance {
@@ -78,7 +79,7 @@ export class TargetGuide {
     places: readonly Place[],
     car: CarState,
     { guidedTargets, showDistances }: Settings,
-    { badges: badgeArea, badgeScale, minimap }: HudLayout,
+    { badges: badgeArea, badgeScale, minimap, edge }: HudLayout,
     dt: number,
     crew: CrewGuidance = ALONE,
   ): void {
@@ -88,7 +89,10 @@ export class TargetGuide {
       { width, height },
       guidedTargets,
     );
-    const edgeMarks = minimap ? [] : this.markEdge(targets, car, { width, height }, dt);
+    const edgeTexts = this.options.hasNames
+      ? this.nameEdge(targets, showDistances, crew)
+      : undefined;
+    const edgeMarks = edge ? this.markEdge(targets, car, edge, edgeTexts, dt) : [];
     // Beside a minimap there is room for names even where the player does not need them.
     const hasNames = this.options.hasNames || minimap !== undefined || !showDistances;
     for (const { id, distance, isPermanent } of targets) {
@@ -99,7 +103,7 @@ export class TargetGuide {
       badge.setMetres(showDistances ? shownMetres(distance) : undefined);
     }
     const badges = layoutBadges(
-      this.requestBadges(targets, edgeMarks),
+      this.requestBadges(targets, edgeTexts ? [] : edgeMarks),
       badgeArea,
       minimap && this.minimap.occupiedArea(minimap),
     );
@@ -110,6 +114,7 @@ export class TargetGuide {
       );
     }
     this.edgeMarks.show(edgeMarks, crew.claims);
+    this.edgeNames.show(edgeTexts ? edgeMarks : [], edgeTexts ?? new Map(), crew.claims);
     this.friendMarks.show(minimap ? [] : this.markFriends(car, crew, badgeArea));
     if (minimap) {
       this.minimap.show(minimap, targets, car, crew);
@@ -123,22 +128,46 @@ export class TargetGuide {
     for (const badge of this.badges.values()) badge.show(undefined, 0);
     this.edgeMarks.show([]);
     this.friendMarks.show([]);
+    this.edgeNames.show([], new Map());
     this.minimap.hide();
     this.shown = NOTHING;
+  }
+
+  /** Names of the targets out of view; the nearest is also told how far it is. */
+  private nameEdge(
+    targets: readonly GuidedTarget[],
+    showDistances: boolean,
+    { claims }: CrewGuidance,
+  ): Map<string, string> {
+    const { depot, deliveries } = this.places;
+    const names = new Map([depot, ...deliveries].map(({ id, name }) => [id, name]));
+    return new Map(
+      targets
+        .filter(({ isInView }) => !isInView)
+        .map(({ id, isNearest, distance }) => {
+          const metres = isNearest && showDistances ? ` ${shownMetres(distance)} m` : '';
+          return [id, `${nameWithClaimant(names.get(id)!, claims.get(id))}${metres}`];
+        }),
+    );
   }
 
   private markEdge(
     targets: readonly GuidedTarget[],
     car: CarState,
-    window: { width: number; height: number },
+    { frame, obstacles }: EdgeLayout,
+    texts: ReadonlyMap<string, string> | undefined,
     dt: number,
   ): EdgeMark[] {
     return layoutEdgeMarks(
       targets.filter(({ isInView }) => !isInView),
       this.toWindow(car.position),
-      growRect({ x: 0, y: 0, ...window }, -EDGE_MARK_INSET),
+      frame,
       this.shown.edgeMarks,
       1 - Math.exp(-GLIDE_RATE * dt),
+      texts && {
+        widths: new Map([...texts].map(([id, text]) => [id, this.edgeNames.widthOf(text)])),
+        obstacles,
+      },
     );
   }
 
@@ -153,7 +182,7 @@ export class TargetGuide {
     });
   }
 
-  /** Over each target in view, and beside the edge mark of the nearest one. */
+  /** Over each target in view, and beside the mark of the nearest one where marks have no names. */
   private requestBadges(
     targets: readonly GuidedTarget[],
     edgeMarks: readonly EdgeMark[],

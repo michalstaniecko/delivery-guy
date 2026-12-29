@@ -18,10 +18,12 @@ export function freeColourNumber(taken: Iterable<number>): number {
 export function initialsOf(names: readonly string[]): string[] {
   const firsts = names.map((name) => characterAt(name, 0));
   const lasts = names.map((name) => characterAt(name, -1));
-  return names.map((_, i) => {
+  const numbers = names.map((_, i) => String(i + 1));
+  const initials = numbers.map((number, i) => {
     if (isUnique(firsts, i)) return firsts[i]!;
-    return isUnique(lasts, i) ? lasts[i]! : String(i + 1);
+    return isUnique(lasts, i) ? lasts[i]! : number;
   });
+  return new Set(initials).size === names.length ? initials : numbers;
 }
 
 const characterAt = (name: string, index: number) => ([...name].at(index) ?? '').toUpperCase();

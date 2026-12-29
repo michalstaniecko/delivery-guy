@@ -53,16 +53,31 @@ export class RoundedEdge {
     this.length = offset;
   }
 
+  /** The sides without the round corners, as distances along the edge. */
+  get straights(): { start: number; end: number }[] {
+    return this.sides.map(({ offset, length }) => ({ start: offset, end: offset + length }));
+  }
+
   /** Goes round again for a distance below zero or beyond the whole edge. */
   pointAt(distance: number): Vec2 {
-    const along = ((distance % this.length) + this.length) % this.length;
-    const side = this.sides.filter(({ offset }) => offset <= along).at(-1)!;
+    const { side, onSide } = this.locate(distance);
     const { start, direction, length, outward, cornerCentre } = side;
-    const onSide = along - side.offset;
     if (onSide <= length) {
       return { x: start.x + direction.x * onSide, y: start.y + direction.y * onSide };
     }
     return moveBy(cornerCentre, outward + (onSide - length) / this.radius, this.radius);
+  }
+
+  /** Direction out of the rectangle, in radians clockwise from the screen's right. */
+  outwardAt(distance: number): number {
+    const { side, onSide } = this.locate(distance);
+    return side.outward + Math.max(0, onSide - side.length) / this.radius;
+  }
+
+  private locate(distance: number): { side: Side; onSide: number } {
+    const along = ((distance % this.length) + this.length) % this.length;
+    const side = this.sides.filter(({ offset }) => offset <= along).at(-1)!;
+    return { side, onSide: along - side.offset };
   }
 
   /** Distance along the edge of its point nearest to one on or outside the rectangle. */

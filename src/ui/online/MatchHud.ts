@@ -1,5 +1,6 @@
 import { cssColour } from '../../core/colour';
 import { formatClock } from '../../core/delivery/clock';
+import type { Size } from '../../core/delivery/targets';
 import type { HudLayout } from '../../core/hud/hudLayout';
 import type { Notice } from '../../online/notices';
 import { el } from '../dom';
@@ -54,14 +55,28 @@ export class MatchHud {
   private readonly notice = el('div', { class: 'hud-notice', role: 'status' });
   private readonly objective = el('div', { class: 'hud-objective' });
   private readonly countdown = el('div', { class: 'hud-countdown' });
+  private readonly corner = el(
+    'div',
+    { class: 'hud-corner' },
+    this.clock,
+    this.scores,
+    this.parcels,
+    this.friends,
+  );
   private readonly root = el(
     'div',
     { class: 'match-hud' },
-    el('div', { class: 'hud-corner' }, this.clock, this.scores, this.parcels, this.friends),
+    this.corner,
     el('div', { class: 'hud-top' }, this.orders, this.notice),
     this.objective,
     this.countdown,
   );
+  /** Read from an observer, as measuring on every frame would make the browser lay the page out. */
+  private cornerBox: Size = { width: 0, height: 0 };
+  private readonly cornerObserver = new ResizeObserver(([entry]) => {
+    const { width, height } = entry!.contentRect;
+    this.cornerBox = { width, height };
+  });
   private readonly drawn = new Map<HTMLElement, string>();
   private readonly tickets = new Map<string, Ticket>();
 
@@ -69,9 +84,16 @@ export class MatchHud {
   constructor(private readonly onChoose: (orderId: string) => void) {
     this.root.hidden = true;
     document.body.append(this.root);
+    this.cornerObserver.observe(this.corner);
+  }
+
+  /** How much room the clock, the points and the parcels take. */
+  get cornerSize(): Size {
+    return this.cornerBox;
   }
 
   destroy(): void {
+    this.cornerObserver.disconnect();
     this.root.remove();
   }
 

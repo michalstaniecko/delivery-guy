@@ -10,7 +10,7 @@ import { combineInputs, HANDS_OFF } from '../../core/car/input';
 import type { CarInput, CarState } from '../../core/car/types';
 import { parseVehicleId, VEHICLE_IDS, VEHICLES, type VehicleId } from '../../core/car/vehicles';
 import { BriefHint } from '../../core/hud/briefHint';
-import { belowOrders, layoutHud } from '../../core/hud/hudLayout';
+import { layoutMatchHud } from '../../core/hud/hudLayout';
 import { tileCenterToWorld, worldToScreen, type Vec2 } from '../../core/iso';
 import type { Level } from '../../core/map/level';
 import type { MatchMode } from '../../core/match/matchModes';
@@ -189,6 +189,7 @@ export class OnlineScene extends Phaser.Scene {
       getCars: () => this.crewView.cars,
       getRoom: () => this.room?.state,
       getMyId: () => this.room?.sessionId,
+      getGuidance: () => this.guide?.guidance,
       getProps: () => this.city?.frame(secondsNow(), 0)?.props ?? [],
     });
   }
@@ -576,7 +577,7 @@ export class OnlineScene extends Phaser.Scene {
       claims: claimsIn(state, crew),
       friends: crew.flatMap(({ id, colour, initial, isMe }) => {
         const car = this.crewView.cars.get(id);
-        return car && !isMe ? [{ colour, initial, car }] : [];
+        return car && !isMe ? [{ id, colour, initial, car }] : [];
       }),
     };
   }
@@ -607,7 +608,7 @@ export class OnlineScene extends Phaser.Scene {
     const { state, sessionId } = room;
     const { places } = this.level.delivery!;
     const { pads } = this.touchControls;
-    const layout = belowOrders(layoutHud(this.scale, pads, safeArea()), this.scale, safeArea());
+    const layout = layoutMatchHud(this.scale, pads, safeArea(), this.matchHud.cornerSize);
     const targets = targetsOf(state, me, places);
     for (const marker of this.markers) {
       const isTarget = targets.includes(marker.place);

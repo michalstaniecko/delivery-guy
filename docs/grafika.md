@@ -49,6 +49,7 @@ Różowy zostaw adresom: ma się odcinać od wszystkiego na mapie.
 | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | Kolory, światło, materiały, wysokości                | `tools/blender/blacha/styl.py`                                                                                                |
 | Domy, sklepy, znaki na dachach                       | `tools/blender/blacha/budynki.py` (listy `DOMY` i `SKLEPY` w `styl.py`)                                                       |
+| Magazyn                                              | `tools/blender/blacha/magazyn.py`                                                                                             |
 | Drzewa                                               | `tools/blender/blacha/drzewa.py` (lista `DRZEWA`)                                                                             |
 | Trawa, jezdnia, chodnik, woda, krawężniki, płotki    | `tools/blender/blacha/podloze.py`                                                                                             |
 | Auta: lakier, koła, kluczyk, proporcje               | `tools/blender/blacha/bryly_aut.py`; bryły aut w `van_sprites.py`, `pickup_sprites.py`, `sport_sprites.py`, `ruch_uliczny.py` |
@@ -85,7 +86,7 @@ tools/blender/blacha/render.sh modele van sedan
 tools/blender/blacha/render.sh karty van && python tools/blender/blacha/zloz.py van
 ```
 
-`render.sh` celowo używa dwóch wątków i najniższego priorytetu, żeby dało się pracować na komputerze. Nie uruchamiaj kilku renderów naraz. Do szybkiego podglądu dodaj `--probki 8 --out /inny/katalog`. Po zmianie samych cieni wystarczy `--tylko-cienie` (działa z `swiat`).
+`render.sh` celowo używa dwóch wątków i najniższego priorytetu, żeby dało się pracować na komputerze. Nie uruchamiaj kilku renderów naraz. Same wybrane modele zrobi np. `render.sh swiat magazyn` (początek nazwy), a `zloz.py swiat` nie ruszy wtedy pozostałych; podaj cały element, bo jego warianty mają wspólny kadr. Do szybkiego podglądu dodaj `--probki 8 --out /inny/katalog`. Po zmianie samych cieni wystarczy `--tylko-cienie` (działa z `swiat`).
 
 Po każdej zmianie: `npm run verify`, a potem zrzut ekranu z gry (Playwright, `window.__DG__.placeCar`) z domami, wodą, skrzyżowaniem i autem gracza. Oceniaj w skali gry, nie na powiększonym renderze.
 
@@ -100,6 +101,8 @@ Po każdej zmianie: `npm run verify`, a potem zrzut ekranu z gry (Playwright, `w
 - Nowa powierzchnia: dopisz ją do `POWIERZCHNIE` w `podloze.py` i w `elements.json` pod `ground`. Przy pięciu powierzchniach klatek jest 625, więc popraw też podstawę liczenia numerów w `podloze.py`.
 
 **Budynki i drzewa.** Każdy wariant to osobny plik, a wszystkie warianty jednego elementu mają ten sam kadr. `zloz.py` sam wpisuje do `elements.json` listę plików, `anchor`, `outline` i `shadow`. Nie poprawiaj ich ręcznie. Gra losuje wariant dla kafelka.
+
+**Magazyn** jest większy od kafelka, więc `magazyn.py` buduje całą halę i tnie ją na sześć osobnych elementów, które na mapie stoją obok siebie.
 
 **Cienie budynków** (`*-shadow.webp`) są osobno i leżą na podłożu. Gra zbiera je razem i dopiero całość robi przezroczystą, żeby dwa cienie nie dawały ciemniejszej plamy (`GroundView.ts`).
 

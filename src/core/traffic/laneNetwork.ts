@@ -41,6 +41,7 @@ export interface Lane {
 
 export interface LaneNetwork {
   nodes: readonly LaneNode[];
+  /** Tiles with a lane; a yard, paved more than two tiles wide, has none. */
   roadTileCount: number;
   nodeAt(tile: TileCoord, direction: Direction): LaneNode | undefined;
 }
@@ -66,7 +67,10 @@ export function buildLaneNetwork(map: CityMap): LaneNetwork {
   numberJunctions(roadTiles, nodeAt);
   for (const node of nodes.values()) node.exits = findExits(node, nodeAt);
   removeDeadLanes(nodes);
-  return { nodes: [...nodes.values()], roadTileCount: roadTiles.length, nodeAt };
+  const roadTileCount = roadTiles.filter((tile) =>
+    DIRECTIONS.some((direction) => nodeAt(tile, direction)),
+  ).length;
+  return { nodes: [...nodes.values()], roadTileCount, nodeAt };
 }
 
 type NodeLookup = LaneNetwork['nodeAt'];

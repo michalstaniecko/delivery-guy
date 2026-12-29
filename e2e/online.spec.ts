@@ -205,6 +205,50 @@ test('a wrong code is explained', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Zacznij zmianę' })).toBeVisible();
 });
 
+test.describe('on a phone', () => {
+  const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = devices['iPhone 13'];
+  test.use({ viewport, userAgent, deviceScaleFactor, isMobile, hasTouch });
+
+  test('the edge of the window names every target out of view, clear of the buttons', async ({
+    page,
+  }, testInfo) => {
+    await createRoom(page);
+    await page.getByRole('button', { name: 'Zacznij' }).click();
+    const names = page.locator('.edge-names__name:visible');
+    const readMissing = () =>
+      page.evaluate(() => {
+        const { targets, edgeMarks, badges } = window.__DG_ONLINE__!.getGuidance()!;
+        const away = targets.filter(({ isInView }) => !isInView);
+        return {
+          marks: away.length - edgeMarks.length,
+          badges: badges.filter(({ isAtEdge }) => isAtEdge).length,
+        };
+      });
+    await expect(names).not.toHaveCount(0);
+    expect(await readMissing()).toEqual({ marks: 0, badges: 0 });
+    await expect(names.filter({ hasText: /^\D+ \d+ m$/ })).toHaveCount(1);
+    await testInfo.attach('names', { body: await page.screenshot(), contentType: 'image/png' });
+
+    const isCovering = await page.evaluate(() => {
+      const boxes = (selector: string) =>
+        [...document.querySelectorAll(selector)]
+          .map((element) => element.getBoundingClientRect())
+          .filter(({ width }) => width > 0);
+      const solid = boxes('.touch__button, .pause-button, .hud-corner, .ticket');
+      return boxes('.edge-names__name').some((name) =>
+        solid.some(
+          (other) =>
+            name.left < other.right &&
+            other.left < name.right &&
+            name.top < other.bottom &&
+            other.top < name.bottom,
+        ),
+      );
+    });
+    expect(isCovering).toBe(false);
+  });
+});
+
 test('the address of the page given as the game server is reported as a wrong setting', async ({
   page,
 }) => {

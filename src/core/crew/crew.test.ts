@@ -34,6 +34,10 @@ describe('initialsOf', () => {
       ['Ola', 'Ola', 'Łukasz'],
       ['1', '2', 'Ł'],
     ],
+    [
+      ['Kurier 1', 'Kurier 2', '1 na mecie'],
+      ['1', '2', '3'],
+    ],
   ])('tells %j apart as %j', (names, initials) => {
     expect(initialsOf(names)).toEqual(initials);
   });
