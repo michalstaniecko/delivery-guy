@@ -6,6 +6,7 @@ import type { MapEntry } from '../core/map/mapCatalogue';
 import { mapChoice, vehicleChoice } from './choices';
 import { actionList, button, el, field, stars } from './dom';
 import type { MenuActions } from './homeScreens';
+import { logoImage } from './logo';
 import { parcels } from './plural';
 
 export interface StartChoices {
@@ -25,12 +26,7 @@ export function startScreen(actions: MenuActions, choices: StartChoices): HTMLEl
     ? 'Rozwieź paczki pod wszystkie adresy i zdąż przed końcem zmiany.'
     : 'Na tej mapie nie ma paczek ani zegara. Pojeździj po miasteczku, jak długo chcesz.';
   return [
-    el(
-      'h1',
-      { class: 'logo', 'aria-label': 'Rattletown' },
-      'Rattle',
-      el('span', { class: 'logo__tape' }, 'town'),
-    ),
+    el('h1', { class: 'logo', 'aria-label': 'Rattletown' }, logoImage()),
     el('p', { class: 'pitch' }, pitch),
     ...(choices.maps.length > 0 ? [mapChoice(choices.maps, choices.mapId, choices.chooseMap)] : []),
     vehicleChoice(choices.vehicle, choices.chooseVehicle),

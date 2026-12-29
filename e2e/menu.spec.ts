@@ -31,6 +31,14 @@ test('the car stays parked until the player leaves the start screen', async ({ p
   await driveOff(page);
 });
 
+test('the start screen shows the whole logo', async ({ page }) => {
+  await openStartScreen(page);
+  const logo = await page.locator('.logo__image').boundingBox();
+  const shapes = await page.locator('.logo__image use').boundingBox();
+  expect(shapes!.width).toBeGreaterThan(logo!.width * 0.95);
+  expect(shapes!.y + shapes!.height).toBeLessThanOrEqual(logo!.y + logo!.height + 1);
+});
+
 test('the keyboard alone leads through the help and into the game', async ({ page }) => {
   await openStartScreen(page);
   await page.keyboard.press('ArrowDown');
