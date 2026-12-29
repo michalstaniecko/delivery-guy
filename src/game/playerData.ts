@@ -1,3 +1,4 @@
+import { parseProgress, type CampaignProgress } from '../core/campaign/progress';
 import { parseVehicleId, type VehicleId } from '../core/car/vehicles';
 import { parseBestResult, type BestResult } from '../core/delivery/bestResult';
 import { parseSettings, type Settings } from '../core/settings/settings';
@@ -7,6 +8,7 @@ import { MAX_NAME_LENGTH } from '../net/protocol';
 /** Keys keep the game's first name, as a new one would lose what players have already saved. */
 const SETTINGS_KEY = 'delivery-guy:settings';
 const VEHICLE_KEY = 'delivery-guy:vehicle';
+const CAMPAIGN_KEY = 'delivery-guy:campaign';
 const PLAYER_NAME_KEY = 'delivery-guy:player-name';
 const TUNING_KEY = 'delivery-guy:tuning';
 const FULL_VERSION_KEY = 'delivery-guy:full-version';
@@ -20,6 +22,10 @@ export const saveSettings = (settings: Settings): void => save(SETTINGS_KEY, set
 
 export const loadVehicleId = (): VehicleId => parseVehicleId(load(VEHICLE_KEY));
 export const saveVehicleId = (id: VehicleId): void => save(VEHICLE_KEY, id);
+
+export const loadCampaignProgress = (): CampaignProgress => parseProgress(load(CAMPAIGN_KEY));
+export const saveCampaignProgress = (progress: CampaignProgress): void =>
+  save(CAMPAIGN_KEY, progress);
 
 export function loadPlayerName(): string {
   const saved = load(PLAYER_NAME_KEY);

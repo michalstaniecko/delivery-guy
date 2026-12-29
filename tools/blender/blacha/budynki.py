@@ -43,6 +43,7 @@ def _parter(s, dach, swieci):
 def _okno(s, u, z, swieci):
     ram = lakier_domu(KREM); plytka(s, u, z, 1.24, 1.34, ram, .13, .05); plytka(s, u, z, .92, 1.04, lakier_domu(SWIATLO_W_OKNIE if swieci else SZYBA), .16)
     plytka(s, u, z, .09, 1.04, ram, .2, .01); plytka(s, u, z+.12, .92, .09, ram, .2, .01); plytka(s, u, z-.72, 1.45, .16, ram, .3, .04)
+def snieg_na_dachu(): return M(SNIEG, .45, .4)
 def _dach_spadowy(H, kolor):
     g, t, wys = BOK+.24, .8, 1.35; md = lakier_domu(kolor); H += .18
     rog = lambda r, z: [(-r, -r, z), (r, -r, z), (r, r, z), (-r, r, z)]
@@ -51,12 +52,15 @@ def _dach_spadowy(H, kolor):
         for u in (-1.5, -.75, 0, .75, 1.5):   # wytloczone zebra
             dl = 1-max(0, (abs(u)-t)/(g-t)); dol = Vector((u, -g+.04, H+.06)); gora = Vector((u, -g+(g-t)*dl, H+.02+(wys-.02)*dl)); d = gora-dol
             cyl('zebro', (0, 0, 0), .1, d.length, md, 'Z', 14, 0).matrix_local = Matrix.Rotation(strona*math.pi/2, 4, 'Z') @ Matrix.Translation((dol+gora)/2) @ d.to_track_quat('Z', 'Y').to_matrix().to_4x4()
+    if SNIEG:   # zakrywa gore dachu, spod niej widac kolor i zebra
+        a, b, od = 1.72, .86, .52; finish(mesh('snieg', rog(a, H+od)+rog(b, H+wys+.16), [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]), snieg_na_dachu(), .1); md = snieg_na_dachu()
     box('czapa', (-.86, .86), (-.86, .86), (H+1.3, H+1.44), md, .05)
     box('komin', (1.0, 1.5), (.95, 1.45), (H+.3, H+1.7), lakier_domu(CZERWONY if kolor != CZERWONY else GRANAT), .05); box('daszek', (.93, 1.57), (.88, 1.52), (H+1.64, H+1.8), metal_domu(), .04)
 def _dach_plaski(H, kolor, wieza):
     g = BOK+.28; md = lakier_domu(kolor)
     for a, b in (((-g, g), (-g, -g+.24)), ((-g, g), (g-.24, g)), ((-g, -g+.24), (-g, g)), ((g-.24, g), (-g, g))): box('attyka', a, b, (H+.1, H+.62), md, .07, 3)
     for i in range(-2, 3): box('fala', (-g+.3, g-.3), (i*.85-.24, i*.85+.24), (H+.1, H+.3), M('B9C2C8', .3, metal=1, zuzycie=ZUZYCIE_DOMU), .09, 3)
+    if SNIEG: box('snieg', (-g+.26, g-.26), (-g+.26, g-.26), (H+.12, H+.46), snieg_na_dachu(), .12, 3)
     if not wieza: return
     for a in (-.45, .45):
         for b in (-.45, .45): walec(-.5+a, .5+b, H+.2, .07, .9, metal_domu(), 0, 10)
@@ -64,6 +68,8 @@ def _dach_plaski(H, kolor, wieza):
 def _dach_ze_znakiem(H, kolor, sklep):
     g = BOK+.28
     box('dach', (-g, g), (-g, g), (H+.18, H+.46), lakier_domu(kolor), .07, 3); box('pole', (-g+.36, g-.36), (-g+.36, g-.36), (H+.4, H+.5), lakier_domu(KREM), .02)
+    if SNIEG:
+        for x, y, r in ((-g+.5, -g+.5, .55), (g-.45, g-.5, .7), (-g+.45, g-.6, .5)): kula((x, y, H+.42), r, snieg_na_dachu(), .35, 20)
     znak(sklep, H+.48, 1.8)
 
 def budynek(pietra, nr=0, sklep=None):
@@ -82,5 +88,6 @@ def budynek(pietra, nr=0, sklep=None):
         if sklep: markiza(s, PIETRO-.32, 4.0, pasy)
     g = BOK+.28; box('okap', (-g, g), (-g, g), (H-.04, H+.2), lakier_domu(dach), .07, 3)
     if sklep: _dach_ze_znakiem(H, dach, sklep)
-    elif pietra <= 2: _dach_spadowy(H, dach)
+    elif pietra <= 2 and not TYLKO_PLASKIE_DACHY: _dach_spadowy(H, dach)
+    elif pietra <= 2: _dach_plaski(H, dach, False)
     else: _dach_plaski(H, dach, nr % 2 == 0)

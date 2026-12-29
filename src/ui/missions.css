@@ -1,0 +1,155 @@
+.briefing {
+  display: grid;
+  gap: 4px;
+}
+
+.menu .briefing h2 {
+  font-size: 24px;
+}
+
+.briefing__place {
+  color: var(--ink-soft);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.briefing__rule {
+  color: var(--address);
+  font-weight: 600;
+}
+
+.milestone {
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: var(--served);
+  color: #fff;
+  font-weight: 700;
+}
+
+.menu[data-screen='missions'] {
+  justify-items: center;
+  padding-left: 24px;
+}
+
+.menu[data-screen='missions'] .menu__panel {
+  width: min(1060px, 100%);
+}
+
+.climates {
+  display: grid;
+  gap: 24px;
+}
+
+.climate__cities {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 16px;
+}
+
+.city {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  overflow: hidden;
+  padding-bottom: 12px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+}
+
+.city > :not(.city__view) {
+  margin-inline: 12px;
+}
+
+.city__view {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 12 / 5;
+  object-fit: cover;
+  background: var(--paper-shade);
+}
+
+.city--locked {
+  border-color: rgb(22 34 46 / 0.35);
+}
+
+.city--locked .city__view {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.city h4 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block: 0;
+  font-size: 20px;
+}
+
+.city p {
+  font-size: 15px;
+}
+
+.city__done {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--served);
+  color: #fff;
+  font-size: 13px;
+}
+
+.menu .missions {
+  display: grid;
+  gap: 6px;
+  margin-inline: 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.mission {
+  display: grid;
+  grid-template-columns: 1.4em 1fr auto;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 12px;
+  text-align: left;
+}
+
+.mission[aria-current] {
+  background: var(--paper-shade);
+}
+
+.mission:disabled {
+  border-color: rgb(22 34 46 / 0.25);
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+.mission__status {
+  font-size: 14px;
+  font-weight: 400;
+}
+
+/* The way back stays in reach while the cities scroll. */
+.menu[data-screen='missions'] .actions {
+  position: sticky;
+  bottom: -32px;
+  margin: 0 -32px -32px;
+  padding: 12px 32px 24px;
+  background: var(--paper);
+}
+
+@media (max-height: 640px) {
+  .menu[data-screen='missions'] .actions {
+    bottom: -20px;
+    margin: 0 -24px -20px;
+    padding: 10px 24px 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .menu[data-screen='missions'] {
+    padding: 12px;
+  }
+}

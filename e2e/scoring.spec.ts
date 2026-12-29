@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { VAN } from '../src/core/car/carSpec';
-import { startGame } from './support/game';
+import { FREE_SHIFT, startGame } from './support/game';
 
 const HEADING_ALONG_COLS = -Math.PI / 4;
 /** The road past the depot; traffic toward higher columns keeps to the lower of its two rows. */
@@ -58,7 +58,7 @@ test('driving against the traffic costs points and shows up in the result', asyn
 });
 
 test('driving into another vehicle counts as a collision', async ({ page }) => {
-  await startGame(page, '/', { hasTraffic: true });
+  await startGame(page, FREE_SHIFT, { hasTraffic: true });
   await page.keyboard.down('ArrowUp');
   await expect.poll(() => page.evaluate(() => window.__DG__!.getShift()!.phase)).toBe('driving');
   await page.evaluate((spec) => {

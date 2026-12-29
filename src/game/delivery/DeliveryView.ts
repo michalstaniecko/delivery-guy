@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import type { CarState } from '../../core/car/types';
 import type { Places } from '../../core/delivery/places';
-import { currentTargets, type ShiftState } from '../../core/delivery/shift';
+import { currentTargets, type ShiftGoals, type ShiftState } from '../../core/delivery/shift';
 import type { HudLayout } from '../../core/hud/hudLayout';
 import type { CityMap } from '../../core/map/cityMap';
 import type { Settings } from '../../core/settings/settings';
@@ -17,6 +17,7 @@ export interface ShiftProgress {
   drivingRecord: DrivingRecord;
   /** Earned so far. */
   points: number;
+  goals: ShiftGoals;
 }
 
 export interface HudConditions {
@@ -54,7 +55,7 @@ export class DeliveryView {
   }
 
   update(
-    { shift, drivingRecord, points }: ShiftProgress,
+    { shift, drivingRecord, points, goals }: ShiftProgress,
     car: CarState,
     settings: Settings,
     { layout, hasTouchButtons }: HudConditions,
@@ -64,7 +65,8 @@ export class DeliveryView {
     for (const marker of this.markers) marker.show(this.statusOf(marker.place.id, shift, targets));
     this.guide.show(targets, car, settings, layout, dt);
     this.serviceBar.show(shift.service, car);
-    this.hud.show(shift, points, this.places, layout, hasTouchButtons, dt);
+    const collisions = { count: drivingRecord.offences.collision, limit: goals.maxCollisions };
+    this.hud.show(shift, points, collisions, this.places, layout, hasTouchButtons, dt);
     this.conductHud.show(drivingRecord, layout.warningTop, hasTouchButtons);
   }
 

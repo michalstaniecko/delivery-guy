@@ -7,7 +7,9 @@ npm install
 npm run dev      # http://localhost:5173
 ```
 
-Wybierz mapę i auto, a potem rozwieź wszystkie paczki przed końcem zmiany: zatrzymaj się na polu adresu, żeby oddać paczkę, a po kolejne paczki wróć do magazynu, także zanim auto będzie puste.
+Gra prowadzi przez kampanię: sześć miast w trzech klimatach, po trzy misje i jednej dodatkowej w każdym. Misja jest zaliczona od pierwszej gwiazdki i otwiera następną, a zaliczone miasto otwiera kolejne. Misje dodatkowe wymagają pełnej wersji i nigdy nie są potrzebne, żeby przejść dalej. Treść i kolejność misji są w `src/core/campaign/missions.json`, zasady odblokowywania w `src/core/campaign/progress.ts`. Z `?map=nazwa` w adresie gra otwiera dowolną mapę poza kampanią, ze wszystkimi adresami.
+
+Wybierz misję i auto, a potem rozwieź paczki przed końcem zmiany: zatrzymaj się na polu adresu, żeby oddać paczkę, a po kolejne paczki wróć do magazynu, także zanim auto będzie puste.
 
 | Auto      | Prędkość | Paczki | Trawa         |
 | --------- | -------- | ------ | ------------- |
@@ -33,7 +35,7 @@ Grafika ma jeden styl, zabawkę z tłoczonej blachy, i powstaje ze skryptów Ble
 
 Panel dewelopera (**T** albo „Opcje”) zmienia tempo gry, kamerę (w tym jej wysokość i oddalanie przy prędkości, które można wyłączyć), gęstość ruchu ulicznego i parametry aut w trakcie jazdy. Zmiany zostają w tej przeglądarce do przywrócenia domyślnych i nie liczą się do rekordu, a „Kopiuj zmiany” daje listę wartości do wpisania na stałe. Suwaki są w `src/core/tuning/tuning.ts`.
 
-Opcje i rekord zapisują się w przeglądarce (`localStorage`).
+Opcje, rekordy i postęp w kampanii zapisują się w przeglądarce (`localStorage`).
 
 ## Gra online
 

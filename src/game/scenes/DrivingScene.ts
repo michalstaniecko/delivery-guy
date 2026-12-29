@@ -20,9 +20,24 @@ import {
   stepCameraMotion,
   zoomToFit,
 } from '../../core/camera/cameraMotion';
+import { CAMPAIGN, type MissionPlace } from '../../core/campaign/campaign';
+import { missionDelivery } from '../../core/campaign/missionShift';
+import {
+  currentMission,
+  reachedMilestone,
+  withResult,
+  type CampaignState,
+  type Milestone,
+} from '../../core/campaign/progress';
 import { isNewBest, type BestResult } from '../../core/delivery/bestResult';
-import { scoreShift, type ShiftResult } from '../../core/delivery/score';
-import { createShift, startShift, stepShift, type ShiftState } from '../../core/delivery/shift';
+import { isCargoBroken, scoreShift, type ShiftResult } from '../../core/delivery/score';
+import {
+  breakOffShift,
+  createShift,
+  startShift,
+  stepShift,
+  type ShiftState,
+} from '../../core/delivery/shift';
 import { layoutHud } from '../../core/hud/hudLayout';
 import { tileCenterToWorld, worldToScreen, type Vec2 } from '../../core/iso';
 import type { Delivery } from '../../core/map/level';
@@ -49,10 +64,12 @@ import { showLoadError } from '../hud/loadError';
 import { SpeedHud } from '../hud/SpeedHud';
 import {
   loadBestResult,
+  loadCampaignProgress,
   loadSettings,
   loadTuning,
   loadVehicleId,
   saveBestResult,
+  saveCampaignProgress,
   saveSettings,
   saveTuning,
   saveVehicleId,
@@ -66,12 +83,13 @@ import { CityMapView } from '../world/CityMapView';
 import { depthForWorld, GROUND_DEPTH } from '../world/depth';
 import {
   createLevel,
-  listMaps,
+  DEFAULT_MAP,
+  mapNameInAddress,
   preloadWorld,
-  requestedMapName,
   type DrawnLevel,
 } from '../world/worldAssets';
 import { findLanPlugin } from '../../lan/lanPlugin';
+import { hasFullVersion } from '../../store/fullVersion';
 import { safeArea } from '../../ui/safeArea';
 import { HudScene } from './HudScene';
 import { DRIVING_SCENE, INTERNET, NEARBY, ONLINE_SCENE } from './sceneKeys';
@@ -81,9 +99,15 @@ const CAMERA_LERP = 0.12;
 const OUT_OF_SIGHT_MARGIN = 200;
 
 export class DrivingScene extends Phaser.Scene {
-  private mapName = requestedMapName();
-  /** Where to go back to when a map chosen in the menu fails to load. */
-  private workingMapName: string | undefined;
+  private campaign: CampaignState = {
+    campaign: CAMPAIGN,
+    progress: loadCampaignProgress(),
+    hasFullVersion: hasFullVersion(),
+  };
+  /** Undefined on a map from the page address, which is played outside the campaign. */
+  private mission = mapNameInAddress() ? undefined : currentMission(this.campaign);
+  /** Where to go back to when the city of another mission fails to load. */
+  private workingMission: MissionPlace | undefined;
   private level!: DrawnLevel;
   private tuning = loadTuning();
   private gameTuning = tunedGame(this.tuning);
@@ -119,6 +143,10 @@ export class DrivingScene extends Phaser.Scene {
     super(DRIVING_SCENE);
   }
 
+  private get mapName(): string {
+    return this.mission?.city.map ?? mapNameInAddress() ?? DEFAULT_MAP;
+  }
+
   preload(): void {
     trackLoading(this);
     // First, as only the catalogue in it tells how many images are still to come.
@@ -131,11 +159,11 @@ export class DrivingScene extends Phaser.Scene {
   create(): void {
     try {
       this.startLevel(createLevel(this, this.mapName));
-      this.workingMapName = this.mapName;
+      this.workingMission = this.mission;
     } catch (error) {
       console.error(error);
-      if (this.workingMapName !== undefined) {
-        this.openMap(this.workingMapName);
+      if (this.workingMission && this.workingMission !== this.mission) {
+        this.openMission(this.workingMission);
         return;
       }
       showLoadError(this, this.mapName, error);
@@ -143,12 +171,13 @@ export class DrivingScene extends Phaser.Scene {
     }
   }
 
-  private startLevel(level: DrawnLevel): void {
+  private startLevel(city: DrawnLevel): void {
+    const level = this.forMission(city);
     const { map, delivery } = level;
     const hudScene = this.scene.get<HudScene>(HudScene.KEY);
     hudScene.clear();
     this.level = level;
-    this.best = loadBestResult(this.mapName, this.vehicle.id);
+    this.best = this.loadBest();
     this.city = createCity(level);
     this.beginShift();
 
@@ -209,15 +238,30 @@ export class DrivingScene extends Phaser.Scene {
     });
   }
 
+  /** Leaves only the addresses of the mission waiting for a parcel. */
+  private forMission(level: DrawnLevel): DrawnLevel {
+    const { mission } = this;
+    if (!mission) return level;
+    if (!level.delivery) throw new Error(`There is nothing to deliver in '${mission.city.map}'`);
+    return { ...level, delivery: missionDelivery(level.delivery, mission.mission) };
+  }
+
+  /** A mission has one record; outside the campaign, each car has its own on every map. */
+  private loadBest(): BestResult | undefined {
+    return this.mission
+      ? this.campaign.progress[this.mission.mission.id]
+      : loadBestResult(this.mapName, this.vehicle.id);
+  }
+
   private createMenu(): GameMenu {
     return new GameMenu({
       delivery: this.level.delivery,
-      maps: listMaps(this),
-      mapId: this.mapName,
+      campaign: this.campaign,
+      mission: this.mission,
       vehicle: this.vehicle.id,
       settings: this.settings,
       best: this.best,
-      onMapChange: (id) => this.openMap(id),
+      onMissionChange: (mission) => this.openMission(mission),
       onVehicleChange: (id) => this.changeVehicle(id),
       onSettingsChange: (settings) => {
         saveSettings(settings);
@@ -252,8 +296,8 @@ export class DrivingScene extends Phaser.Scene {
     else this.fillRoads();
   }
 
-  private openMap(id: string): void {
-    this.mapName = id;
+  private openMission(mission: MissionPlace): void {
+    this.mission = mission;
     this.scene.restart();
   }
 
@@ -264,7 +308,7 @@ export class DrivingScene extends Phaser.Scene {
     saveVehicleId(id);
     preloadModel(this, id);
     this.load.start();
-    this.best = loadBestResult(this.mapName, id);
+    this.best = this.loadBest();
     this.restart();
     return this.best;
   }
@@ -315,8 +359,13 @@ export class DrivingScene extends Phaser.Scene {
   }
 
   private fillRoads(): void {
-    const density = this.trafficDensityOverride ?? this.gameTuning.trafficDensity;
+    const density = this.trafficDensityOverride ?? this.trafficDensity;
     this.city = withTrafficAround(this.city, density, [this.car], Math.random);
+  }
+
+  private get trafficDensity(): number {
+    const { traffic = 1 } = this.mission?.mission ?? {};
+    return Math.min(1, this.gameTuning.trafficDensity * traffic);
   }
 
   private restart(): void {
@@ -381,17 +430,35 @@ export class DrivingScene extends Phaser.Scene {
         carSeconds: dt,
         props: city.props,
         drivers: waitingDrivers(city),
-        progress: this.shift && progressOf(this.shift, this.drivingRecord),
+        progress: this.shift && this.progressOf(this.shift),
       },
       dt,
     );
+  }
+
+  private progressOf(shift: ShiftState): Progress {
+    const { phase, parcelsOnBoard, deliveredIds, secondsLeft } = shift;
+    const { offences } = this.drivingRecord;
+    const isComplete = deliveredIds.length === this.level.delivery?.places.deliveries.length;
+    return {
+      ending: phase === 'finished' ? (isComplete ? 'complete' : 'over') : undefined,
+      parcelsOnBoard,
+      deliveredCount: deliveredIds.length,
+      offenceCount: OFFENCES.reduce((count, offence) => count + offences[offence], 0),
+      secondsLeft,
+    };
   }
 
   private showDelivery(dt: number): void {
     const { delivery } = this.level;
     if (!this.shift || !delivery) return;
     const { points } = this.score(this.shift, delivery);
-    const progress = { shift: this.shift, drivingRecord: this.drivingRecord, points };
+    const progress = {
+      shift: this.shift,
+      drivingRecord: this.drivingRecord,
+      points,
+      goals: delivery.goals,
+    };
     const { pads } = this.touchControls;
     const hud = {
       layout: layoutHud(this.scale, pads, safeArea()),
@@ -451,6 +518,7 @@ export class DrivingScene extends Phaser.Scene {
       dt,
       this.gameTuning.serviceSeconds,
     );
+    if (isCargoBroken(this.drivingRecord, delivery.goals)) this.shift = breakOffShift(this.shift);
     if (this.shift.phase === 'finished') this.showResult(this.shift, delivery);
   }
 
@@ -461,11 +529,28 @@ export class DrivingScene extends Phaser.Scene {
   private showResult(shift: ShiftState, delivery: Delivery): void {
     const result = this.score(shift, delivery);
     const isRecord = !this.isTestDrive && isNewBest(result, this.best);
-    if (isRecord) {
+    const milestone = this.isTestDrive ? undefined : this.saveToCampaign(result);
+    if (this.mission) this.best = this.loadBest();
+    else if (isRecord) {
       this.best = result;
       saveBestResult(this.mapName, this.vehicle.id, result);
     }
-    this.menu.showResult({ result, isNewBest: isRecord, goals: delivery.goals }, this.best);
+    const { goals } = delivery;
+    const { isTestDrive } = this;
+    this.menu.showResult(
+      { result, isNewBest: isRecord, goals, isTestDrive, milestone },
+      this.best,
+      this.campaign,
+    );
+  }
+
+  private saveToCampaign(result: ShiftResult): Milestone | undefined {
+    if (!this.mission || result.delivered === 0) return undefined;
+    const { campaign, progress: before } = this.campaign;
+    const progress = withResult(before, this.mission.mission.id, result);
+    this.campaign = { ...this.campaign, progress };
+    saveCampaignProgress(progress);
+    return reachedMilestone(campaign, before, progress);
   }
 
   /** The car rolls to a stop by itself once the shift is over. */
@@ -483,16 +568,4 @@ function waitingDrivers({ traffic }: City): WaitingDriver[] {
   return traffic.vehicles.flatMap(({ id, car: { position }, mode }) =>
     mode.type === 'driving' ? [{ id, position, blockedSeconds: mode.blockedSeconds }] : [],
   );
-}
-
-function progressOf(shift: ShiftState, { offences }: DrivingRecord): Progress {
-  const { phase, parcelsOnBoard, deliveredIds, secondsLeft } = shift;
-  const ending = secondsLeft > 0 ? 'complete' : 'over';
-  return {
-    ending: phase === 'finished' ? ending : undefined,
-    parcelsOnBoard,
-    deliveredCount: deliveredIds.length,
-    offenceCount: OFFENCES.reduce((count, offence) => count + offences[offence], 0),
-    secondsLeft,
-  };
 }

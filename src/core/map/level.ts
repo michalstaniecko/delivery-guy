@@ -8,6 +8,8 @@ import { parseCityMap, type CityMap } from './cityMap';
 
 /** Shape of `public/assets/world/maps/*.json`. */
 export interface LevelFile {
+  /** Folder in `climates/` with the look of the city; the green one when left out. */
+  climate?: string;
   spawn: { col: number; row: number; direction: GridDirection };
   /** One string per map row, one character per tile. */
   layout: readonly string[];

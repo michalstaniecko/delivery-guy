@@ -13,6 +13,26 @@ const score = (delivered: number, secondsLeft: number, record = CLEAN_RECORD) =>
     GOALS,
   );
 
+describe('fragile parcels', () => {
+  const crash = (collision: number) => ({
+    ...CLEAN_RECORD,
+    offences: { ...CLEAN_RECORD.offences, collision },
+  });
+  const deliverFragile = (collisions: number) =>
+    scoreShift({ deliveredIds: ['A'], secondsLeft: 100 }, crash(collisions), 1, {
+      ...GOALS,
+      maxCollisions: 2,
+    });
+
+  it('survive as many collisions as they may', () => {
+    expect(deliverFragile(2)).toMatchObject({ stars: 3, isCargoBroken: false });
+  });
+
+  it('cost every star when they break', () => {
+    expect(deliverFragile(3)).toMatchObject({ stars: 0, isCargoBroken: true });
+  });
+});
+
 describe('scoreShift', () => {
   it.each([
     [0, 0, 0, 0],

@@ -1,18 +1,18 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addAds } from './support/adPlugin';
-import { startGame } from './support/game';
+import { CAMPAIGN, startGame } from './support/game';
 import { addStore } from './support/storePlugin';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name });
 const deliveredIds = (page: Page) => page.evaluate(() => window.__DG__!.getShift()!.deliveredIds);
 
 /** The van takes all the parcels at once, and each is handed over in a moment. */
-async function openGameWithShortShifts(page: Page): Promise<void> {
+async function openGameWithShortShifts(page: Page, address?: string): Promise<void> {
   await page.addInitScript(() => {
     localStorage.setItem('delivery-guy:vehicle', '"van"');
     localStorage.setItem('delivery-guy:tuning', '{"game":{"serviceSeconds":0.1}}');
   });
-  await startGame(page);
+  await startGame(page, address);
 }
 
 async function finishShift(page: Page): Promise<void> {
@@ -49,6 +49,19 @@ test('an ad comes after the third shift, and the next one waits until it is clos
   expect(await deliveredIds(page)).not.toEqual([]);
   await button(page, 'Zamknij reklamę').click();
   await expect.poll(() => deliveredIds(page)).toEqual([]);
+});
+
+test('an ad also comes on the way to another mission', async ({ page }) => {
+  test.slow();
+  await addAds(page);
+  await openGameWithShortShifts(page, CAMPAIGN);
+  await playShift(page);
+  await playShift(page);
+  await finishShift(page);
+  await button(page, 'Misje').click();
+  await button(page, 'Pierwszy dzień').click();
+  await button(page, 'Zamknij reklamę').click();
+  await expect(page.getByRole('region', { name: 'Twoja misja' })).toBeVisible();
 });
 
 test('only players with ads can change their consent to them', async ({ page }) => {

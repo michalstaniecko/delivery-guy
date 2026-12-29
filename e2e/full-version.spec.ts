@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openStartScreen } from './support/game';
+import { CAMPAIGN, openStartScreen } from './support/game';
 import { addStore } from './support/storePlugin';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name });
@@ -41,4 +41,16 @@ test('restoring says when there is nothing to restore', async ({ page }) => {
   await button(page, 'Pełna wersja').click();
   await button(page, 'Przywróć zakup').click();
   await expect(page.getByText('nie ma zakupu do przywrócenia')).toBeVisible();
+});
+
+test('the full version bought from a bonus mission opens it at once', async ({ page }) => {
+  await addStore(page);
+  await openStartScreen(page, CAMPAIGN);
+  await button(page, 'Misje').click();
+  await button(page, 'Dzień targowy').click();
+  await button(page, 'Kup za 19,99 zł').click();
+  await expect(page.getByText('Masz pełną wersję')).toBeVisible();
+  await button(page, 'Wróć').click();
+  await button(page, 'Dzień targowy').click();
+  await expect(page.getByRole('region', { name: 'Twoja misja' })).toContainText('Dzień targowy');
 });

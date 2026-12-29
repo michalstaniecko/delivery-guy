@@ -3,17 +3,20 @@ import sys, os, math, argparse, json, time
 TU = os.path.dirname(os.path.abspath(__file__)); BLENDER = os.path.dirname(TU)
 argumenty = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
 p = argparse.ArgumentParser()
-p.add_argument('co', nargs='*'); p.add_argument('--out', default=os.path.join(BLENDER, 'frames', 'blacha'))
+p.add_argument('co', nargs='*'); p.add_argument('--klimat', default='', help='klimat miasta z KLIMATY w styl.py'); p.add_argument('--out')
 p.add_argument('--probki', type=int, default=64)
+p.add_argument('--watki', type=int, default=2, help='domyslnie malo, zeby komputer zostal wolny do pracy')
 p.add_argument('--tylko-cienie', action='store_true', help='zostawia gotowe obrazki modeli, renderuje same cienie')
 p.add_argument('--tylko-siatki', action='store_true', help='modele: bez wypiekania tekstur')
 opcje = p.parse_args(argumenty)
+opcje.out = opcje.out or os.path.join(BLENDER, 'frames', '-'.join(filter(None, ['blacha', opcje.klimat])))
 sys.path[:0] = [TU, BLENDER]
 sys.argv = ['blacha', '--', '--auto', 'sedan']   # scena.py i ruch_uliczny.py czytaja wlasne opcje
 import scena
 from scena import bpy, bmesh, Vector, prof, cyl, mesh, finish, root, C, S
 from mathutils import Matrix
 import styl
+styl.zastosuj(opcje.klimat)
 
 PIKSELE_NA_METR = 256*.4/6                      # skala swiata gry, ta sama co modeli aut
 KAFEL = 128*math.sqrt(.5)/PIKSELE_NA_METR       # bok kafelka w metrach
@@ -191,7 +194,7 @@ def _ustaw_cycles():
             for d in pr.devices: d.use = d.type == typ
             S.cycles.device = 'GPU'; break
     S.cycles.max_bounces = 5; S.cycles.denoiser = 'OPENIMAGEDENOISE'; S.cycles.denoising_use_gpu = True; S.cycles.sample_clamp_indirect = 4
-    S.render.threads_mode = 'FIXED'; S.render.threads = 2; S.render.film_transparent = True; S.render.use_persistent_data = True
+    S.render.threads_mode = 'FIXED'; S.render.threads = opcje.watki; S.render.film_transparent = True; S.render.use_persistent_data = True
     S.view_settings.view_transform = 'Standard'; S.view_settings.exposure = styl.EKSPOZYCJA
     S.render.image_settings.file_format = 'PNG'; S.render.image_settings.color_mode = 'RGBA'
 def renderuj(nazwa, srodek, wymiar, gestosc, probki=None):
