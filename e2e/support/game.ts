@@ -16,9 +16,23 @@ export async function startGame(
   address = FREE_SHIFT,
   options?: StartOptions,
 ): Promise<void> {
-  await openStartScreen(page, address, options);
+  await openBriefing(page, address, options);
   await page.getByRole('button', { name: /Zacznij zmianę|Jedź/ }).click();
 }
+
+/** Opens the game and goes on to the mission, where the player chooses a car. */
+export async function openBriefing(
+  page: Page,
+  address = FREE_SHIFT,
+  options?: StartOptions,
+): Promise<void> {
+  await openStartScreen(page, address, options);
+  await playButton(page).click();
+}
+
+/** The button names the mission too, unlike the ones that lead to a game with others. */
+export const playButton = (page: Page) =>
+  page.getByRole('button', { name: /^Graj(?! online| przez)/ });
 
 export async function openStartScreen(
   page: Page,

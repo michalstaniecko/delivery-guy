@@ -1,5 +1,11 @@
 .briefing {
   display: grid;
+  align-content: start;
+  gap: 14px;
+}
+
+.briefing__task {
+  display: grid;
   gap: 4px;
 }
 

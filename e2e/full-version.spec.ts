@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { CAMPAIGN, openStartScreen } from './support/game';
+import { CAMPAIGN, openStartScreen, playButton } from './support/game';
 import { addStore } from './support/storePlugin';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name });
@@ -16,7 +16,7 @@ test('the player buys the full version once', async ({ page }) => {
   await button(page, 'Kup za 19,99 zł').click();
   await expect(page.getByText('Masz pełną wersję')).toBeVisible();
   await button(page, 'Wróć').click();
-  await expect(button(page, 'Zacznij zmianę')).toBeVisible();
+  await expect(playButton(page)).toBeVisible();
   await expect(button(page, 'Pełna wersja')).toHaveCount(0);
 });
 

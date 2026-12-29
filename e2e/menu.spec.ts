@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openStartScreen, startGame } from './support/game';
+import { openStartScreen, playButton, startGame } from './support/game';
 
 const HEADING_ALONG_COLS = -Math.PI / 4;
 
@@ -26,8 +26,9 @@ test('the car stays parked until the player leaves the start screen', async ({ p
   await page.keyboard.up('ArrowUp');
   expect(await shiftPhase(page)).toBe('ready');
 
-  await button(page, 'Zacznij zmianę').click();
+  await playButton(page).click();
   await expect(heading(page, 'Rattletown')).toBeHidden();
+  await button(page, 'Zacznij zmianę').click();
   await driveOff(page);
 });
 
@@ -46,6 +47,8 @@ test('the keyboard alone leads through the help and into the game', async ({ pag
   await expect(heading(page, 'Jak grać')).toBeVisible();
   await expect(heading(page, 'Punkty i gwiazdki')).toBeVisible();
   await page.keyboard.press('Escape');
+  await expect(playButton(page)).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(button(page, 'Zacznij zmianę')).toBeFocused();
   await page.keyboard.press('Space');
   await driveOff(page);
@@ -65,7 +68,7 @@ test('a pause stops the clock and resumes the same shift', async ({ page }) => {
 
   await button(page, 'Menu').click();
   await button(page, 'Ekran startowy').click();
-  await expect(button(page, 'Zacznij zmianę')).toBeVisible();
+  await expect(playButton(page)).toBeVisible();
   expect(await shiftPhase(page)).toBe('ready');
 });
 

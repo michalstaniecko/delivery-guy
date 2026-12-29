@@ -31,6 +31,7 @@ export const cs: Texts = {
   },
 
   start: {
+    play: 'Hrát',
     startShift: 'Začít směnu',
     drive: 'Jet',
     pitch: 'Rozvez balíky na všechny adresy, než ti skončí směna.',

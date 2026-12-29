@@ -1,6 +1,6 @@
 import { devices, expect, test, type Page } from '@playwright/test';
 import { Fingers, middleOf } from './support/fingers';
-import { openStartScreen, startGame } from './support/game';
+import { openStartScreen, playButton, startGame } from './support/game';
 import { connectPagesAsPhones } from './support/lanPlugin';
 import { addStore } from './support/storePlugin';
 
@@ -98,6 +98,7 @@ test.describe('on a phone', () => {
     await page.getByRole('button', { name: 'Opcje' }).tap();
     await page.getByText('Gałka').tap();
     await page.getByRole('button', { name: 'Wróć' }).tap();
+    await playButton(page).tap();
     await page.getByRole('button', { name: 'Zacznij zmianę' }).tap();
     await expect(pedal(page, 'Skręt w lewo')).toBeHidden();
 
@@ -110,32 +111,42 @@ test.describe('on a phone', () => {
     await testInfo.attach('stick', { body: await page.screenshot(), contentType: 'image/png' });
   });
 
-  test('every way to play leaves the goal of the shift in sight', async ({ page, context }) => {
-    await connectPagesAsPhones(context);
-    await addStore(page);
-    // An iPhone 17 without what its status bar and home bar take.
-    await page.setViewportSize({ width: 402, height: 778 });
-    await openStartScreen(page, '/');
-    await expect(page.getByRole('button', { name: 'Pełna wersja' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Graj przez hotspot' })).toBeVisible();
-
-    const goal = (await page.getByText('Do rozwiezienia').locator('..').boundingBox())!;
-    const start = (await page.getByRole('button', { name: 'Zacznij zmianę' }).boundingBox())!;
-    expect(goal.y + goal.height).toBeLessThanOrEqual(start.y);
-  });
-
   for (const [how, size] of [
     ['upright', PHONE.viewport],
+    // An iPhone SE without what its status bar takes.
+    ['upright and small', { width: 375, height: 647 }],
     ['sideways', SIDEWAYS],
   ] as const) {
-    test(`the start button is in reach on a phone held ${how}`, async ({ page }) => {
+    test(`everything before a mission is in reach on a phone held ${how}`, async ({
+      page,
+      context,
+    }, testInfo) => {
+      await connectPagesAsPhones(context);
+      await addStore(page);
       await page.setViewportSize(size);
       await openStartScreen(page, '/');
+      for (const name of ['Graj przez hotspot', 'Pełna wersja']) {
+        await expect(page.getByRole('button', { name })).toBeVisible();
+      }
+      expect(await readOverflow(page)).toEqual({ across: 0, down: 0 });
+      await testInfo.attach('start', { body: await page.screenshot(), contentType: 'image/png' });
+
+      await playButton(page).tap();
       await expect(page.getByRole('button', { name: 'Zacznij zmianę' })).toBeInViewport({
         ratio: 1,
       });
-      const panel = page.getByRole('dialog');
-      expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+      expect(await readOverflow(page)).toEqual({ across: 0, down: 0 });
+      await testInfo.attach('briefing', {
+        body: await page.screenshot(),
+        contentType: 'image/png',
+      });
     });
   }
 });
+
+/** How far the player would have to scroll the menu. */
+const readOverflow = (page: Page) =>
+  page.getByRole('dialog').evaluate((panel) => ({
+    across: panel.scrollWidth - panel.clientWidth,
+    down: panel.scrollHeight - panel.clientHeight,
+  }));

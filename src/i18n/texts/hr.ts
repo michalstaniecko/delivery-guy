@@ -31,6 +31,7 @@ export const hr: Texts = {
   },
 
   start: {
+    play: 'Igraj',
     startShift: 'Započni smjenu',
     drive: 'Vozi',
     pitch: 'Dostavi pakete na sve adrese prije kraja smjene.',

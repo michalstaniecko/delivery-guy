@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { findStraightSeam } from './support/canvas';
-import { openStartScreen } from './support/game';
+import { startGame } from './support/game';
 
 /** Seams show only where a border falls between screen pixels, so several views are checked. */
 const VIEWS = [
@@ -21,8 +21,7 @@ for (const cameraHeight of [85, 200]) {
       const tuning = { game: { cameraHeight: height } };
       localStorage.setItem('delivery-guy:tuning', JSON.stringify(tuning));
     }, cameraHeight);
-    await openStartScreen(page);
-    await page.getByRole('button', { name: 'Zacznij zmianę' }).click();
+    await startGame(page);
     // Walls, windows and text have straight edges that would pass for seams.
     await page.evaluate(() => window.__DG__!.showOnlyGround());
     for (const tile of VIEWS) {

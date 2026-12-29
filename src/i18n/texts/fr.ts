@@ -31,6 +31,7 @@ export const fr: Texts = {
   },
 
   start: {
+    play: 'Jouer',
     startShift: 'Commencer la tournée',
     drive: 'Rouler',
     pitch: 'Livre des colis à toutes les adresses avant la fin de ta tournée.',

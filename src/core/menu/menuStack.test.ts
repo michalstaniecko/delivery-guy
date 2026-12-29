@@ -15,6 +15,11 @@ describe('stepBack', () => {
     ['returns from the options to the pause menu', ['pause', 'options'], ['pause']],
     ['returns from the help to the start screen', ['start', 'help'], ['start']],
     ['returns from the missions to the result', ['result', 'missions'], ['result']],
+    [
+      'returns from the briefing to the missions it was chosen from',
+      ['start', 'missions', 'briefing'],
+      ['start', 'missions'],
+    ],
     ['stays on the start screen', ['start'], ['start']],
     ['stays on the result', ['result'], ['result']],
   ])('%s', (_name, from, to) => {

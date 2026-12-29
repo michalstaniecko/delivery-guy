@@ -270,7 +270,10 @@ export class DrivingScene extends Phaser.Scene {
       best: this.best,
       screens: this.firstScreens,
       onLanguageChange: (language) => this.changeLanguage(language),
-      onMissionChange: (mission) => this.openMission(mission),
+      onMissionChange: (mission, screens) => {
+        this.firstScreens = screens;
+        this.openMission(mission);
+      },
       onVehicleChange: (id) => this.changeVehicle(id),
       onSettingsChange: (settings) => {
         saveSettings(settings);

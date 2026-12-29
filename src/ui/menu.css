@@ -220,19 +220,10 @@
   gap: 10px;
 }
 
-.menu[data-screen='start'] .actions,
 .actions__more {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-}
-
-.menu[data-screen='start'] .actions > * {
-  flex: 1 1 40%;
-}
-
-.menu[data-screen='start'] .actions > .actions__more {
-  flex-basis: 100%;
 }
 
 .actions__more > .button {
@@ -249,6 +240,13 @@
     600 17px/1.2 system-ui,
     sans-serif;
   cursor: pointer;
+}
+
+.button__detail {
+  display: block;
+  margin-top: 2px;
+  font-size: 15px;
+  font-weight: 400;
 }
 
 .button:hover {
@@ -531,8 +529,16 @@ kbd {
 }
 
 .menu[data-screen='start'] .menu__panel {
+  width: min(400px, 100%);
+}
+
+.menu[data-screen='briefing'] .menu__panel {
   gap: 14px;
   padding: 24px 32px;
+}
+
+.menu[data-screen='briefing'] .actions {
+  grid-template-columns: 1fr auto;
 }
 
 @media (max-height: 640px) {
@@ -560,10 +566,6 @@ kbd {
   .menu,
   .menu[data-root='start']:not([data-screen='help'], [data-screen='missions']) {
     padding: 12px;
-  }
-
-  .menu[data-screen='start'] .menu__panel {
-    padding: 20px;
   }
 
   .vehicle__card {
@@ -614,33 +616,88 @@ kbd {
 
 /* On a small screen, or with a wide system font, the start button would wait below the fold. */
 @media (max-height: 600px), (max-width: 480px) {
-  .menu[data-screen='start'] .actions {
+  .menu[data-screen='briefing'] .menu__panel {
+    padding: 20px 24px;
+  }
+
+  .menu[data-screen='briefing'] .actions {
     position: sticky;
     bottom: -20px;
     margin: 0 -24px -20px;
     padding: 10px 24px 14px;
     background: var(--paper);
   }
+}
 
-  /* Labels in one line leave room for what the shift asks for. */
-  .menu[data-screen='start'] .actions .button {
-    padding: 10px 8px;
-    font-size: 15px;
+/* A phone held sideways has room for the mission and the cars only side by side. */
+@media (max-height: 480px) and (min-width: 640px) {
+  .menu[data-screen='start'] .menu__panel {
+    gap: 10px;
+    width: min(520px, 100%);
+    padding: 14px 24px;
   }
 
-  .menu[data-screen='start'] .actions,
-  .actions__more {
+  .menu[data-screen='start'] .actions {
+    display: flex;
+    flex-wrap: wrap;
     gap: 8px;
   }
 
-  .menu[data-screen='start'] .menu__panel {
-    padding: 20px 24px;
+  .menu[data-screen='start'] .actions > * {
+    flex: 1 1 auto;
   }
-}
 
-/* Leaves room to notice that there are cars to choose. */
-@media (max-height: 420px) {
-  .menu .pitch {
-    display: none;
+  .menu[data-screen='start'] .actions > :is(.button--primary, .actions__more) {
+    flex-basis: 100%;
+  }
+
+  .menu[data-screen='briefing'] .menu__panel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 20px;
+    width: min(860px, 100%);
+    padding-top: 14px;
+  }
+
+  .menu[data-screen='briefing'] .briefing {
+    gap: 8px;
+    font-size: 15px;
+    line-height: 1.35;
+  }
+
+  .menu[data-screen='briefing'] h2 {
+    font-size: 21px;
+  }
+
+  .menu[data-screen='briefing'] .label__field {
+    padding: 4px 8px;
+  }
+
+  .menu[data-screen='briefing'] .label dt {
+    font-size: 13px;
+  }
+
+  .menu[data-screen='briefing'] .label dd {
+    font-size: 17px;
+  }
+
+  .menu[data-screen='briefing'] legend {
+    margin-bottom: 4px;
+  }
+
+  .menu[data-screen='briefing'] .vehicle__card {
+    padding: 2px 2px 4px;
+    font-size: 14px;
+  }
+
+  .menu[data-screen='briefing'] .vehicle__card img {
+    width: 88px;
+  }
+
+  .menu[data-screen='briefing'] .vehicle__card b {
+    font-size: 14px;
+  }
+
+  .menu[data-screen='briefing'] .actions {
+    grid-column: 1 / -1;
   }
 }
