@@ -228,6 +228,8 @@
 
 .actions__more > .button {
   flex: 1 1 auto;
+  padding-inline: 10px;
+  font-size: 15px;
 }
 
 .button {
