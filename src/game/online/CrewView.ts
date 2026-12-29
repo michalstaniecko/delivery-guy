@@ -3,6 +3,7 @@ import type { CarState } from '../../core/car/types';
 import { parseVehicleId } from '../../core/car/vehicles';
 import { cssColour } from '../../core/colour';
 import { crewColour } from '../../core/crew/crew';
+import { playerName } from '../../i18n/current';
 import type { GameRoom } from '../../online/gameRoom';
 import { isModelLoaded } from '../car/vehicleModels';
 import { VehicleSprite } from '../car/VehicleSprite';
@@ -52,7 +53,7 @@ export class CrewView {
         figure.name.setBackgroundColor(background);
       }
       figure.name
-        .setText(player.name)
+        .setText(playerName(player.name))
         .setPosition(figure.sprite.x, figure.sprite.y - NAME_HEIGHT_ABOVE_CAR)
         .setVisible(id !== room?.sessionId)
         .setAlpha(alpha);
