@@ -134,6 +134,13 @@ xcodebuild -project ios/App/App.xcodeproj -scheme App -destination 'generic/plat
 xcodebuild -exportArchive -archivePath ios/App/build/Rattletown.xcarchive -exportOptionsPlist ios/TestFlight.plist -exportPath ios/App/build/export -allowProvisioningUpdates
 ```
 
+Plik do Google Play podpisuje klucz do przesyłania, który leży poza repozytorium. W `~/.gradle/gradle.properties` wpisz `RATTLETOWN_UPLOAD_STORE_FILE` (pełna ścieżka), `RATTLETOWN_UPLOAD_STORE_PASSWORD`, `RATTLETOWN_UPLOAD_KEY_ALIAS` i `RATTLETOWN_UPLOAD_KEY_PASSWORD`. Przed każdym wgraniem zwiększ `versionCode` w `android/app/build.gradle`:
+
+```bash
+npm run mobile:sync
+cd android && ./gradlew bundleRelease   # app/build/outputs/bundle/release/app-release.aab
+```
+
 Przeglądarka w aplikacji nie umie przyjmować połączeń, więc robi to kod natywny: `LanPlugin.swift` i `LanPlugin.java`, oba według `src/lan/lanPlugin.ts` (TCP, port 25670, wyszukiwanie przez Bonjour). Emulator Androida dołączy do gry w symulatorze iOS pod adresem `10.0.2.2`.
 
 ### Pełna wersja i reklamy

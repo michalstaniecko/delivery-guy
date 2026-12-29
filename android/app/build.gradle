@@ -22,8 +22,20 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        // The key stays out of the repository; without it the release build is left unsigned.
+        if (project.hasProperty('RATTLETOWN_UPLOAD_STORE_FILE')) {
+            upload {
+                storeFile file(RATTLETOWN_UPLOAD_STORE_FILE)
+                storePassword RATTLETOWN_UPLOAD_STORE_PASSWORD
+                keyAlias RATTLETOWN_UPLOAD_KEY_ALIAS
+                keyPassword RATTLETOWN_UPLOAD_KEY_PASSWORD
+            }
+        }
+    }
     buildTypes {
         release {
+            signingConfig signingConfigs.findByName('upload')
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
