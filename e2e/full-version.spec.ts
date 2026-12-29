@@ -54,3 +54,15 @@ test('the full version bought from a bonus mission opens it at once', async ({ p
   await button(page, 'Dzień targowy').click();
   await expect(page.getByRole('region', { name: 'Twoja misja' })).toContainText('Dzień targowy');
 });
+
+test('with the full version, a bonus mission of a closed city is locked, not for sale', async ({
+  page,
+}) => {
+  await addStore(page, { owns: true });
+  await openStartScreen(page, CAMPAIGN);
+  await button(page, 'Misje').click();
+  await expect(button(page, 'Dzień targowy')).toBeEnabled();
+  const closedCity = page.getByRole('article', { name: 'Zakole' });
+  await expect(closedCity.getByRole('button').last()).toContainText('Zablokowana');
+  await expect(closedCity).not.toContainText('Pełna wersja');
+});

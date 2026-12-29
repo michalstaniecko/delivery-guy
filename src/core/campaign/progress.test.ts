@@ -4,6 +4,7 @@ import { missionPlaces } from './campaign';
 import {
   currentMission,
   isPassed,
+  mergeProgress,
   missionAccess,
   NEW_CAMPAIGN,
   nextMission,
@@ -101,6 +102,18 @@ describe('withResult', () => {
     expect(isPassed(first, '1a')).toBe(true);
     const second = withResult(first, '1a', { points: 350, stars: 1 });
     expect(second['1a']).toEqual({ points: 350, stars: 2 });
+  });
+});
+
+describe('mergeProgress', () => {
+  it('keeps the missions of both and the best result of those played in each', () => {
+    const one = { '1a': { points: 300, stars: 1 }, '1b': { points: 50, stars: 1 } } as const;
+    const other = { '1a': { points: 200, stars: 3 }, '2a': { points: 70, stars: 2 } } as const;
+    expect(mergeProgress(one, other)).toEqual({
+      '1a': { points: 300, stars: 3 },
+      '1b': { points: 50, stars: 1 },
+      '2a': { points: 70, stars: 2 },
+    });
   });
 });
 

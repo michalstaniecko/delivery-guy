@@ -21,7 +21,7 @@ export interface AdPlugin {
   askForConsent(): Promise<AdConsent>;
   changeConsent(): Promise<void>;
   load(): Promise<void>;
-  /** Resolves once the player has closed the ad. */
+  /** Resolves once the player has closed the ad, and rejects when it could not be shown. */
   show(): Promise<void>;
 }
 
@@ -60,15 +60,18 @@ const native: AdPlugin = {
   },
   show: async () => {
     let close!: () => void;
-    const closed = new Promise<void>((resolve) => (close = resolve));
+    let fail!: (reason: Error) => void;
+    const closed = new Promise<void>((resolve, reject) => {
+      close = resolve;
+      fail = reject;
+    });
     const { InterstitialDismiss, InterstitialShowFail } = AdMobPlusEvents;
     const listeners = await Promise.all([
       AdMob.addListener(InterstitialDismiss, close),
-      AdMob.addListener(InterstitialShowFail, close),
+      AdMob.addListener(InterstitialShowFail, ({ message }) => fail(new Error(message))),
     ]);
     try {
-      await interstitial!.show();
-      await closed;
+      await Promise.all([interstitial!.show(), closed]);
     } finally {
       for (const listener of listeners) void listener.remove();
     }

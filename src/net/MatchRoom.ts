@@ -86,15 +86,16 @@ export class MatchRoom {
   replaceAbsentHost(): void {
     const { players, hostId } = this.state;
     if (players.get(hostId)?.isConnected) return;
-    const present = [...players].find(([, { isConnected }]) => isConnected);
-    if (present) this.state.hostId = present[0];
+    this.state.hostId = this.findPresentPlayer() ?? hostId;
   }
 
   leave(id: string): void {
     this.state.players.delete(id);
     this.inputQueues.delete(id);
     if (this.match) this.match = withoutPlayer(this.match, id);
-    if (this.state.hostId === id) this.state.hostId = [...this.state.players.keys()][0] ?? '';
+    if (this.state.hostId !== id) return;
+    const [firstPlayer = ''] = this.state.players.keys();
+    this.state.hostId = this.findPresentPlayer() ?? firstPlayer;
   }
 
   /** Unknown messages come from a newer game or a prankster, and neither may close the room. */
@@ -140,6 +141,10 @@ export class MatchRoom {
   async close(): Promise<void> {
     if (this.isPlaying) this.matchRecord?.end('abandoned');
     await this.matchRecord?.settled();
+  }
+
+  private findPresentPlayer(): string | undefined {
+    return [...this.state.players].find(([, { isConnected }]) => isConnected)?.[0];
   }
 
   private isHost(id: string): boolean {
