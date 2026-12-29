@@ -27,6 +27,8 @@ export class DeliveryRoom extends Room<{ state: RoomState }> {
   override maxMessagesPerSecond = MAX_MESSAGES_PER_SECOND;
   private room!: MatchRoom;
   private isClosing = false;
+  /** Kept for players who lost the connection in the lobby, some of whom may be back already. */
+  private lobbySeats: ReturnType<DeliveryRoom['allowReconnection']>[] = [];
 
   override async onCreate({
     maps,
@@ -59,7 +61,9 @@ export class DeliveryRoom extends Room<{ state: RoomState }> {
     await this.setPrivate();
     this.onMessage('*', (client, type, message: unknown) => {
       if (type === 'start' && this.isClosing) return;
+      const wasInLobby = this.state.phase === 'lobby';
       this.room.receive(client.sessionId, type, message);
+      if (wasInLobby && this.state.phase !== 'lobby') this.shortenLobbySeats();
     });
     this.setFixedTimestep(() => this.step(), NET_RULES.tickRate);
     // Each step sends its own updates. Switched off any earlier, Colyseus starts another timer,
@@ -74,8 +78,13 @@ export class DeliveryRoom extends Room<{ state: RoomState }> {
 
   override onDrop(client: Client): void {
     this.room.drop(client.sessionId);
+    const isInLobby = this.state.phase === 'lobby';
+    const seconds = isInLobby ? NET_RULES.lobbyReconnectSeconds : NET_RULES.reconnectSeconds;
     // Not awaited, or Colyseus would log an error for everyone who does not come back.
-    void this.allowReconnection(client, NET_RULES.reconnectSeconds);
+    const seat = this.allowReconnection(client, seconds);
+    if (!isInLobby) return;
+    this.lobbySeats.push(seat);
+    this.afterReconnectTime(() => this.room.replaceAbsentHost());
   }
 
   override onReconnect(client: Client): void {
@@ -101,6 +110,17 @@ export class DeliveryRoom extends Room<{ state: RoomState }> {
     const wasPlaying = this.room.isPlaying;
     this.room.step();
     if (this.isClosing && wasPlaying && !this.room.isPlaying) this.closeSoon();
+  }
+
+  /** In a match the car of a missing player does not wait as long as they may be away in the lobby. */
+  private shortenLobbySeats(): void {
+    const seats = this.lobbySeats.splice(0);
+    // Changes nothing for those who are back.
+    this.afterReconnectTime(() => seats.forEach((seat) => seat.reject(false)));
+  }
+
+  private afterReconnectTime(action: () => void): void {
+    this.clock.setTimeout(action, NET_RULES.reconnectSeconds * 1000);
   }
 
   private closeSoon(): void {

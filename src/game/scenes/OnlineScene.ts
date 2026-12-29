@@ -27,6 +27,7 @@ import { drawQrCode } from '../../online/qrCode';
 import { createRoom, joinRoom, returnToRoom, tell } from '../../online/rooms';
 import { claimAfterChoosing, claimsIn, crewIn } from '../../online/crew';
 import type { GameRoom } from '../../online/gameRoom';
+import { pageForFriends } from '../../online/gameServer';
 import { hostNearby, joinNearby, myAddresses, watchNearbyGames } from '../../online/nearbyRooms';
 import type { LanTarget, NearbyGame } from '../../lan/lanPlugin';
 import {
@@ -427,7 +428,10 @@ export class OnlineScene extends Phaser.Scene {
     this.qrImage = undefined;
     this.hostAddresses = [];
     if (this.venue === 'nearby') void this.watchAddresses(room);
-    else void drawQrCode(linkToRoom(room.roomId)).then((image) => (this.qrImage = image));
+    else
+      void drawQrCode(linkToRoom(room.roomId, pageForFriends())).then(
+        (image) => (this.qrImage = image),
+      );
   }
 
   /** They change when the host turns the hotspot on only now. */
@@ -540,7 +544,8 @@ export class OnlineScene extends Phaser.Scene {
       const hostName = state.players.get(state.hostId)?.name ?? '';
       return { type: 'nearby', hostName, addresses: this.hostAddresses };
     }
-    return { type: 'code', code: roomId, link: linkToRoom(roomId), qrImage: this.qrImage };
+    const link = linkToRoom(roomId, pageForFriends());
+    return { type: 'code', code: roomId, link, qrImage: this.qrImage };
   }
 
   private playFrame(room: GameRoom, now: number, dt: number): CityFrame | undefined {

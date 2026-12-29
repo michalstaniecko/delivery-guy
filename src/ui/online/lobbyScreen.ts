@@ -2,6 +2,7 @@ import type { VehicleId } from '../../core/car/vehicles';
 import type { MatchMode } from '../../core/match/matchModes';
 import { formatRoomCode } from '../../core/netplay/roomCode';
 import { segmentChoice, vehicleChoice } from '../choices';
+import { copyText } from '../copyText';
 import { actionList, button, el } from '../dom';
 import { VEHICLE_LABELS } from '../vehicleLabels';
 import { colourChip } from './colourChip';
@@ -107,11 +108,8 @@ function codeInvitation({
   link,
   qrImage,
 }: Extract<Invitation, { type: 'code' }>): HTMLElement {
-  const copy = button('Kopiuj link', () => {
-    navigator.clipboard.writeText(link).then(
-      () => (copy.textContent = 'Skopiowane'),
-      () => (copy.textContent = 'Skopiuj adres strony'),
-    );
+  const copy = button('Kopiuj link', async () => {
+    copy.textContent = (await copyText(link)) ? 'Skopiowane' : 'Nie udało się, podaj kod';
   });
   return el(
     'section',

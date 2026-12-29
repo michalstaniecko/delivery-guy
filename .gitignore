@@ -6,5 +6,6 @@ test-results
 blob-report
 .DS_Store
 *.log
+mobile.env
 __pycache__/
 tools/blender/frames
