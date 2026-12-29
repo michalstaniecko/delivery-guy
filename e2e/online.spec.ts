@@ -6,13 +6,19 @@ import {
   type WebSocketRoute,
 } from '@playwright/test';
 import { Fingers, middleOf } from './support/fingers';
+import { startLongMatches, type LongMatches } from './support/longMatches';
 
 /** The page of a second player, closed after the test, as a game left open slows down the next ones. */
-const test = baseTest.extend<{ friend: Page }>({
+const test = baseTest.extend<{ friend: Page; longMatches: LongMatches }>({
   friend: async ({ browser }, use) => {
     const context = await browser.newContext();
     await use(await context.newPage());
     await context.close();
+  },
+  longMatches: async ({ request }, use, { parallelIndex }) => {
+    const longMatches = await startLongMatches(request, parallelIndex);
+    await use(longMatches);
+    longMatches.stop();
   },
 });
 
@@ -85,7 +91,13 @@ test('friends meet with a code, drive in one city and see the result', async ({
   await expect(guest.getByRole('heading', { name: 'Poczekalnia' })).toBeVisible();
 });
 
-test('players tell each other which orders they go to', async ({ page: host, friend: guest }) => {
+test('players tell each other which orders they go to', async ({
+  page: host,
+  friend: guest,
+  longMatches,
+}) => {
+  await longMatches.invite(host);
+  await longMatches.invite(guest);
   await joinWithCode(guest, await createRoom(host));
   await host.getByRole('button', { name: 'Zacznij' }).click();
   const tickets = (page: Page) =>
@@ -97,7 +109,10 @@ test('players tell each other which orders they go to', async ({ page: host, fri
   await expect(tickets(host).nth(1).getByText('J', { exact: true })).toBeVisible();
 });
 
-test('a finger chooses an order while another one accelerates', async ({ browser }) => {
+test('a finger chooses an order while another one accelerates', async ({
+  browser,
+  longMatches,
+}) => {
   const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = devices['iPhone 13'];
   const context = await browser.newContext({
     viewport,
@@ -107,6 +122,7 @@ test('a finger chooses an order while another one accelerates', async ({ browser
     hasTouch,
   });
   const page = await context.newPage();
+  await longMatches.invite(page);
   await createRoom(page);
   await page.getByRole('button', { name: 'Zacznij' }).click();
   const ticket = page.getByRole('list', { name: 'Zlecenia' }).getByRole('listitem').first();
