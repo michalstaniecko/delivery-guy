@@ -4,6 +4,7 @@ import { headingToVector, tileCenterToWorld, worldToTile, type TileCoord } from 
 import { buildLaneNetwork, DIRECTIONS } from '../traffic/laneNetwork';
 import type { CityMap } from './cityMap';
 import { parseLevel } from './level';
+import { CAMPAIGN, citiesOf } from '../campaign/campaign';
 import { parseProps } from '../props/propCatalogue';
 import { parseWorldElements } from '../world/elements';
 import {
@@ -86,7 +87,12 @@ describe.each(mapFiles())('%s', (file) => {
   });
 });
 
-describe.each(readMapCatalogue())('the depot of $id', ({ id }) => {
+const playedMaps = new Set([
+  ...readMapCatalogue().map(({ id }) => id),
+  ...citiesOf(CAMPAIGN).map(({ map }) => map),
+]);
+
+describe.each([...playedMaps])('the depot of %s', (id) => {
   const { map, delivery } = parseLevel(readMapFile(`${id}.json`), legend, catalogue);
   const { col, row, cols, rows } = delivery!.places.depot;
   const tiles = Array.from({ length: cols * rows }, (_, i) => ({

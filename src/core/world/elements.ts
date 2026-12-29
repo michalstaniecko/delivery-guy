@@ -3,10 +3,21 @@ import { convexHull, type ConvexPolygon } from '../polygon';
 
 /** Shape of `public/assets/world/elements.json`; elements are listed as group → id → element. */
 export interface WorldElementsFile {
+  /** Where the images are, ending with a slash; the world folder itself when left out. */
+  folder?: string;
   groundSheet: GroundSheet;
   ground: Groups<GroundEntry>;
   objects: Groups<ObjectEntry>;
   symbols: Readonly<Record<string, { ground: string; object?: string }>>;
+}
+
+/**
+ * Shape of `public/assets/world/climates/<climate>/elements.json`: another look for the same
+ * elements. What a car can drive on or crash into is the same in every climate.
+ */
+export interface ClimateElementsFile {
+  groundSheet: GroundSheet;
+  objects: Groups<ObjectLook>;
 }
 
 type Groups<Entry> = Readonly<Record<string, Readonly<Record<string, Entry>>>>;
@@ -31,7 +42,8 @@ interface GroundEntry {
   speedLimitKmh?: number;
 }
 
-interface ObjectEntry extends GroundEntry {
+/** How an object looks; the images of a climate have measurements of their own. */
+interface ObjectLook {
   /** File names inside the group's folder; each tile gets one of them. */
   images: readonly string[];
   /** Pixels of the images for each pixel of the world, which all positions below are given in. */
@@ -42,6 +54,9 @@ interface ObjectEntry extends GroundEntry {
   shadow?: { image: string; anchor: Pixel };
   /** Points around the object on screen, relative to the anchor. */
   outline: readonly Pixel[];
+}
+
+interface ObjectEntry extends GroundEntry, ObjectLook {
   /**
    * Points around the part that stands on the ground, relative to the anchor, e.g. just the
    * trunk of a tree. Left out when a solid object fills its whole tile.
@@ -87,18 +102,43 @@ export interface WorldElements {
   legend: MapLegend;
 }
 
+export function inClimate(
+  base: WorldElementsFile,
+  climate: string,
+  { groundSheet, objects }: ClimateElementsFile,
+): WorldElementsFile {
+  const dress = (group: string, entries: Readonly<Record<string, ObjectEntry>>) =>
+    Object.entries(entries).map(([id, { solid, footprint }]) => {
+      const look = objects[group]?.[id];
+      if (!look) throw new Error(`Climate '${climate}' has no images of world element '${id}'`);
+      return [id, { ...look, solid, ...(footprint && { footprint }) }] as const;
+    });
+  return {
+    ...base,
+    folder: `climates/${climate}/`,
+    groundSheet,
+    objects: Object.fromEntries(
+      Object.entries(base.objects).map(([group, entries]) => [
+        group,
+        Object.fromEntries(dress(group, entries)),
+      ]),
+    ),
+  };
+}
+
 export function parseWorldElements(file: WorldElementsFile): WorldElements {
+  const { folder = '' } = file;
   const ground = indexById(file.ground, toGroundElement);
   const objects = indexById(file.objects, (id, group, entry): ObjectElement => {
     const { images, pixelRatio = 1, anchor, outline, shadow, footprint } = entry;
     if (images.length === 0) throw new Error(`World element '${id}' has no images`);
     return {
       ...toGroundElement(id, group, entry),
-      images: images.map((file) => `${group}/${file}`),
+      images: images.map((image) => `${folder}${group}/${image}`),
       pixelRatio,
       anchor: toPoint(anchor),
       ...(shadow && {
-        shadow: { image: `${group}/${shadow.image}`, anchor: toPoint(shadow.anchor) },
+        shadow: { image: `${folder}${group}/${shadow.image}`, anchor: toPoint(shadow.anchor) },
       }),
       outline: convexHull(outline.map(toPoint)),
       ...(footprint && { footprint: toFootprint(id, entry.solid, footprint) }),
@@ -110,7 +150,7 @@ export function parseWorldElements(file: WorldElementsFile): WorldElements {
     return [symbol, toCell(symbol, cell, ground, objects)] as const;
   });
   return {
-    groundSheet: file.groundSheet,
+    groundSheet: { ...file.groundSheet, image: folder + file.groundSheet.image },
     images: [...objects.values()].flatMap(({ images, shadow }) =>
       shadow ? [...images, shadow.image] : images,
     ),

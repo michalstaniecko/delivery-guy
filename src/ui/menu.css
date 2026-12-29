@@ -56,7 +56,7 @@
   box-shadow: 0 14px 40px rgb(0 0 0 / 0.35);
 }
 
-.menu[data-root='start']:not([data-screen='help']) {
+.menu[data-root='start']:not([data-screen='help'], [data-screen='missions']) {
   justify-items: start;
   padding-left: clamp(24px, 5vw, 72px);
 }
@@ -505,7 +505,7 @@ kbd {
 
 @media (max-width: 480px) {
   .menu,
-  .menu[data-root='start']:not([data-screen='help']) {
+  .menu[data-root='start']:not([data-screen='help'], [data-screen='missions']) {
     padding: 12px;
   }
 

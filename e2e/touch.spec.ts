@@ -114,7 +114,7 @@ test.describe('on a phone', () => {
   ] as const) {
     test(`the start button is in reach on a phone held ${how}`, async ({ page }) => {
       await page.setViewportSize(size);
-      await openStartScreen(page);
+      await openStartScreen(page, '/');
       await expect(page.getByRole('button', { name: 'Zacznij zmianę' })).toBeInViewport({
         ratio: 1,
       });

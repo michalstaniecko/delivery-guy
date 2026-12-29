@@ -11,6 +11,8 @@ export interface ShiftGoals {
   durationSeconds: number;
   /** Delivering everything within this time earns the third star. */
   threeStarSeconds: number;
+  /** Collisions that fragile parcels survive; one more ends the shift. Unlimited when left out. */
+  maxCollisions?: number;
 }
 
 /** `ready` waits for the first press of the throttle, so reading the rules costs no time. */
@@ -56,7 +58,7 @@ export function stepShift(
   const secondsLeft = Math.max(0, shift.secondsLeft - dt);
   const served = serve({ ...shift, secondsLeft }, car, places, dt / serviceSeconds);
   const isOver = secondsLeft === 0 || served.deliveredIds.length === places.deliveries.length;
-  return isOver ? { ...served, phase: 'finished', service: undefined } : served;
+  return isOver ? breakOffShift(served) : served;
 }
 
 /** Places the player is led to: always the depot, and open addresses while there are parcels to hand over. */
@@ -114,10 +116,26 @@ function deliverParcel(shift: ShiftState, { id }: Place): ShiftState {
   };
 }
 
+/** Ends the shift at once, with what has been delivered so far. */
+export function breakOffShift(shift: ShiftState): ShiftState {
+  return { ...shift, phase: 'finished', service: undefined };
+}
+
 /** Fails on goals that cannot be met or make no sense, to catch mistakes in a map file. */
-export function parseShiftGoals({ durationSeconds, threeStarSeconds }: ShiftGoals): ShiftGoals {
+export function parseShiftGoals({
+  durationSeconds,
+  threeStarSeconds,
+  maxCollisions,
+}: ShiftGoals): ShiftGoals {
   if (!(threeStarSeconds > 0 && threeStarSeconds <= durationSeconds)) {
     throw new Error('A shift needs 0 < threeStarSeconds <= durationSeconds');
   }
-  return { durationSeconds, threeStarSeconds };
+  if (maxCollisions !== undefined && !(maxCollisions >= 0)) {
+    throw new Error('`maxCollisions` cannot be negative');
+  }
+  return {
+    durationSeconds,
+    threeStarSeconds,
+    ...(maxCollisions !== undefined && { maxCollisions }),
+  };
 }

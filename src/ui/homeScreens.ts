@@ -1,3 +1,4 @@
+import type { Milestone } from '../core/campaign/progress';
 import type { BestResult } from '../core/delivery/bestResult';
 import { formatClock } from '../core/delivery/clock';
 import { parcelsForFirstStar, type ScoreBreakdown, type ShiftResult } from '../core/delivery/score';
@@ -5,7 +6,7 @@ import type { ShiftGoals } from '../core/delivery/shift';
 import { OFFENCES } from '../core/roadRules/drivingRecord';
 import { actionList, button, el, field, stars, withShortcut } from './dom';
 import { OFFENCE_LABELS } from './offenceLabels';
-import { parcels } from './plural';
+import { collisions, parcels } from './plural';
 
 export interface MenuActions {
   play(): void;
@@ -15,6 +16,9 @@ export interface MenuActions {
   playOnline(): void;
   /** Undefined in a browser, which cannot connect phones. */
   playNearby: (() => void) | undefined;
+  openMissions(): void;
+  /** Undefined where the full version cannot be bought. */
+  openFullVersion: (() => void) | undefined;
   openTuning(): void;
   quitToStart(): void;
 }
@@ -23,6 +27,10 @@ export interface FinishedShift {
   result: ShiftResult;
   isNewBest: boolean;
   goals: ShiftGoals;
+  /** Driven with changed values, so nothing of it is saved. */
+  isTestDrive: boolean;
+  /** What this shift has opened in the campaign. */
+  milestone: Milestone | undefined;
 }
 
 export function pauseScreen(actions: MenuActions): HTMLElement[] {
@@ -40,13 +48,16 @@ export function pauseScreen(actions: MenuActions): HTMLElement[] {
 
 export function resultScreen(
   actions: MenuActions,
-  { result, isNewBest, goals }: FinishedShift,
+  { result, isNewBest, goals, isTestDrive, milestone }: FinishedShift,
   best: BestResult | undefined,
+  /** Undefined unless the campaign goes on from here. */
+  playNext: (() => void) | undefined,
 ): HTMLElement[] {
   const { delivered, total, secondsUsed, points, breakdown, stars: earned } = result;
   return [
-    el('h2', {}, delivered === total ? 'Wszystko dowiezione!' : 'Koniec czasu'),
+    el('h2', {}, headline(result)),
     stars(earned),
+    ...(milestone ? [el('p', { class: 'milestone' }, celebrate(milestone))] : []),
     el(
       'dl',
       { class: 'label' },
@@ -57,11 +68,27 @@ export function resultScreen(
     ),
     scoreBreakdown(breakdown),
     el('p', {}, nextGoal(result, goals)),
+    ...(isTestDrive
+      ? [el('p', {}, 'Jazda ze zmienionymi ustawieniami nie liczy się do rekordów ani misji.')]
+      : []),
     actionList(
-      withShortcut(button('Jeszcze raz', actions.restart, 'primary'), 'R'),
-      button('Zmień auto lub mapę', actions.quitToStart),
+      ...(playNext ? [button('Następna misja', playNext, 'primary')] : []),
+      withShortcut(button('Jeszcze raz', actions.restart, playNext ? 'plain' : 'primary'), 'R'),
+      button('Misje', actions.openMissions),
+      button('Zmień auto', actions.quitToStart),
     ),
   ];
+}
+
+function headline({ delivered, total, isCargoBroken }: ShiftResult): string {
+  if (isCargoBroken) return 'Paczki się potłukły';
+  return delivered === total ? 'Wszystko dowiezione!' : 'Koniec czasu';
+}
+
+function celebrate(milestone: Milestone): string {
+  return milestone.type === 'cityOpened'
+    ? `Miasto zaliczone! Czeka na Ciebie ${milestone.city.name}.`
+    : 'To było ostatnie miasto. Cała kampania zaliczona, gratulacje!';
 }
 
 function scoreBreakdown({ parcels, time, driving, penalties }: ScoreBreakdown): HTMLElement {
@@ -78,7 +105,8 @@ function scoreBreakdown({ parcels, time, driving, penalties }: ScoreBreakdown): 
   );
 }
 
-function nextGoal({ stars: earned, total }: ShiftResult, goals: ShiftGoals): string {
+function nextGoal({ stars: earned, total, isCargoBroken }: ShiftResult, goals: ShiftGoals): string {
+  if (isCargoBroken) return `Te paczki znoszą najwyżej ${collisions(goals.maxCollisions ?? 0)}.`;
   switch (earned) {
     case 3:
       return 'Najlepsza ocena!';

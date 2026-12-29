@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { startGame } from './support/game';
+import { FREE_SHIFT, startGame } from './support/game';
 
 /** GPU work that stops the game for a moment, so it must not happen while driving. */
 interface GpuCounts {
@@ -60,7 +60,7 @@ test.describe.configure({ timeout: 90_000 });
 
 test.beforeEach(async ({ page }) => {
   await countGpuWork(page);
-  await startGame(page, '/', { hasTraffic: true });
+  await startGame(page, FREE_SHIFT, { hasTraffic: true });
   await waitFrames(page, 10);
 });
 

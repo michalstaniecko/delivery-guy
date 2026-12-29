@@ -14,6 +14,7 @@ describe('stepBack', () => {
     ['resumes a paused drive', ['pause'], CLOSED_MENU],
     ['returns from the options to the pause menu', ['pause', 'options'], ['pause']],
     ['returns from the help to the start screen', ['start', 'help'], ['start']],
+    ['returns from the missions to the result', ['result', 'missions'], ['result']],
     ['stays on the start screen', ['start'], ['start']],
     ['stays on the result', ['result'], ['result']],
   ])('%s', (_name, from, to) => {

@@ -11,11 +11,12 @@ Obrazki powstają ze skryptów Blendera. Zanim zmienisz wygląd, przeczytaj [`do
 | Katalog elementów: grupy, kolizje, zakotwiczenie, znaki używane w mapach | `elements.json`        |
 | Elementy uliczne, które można zniszczyć: model, masa, zestawy, znaki     | `props.json`           |
 | Mapy                                                                     | `maps/*.json`          |
-| Lista map do wyboru w menu                                               | `maps.json`            |
+| Lista map do wyboru w grze online                                        | `maps.json`            |
+| Wygląd miast w innym klimacie: obrazki i ich wymiary                     | `climates/<klimat>/`   |
 
 ## Nowa mapa
 
-Utwórz `maps/nazwa.json` i otwórz grę z `?map=nazwa` w adresie. Bez parametru ładuje się `zielona-dolina`. Żeby mapa pojawiła się w menu, dopisz ją do `maps.json` (`id` to nazwa pliku bez `.json`).
+Utwórz `maps/nazwa.json` i otwórz grę z `?map=nazwa` w adresie. Bez parametru gra otwiera misję, na której gracz skończył. Żeby mapa była miastem w kampanii, dopisz ją z misjami do `src/core/campaign/missions.json` i dodaj jej obrazek na ekran misji: `public/assets/cities/nazwa.webp` (960×400, wycinek zrzutu z gry). Żeby była do wyboru w grze online, dopisz ją do `maps.json` (`id` to nazwa pliku bez `.json`).
 
 ```json
 {
@@ -24,6 +25,7 @@ Utwórz `maps/nazwa.json` i otwórz grę z `?map=nazwa` w adresie. Bez parametru
 }
 ```
 
+- `climate` (opcjonalnie): folder w `climates/` z wyglądem miasta, np. `pustynia` albo `zima`. Znaki i zasady jazdy są w każdym klimacie takie same.
 - `layout`: jeden napis to jeden wiersz, jeden znak to jeden kafelek. Wszystkie wiersze muszą mieć tę samą długość, rozmiar mapy jest dowolny.
 - `spawn.direction`: kierunek jazdy na starcie, `+col` (w prawo w dół ekranu), `-col`, `+row` (w lewo w dół) lub `-row`.
 - `places` (opcjonalnie): magazyn (`depot`) i adresy (`deliveries`), każdy z polami `id`, `name`, `col`, `row`, `cols`, `rows`. To prostokąty kafelków, na których auto się zatrzymuje. Na mapie bez `places` można tylko jeździć. Razem z `places` podaj `shift`: czas zmiany (`durationSeconds`) i czas na trzecią gwiazdkę (`threeStarSeconds`), w sekundach. Przykład: `maps/zielona-dolina.json`.
