@@ -1,6 +1,8 @@
 .touch {
   --button: min(76px, 21vw);
   --edge: min(16px, 3vw);
+  /* The edge of the window names the targets of an online match; see `BELOW_BUTTONS`. */
+  --below: 34px;
   --touch-face: rgb(22 34 46 / 0.4);
   --touch-line: rgb(246 244 238 / 0.75);
 }
@@ -23,7 +25,7 @@
   bottom: 0;
   display: grid;
   gap: 8px;
-  padding: 12px var(--edge) calc(20px + var(--safe-bottom));
+  padding: 12px var(--edge) calc(var(--below) + var(--safe-bottom));
 }
 
 .touch__pad--steering {
@@ -107,7 +109,7 @@
 }
 
 .touch__stick {
-  bottom: calc(20px + var(--safe-bottom));
+  bottom: calc(var(--below) + var(--safe-bottom));
   left: calc(28px + var(--safe-left));
   width: 116px;
   height: 116px;
@@ -118,4 +120,15 @@
 .touch__knob {
   inset: 28px;
   background: #f6f4ee;
+}
+
+/* Held sideways, a phone also has room for the names beside the buttons. */
+@media (orientation: landscape) {
+  .touch {
+    --edge: 34px;
+  }
+
+  .touch__stick {
+    left: calc(var(--edge) + var(--safe-left));
+  }
 }

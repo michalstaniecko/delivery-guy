@@ -107,7 +107,7 @@ function legend(): HTMLElement {
     ...(isTouchInUse()
       ? pair(
           [el('span', { class: 'edge-mark' })],
-          'pasek na krawędzi ekranu: w tę stronę jest adres, a im dłuższy pasek, tym bliżej',
+          'pasek na krawędzi ekranu: w tę stronę jest adres, a im dłuższy pasek, tym bliżej. W grze online przy pasku jest też nazwa',
         )
       : pair(
           ['Mapa'],

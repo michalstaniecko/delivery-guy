@@ -1,0 +1,31 @@
+.edge-names {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.edge-names[hidden],
+.edge-names__name[hidden] {
+  display: none;
+}
+
+.edge-names__name {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: rgb(22 34 46 / 0.85);
+  color: #f6f4ee;
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.edge-names__name--nearest {
+  background: #f6f4ee;
+  color: #16222e;
+}

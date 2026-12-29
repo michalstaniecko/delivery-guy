@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SIMULATION } from '../car/simulation';
 import type { Vec2 } from '../iso';
+import { rectsOverlap } from '../screenRect';
 import { exitPoint, layoutEdgeMarks, markLength } from './edgeMarks';
 import type { GuidedTarget } from './targets';
 
@@ -93,9 +94,49 @@ describe('marks shown before', () => {
   });
 });
 
+describe('marks with names', () => {
+  const NAME = 90;
+  const namesOf = (targets: readonly GuidedTarget[]) => ({
+    widths: new Map(targets.map(({ id }) => [id, NAME])),
+    obstacles: [{ x: 320, y: 400, width: 80, height: 170 }],
+  });
+  const layout = (targets: readonly GuidedTarget[]) =>
+    layoutEdgeMarks(targets, CAR, FRAME, [], 1, namesOf(targets));
+
+  it.each([
+    ['right', { x: 1200, y: 300 }, { x: 383, y: 300, angle: Math.PI / 2 }],
+    ['left', { x: -800, y: 300 }, { x: 17, y: 300, angle: -Math.PI / 2 }],
+    ['top', { x: 200, y: -900 }, { x: 200, y: 17, angle: 0 }],
+    ['bottom', { x: 200, y: 1900 }, { x: 200, y: 583, angle: 0 }],
+  ])('has the name along the %s side, inside it', (_side, position, expected) => {
+    const { name } = layout([target('A', position)])[0]!;
+    expect(name.x).toBeCloseTo(expected.x);
+    expect(name.y).toBeCloseTo(expected.y);
+    expect(name.angle).toBeCloseTo(expected.angle);
+  });
+
+  it('moves the mark and its name off an obstacle', () => {
+    const [mark] = layout([target('A', { x: 1200, y: 800 })]);
+    expect(mark!.middle.x).toBeCloseTo(400);
+    expect(mark!.name.y + NAME / 2).toBeLessThanOrEqual(400);
+  });
+
+  it('keeps many names apart, also when they do not fit on one side', () => {
+    const targets = Array.from({ length: 8 }, (_, i) => target(`${i}`, { x: 5000, y: 300 + i }));
+    const boxes = layout(targets).map(({ name: { x, y, angle } }) => {
+      const isLevel = Math.abs(Math.sin(angle)) < 0.5;
+      const [width, height] = isLevel ? [NAME, 18] : [18, NAME];
+      return { x: x - width / 2, y: y - height / 2, width, height };
+    });
+    boxes.forEach((box, index) => {
+      for (const other of boxes.slice(index + 1)) expect(rectsOverlap(box, other)).toBe(false);
+    });
+  });
+});
+
 describe('markLength', () => {
   it('grows on the way to the target, within limits', () => {
-    const lengths = [1000, 220, 120, 30, 0].map((m) => markLength(m * SIMULATION.pixelsPerMetre));
+    const lengths = [1000, 300, 120, 30, 0].map((m) => markLength(m * SIMULATION.pixelsPerMetre));
     expect(lengths).toEqual([...lengths].sort((a, b) => a - b));
     expect(lengths[0]).toBe(lengths[1]);
     expect(lengths[3]).toBe(lengths[4]);

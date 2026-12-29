@@ -4,8 +4,8 @@ import type { Vec2 } from '../../core/iso';
 import { HUD_DEPTH } from '../hud/hudStyle';
 import { DELIVERY_COLOURS } from './deliveryStyle';
 
-const THICKNESS = { nearest: 10, other: 4 } as const;
-const OUTLINE = { nearest: 2, other: 1 } as const;
+const THICKNESS = { nearest: 10, other: 6 } as const;
+const OUTLINE = { nearest: 2, other: 1.5 } as const;
 
 /** Coloured stretches of the window's edge towards targets outside it. */
 export class EdgeMarks {
@@ -23,9 +23,8 @@ export class EdgeMarks {
     for (const { id, isNearest, path } of marks) {
       const rank = isNearest ? 'nearest' : 'other';
       const thickness = THICKNESS[rank];
-      const outline = isNearest ? DELIVERY_COLOURS.light : DELIVERY_COLOURS.panel;
       const colour = id === this.depotId ? DELIVERY_COLOURS.depot : DELIVERY_COLOURS.address;
-      this.drawStroke(path, thickness + 2 * OUTLINE[rank], outline);
+      this.drawStroke(path, thickness + 2 * OUTLINE[rank], DELIVERY_COLOURS.light);
       this.drawStroke(path, thickness, colour);
     }
   }

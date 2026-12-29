@@ -15,6 +15,10 @@ export function growRect({ x, y, width, height }: ScreenRect, margin: number): S
   };
 }
 
+export function rectContains(rect: ScreenRect, x: number, y: number): boolean {
+  return x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height;
+}
+
 export function rectsOverlap(a: ScreenRect, b: ScreenRect): boolean {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 }

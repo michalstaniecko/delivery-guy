@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { rectsOverlap } from '../screenRect';
-import { belowOrders, layoutHud } from './hudLayout';
+import { rectContains, rectsOverlap } from '../screenRect';
+import { layoutHud, layoutMatchHud } from './hudLayout';
 
 const pads = { left: { width: 180, height: 110 }, right: { width: 190, height: 160 } };
 
@@ -55,8 +55,8 @@ describe('layoutHud', () => {
   });
 
   it.each([
-    ['upright', { width: 402, height: 874 }, { top: 62, right: 0, bottom: 34 }],
-    ['sideways', { width: 874, height: 402 }, { top: 0, right: 62, bottom: 21 }],
+    ['upright', { width: 402, height: 874 }, { top: 62, right: 0, bottom: 34, left: 0 }],
+    ['sideways', { width: 874, height: 402 }, { top: 0, right: 62, bottom: 21, left: 62 }],
   ])('stays clear of the camera of a phone held %s', (_how, phone, safeArea) => {
     const { clock, warningTop, badges, objective } = layoutHud(phone, pads, safeArea);
     expect(clock.right).toBeLessThan(phone.width - safeArea.right);
@@ -75,20 +75,41 @@ describe('layoutHud', () => {
   });
 });
 
-describe('belowOrders', () => {
-  it('leaves room for the tickets on a phone held upright', () => {
-    const phone = { width: 390, height: 664 };
-    const layout = layoutHud(phone, pads);
-    const { badges } = belowOrders(layout, phone);
-    expect(badges.y).toBeGreaterThan(layout.badges.y);
-    expect(badges.y + badges.height).toBe(layout.badges.y + layout.badges.height);
+describe('layoutMatchHud', () => {
+  const noInsets = { top: 0, right: 0, bottom: 0, left: 0 };
+  const corner = { width: 80, height: 85 };
+
+  it.each([
+    ['upright', { width: 390, height: 664 }],
+    ['sideways', { width: 750, height: 342 }],
+  ])('leaves room for the tickets on a phone held %s', (_how, phone) => {
+    const before = layoutHud(phone, pads).badges;
+    const { badges } = layoutMatchHud(phone, pads, noInsets, corner);
+    expect(badges.y).toBeGreaterThan(before.y);
+    expect(badges.y + badges.height).toBe(before.y + before.height);
+    expect(badges.height).toBeGreaterThan(150);
   });
 
   it.each([
     { width: 1280, height: 720 },
     { width: 640, height: 360 },
   ])('changes nothing where the tickets fit between the corners: %o', (window) => {
-    const layout = layoutHud(window, undefined);
-    expect(belowOrders(layout, window)).toBe(layout);
+    expect(layoutMatchHud(window, undefined, noInsets, corner)).toEqual(
+      layoutHud(window, undefined),
+    );
+  });
+
+  it('keeps the marks inside the safe area, and names off the corners and the buttons', () => {
+    const phone = { width: 402, height: 874 };
+    const insets = { top: 62, right: 0, bottom: 34, left: 0 };
+    const { frame, obstacles } = layoutMatchHud(phone, pads, insets, corner).edge!;
+    expect(frame).toEqual({ x: 8, y: 70, width: 386, height: 762 });
+    const isTaken = (x: number, y: number) => obstacles.some((rect) => rectContains(rect, x, y));
+    expect(isTaken(40, 90)).toBe(true);
+    expect(isTaken(380, 90)).toBe(true);
+    expect(isTaken(380, 750)).toBe(true);
+    expect(isTaken(200, 90)).toBe(false);
+    expect(isTaken(380, 400)).toBe(false);
+    expect(isTaken(380, 820)).toBe(false);
   });
 });
