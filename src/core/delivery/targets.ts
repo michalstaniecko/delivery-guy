@@ -1,4 +1,5 @@
 import type { Vec2 } from '../iso';
+import { rectContains, type ScreenRect } from '../screenRect';
 import type { GuideMode } from '../settings/settings';
 
 export interface Size {
@@ -22,6 +23,7 @@ export interface Target {
 export interface GuidedTarget extends Target {
   /** Stands out from the others: the chosen one, or else the nearest. */
   isNearest: boolean;
+  /** In the window, and not under what covers it. */
   isInView: boolean;
 }
 
@@ -30,6 +32,7 @@ export function chooseTargets(
   targets: readonly Target[],
   window: Size,
   mode: GuideMode,
+  covers: readonly ScreenRect[] = [],
 ): GuidedTarget[] {
   const passing = targets.filter(({ isPermanent }) => !isPermanent);
   const nearest =
@@ -38,7 +41,9 @@ export function chooseTargets(
     .map((target) => ({
       ...target,
       isNearest: target === nearest,
-      isInView: isWithin(window, target.position),
+      isInView:
+        isWithin(window, target.position) &&
+        !covers.some((cover) => rectContains(cover, target.position.x, target.position.y)),
     }))
     .filter(
       ({ isNearest, isInView, isPermanent }) =>

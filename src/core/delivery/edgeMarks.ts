@@ -40,6 +40,7 @@ const PATH_STEP = 4;
 /** The nearer the target, the longer its mark. */
 const LENGTH = { near: 120, far: 16, nearMetres: 30, farMetres: 300 } as const;
 const GAP = 14;
+const FAR_BEYOND = 1000;
 
 /**
  * Marks where straight lines from the car to the targets leave `frame`, without overlaps.
@@ -58,7 +59,7 @@ export function layoutEdgeMarks(
   const edge = new RoundedEdge(frame, CORNER_RADIUS);
   const stretches = targets.map((target) => ({
     target,
-    at: edge.distanceNearest(exitPoint(car, target.position, frame)),
+    at: edge.distanceNearest(exitPoint(car, farBeyond(car, target.position), frame)),
     length: Math.max(markLength(target.distance), names?.widths.get(target.id) ?? 0),
   }));
   const placed = names
@@ -122,6 +123,11 @@ export function markLength(distance: number): number {
   const metres = distance / SIMULATION.pixelsPerMetre;
   const farness = Math.min(Math.max((metres - nearMetres) / (farMetres - nearMetres), 0), 1);
   return near + (far - near) * farness;
+}
+
+/** The same way but surely out of the window, as a target under the buttons is still inside it. */
+function farBeyond(from: Vec2, { x, y }: Vec2): Vec2 {
+  return { x: from.x + (x - from.x) * FAR_BEYOND, y: from.y + (y - from.y) * FAR_BEYOND };
 }
 
 /** Where the way from a point, moved inside `frame` if needed, to one outside it crosses its edge. */

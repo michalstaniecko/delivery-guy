@@ -31,7 +31,16 @@ test('the minimap leaves the screen while a menu is open', async ({ page }) => {
 test.describe('on a phone', () => {
   test.use({ viewport, userAgent, deviceScaleFactor, isMobile, hasTouch });
 
-  test('the edge marks every target out of view and names only the nearest', async ({
+  /** How far the label with this text is from the mark of the target. */
+  async function readGapToMark(page: Page, label: RegExp, id: string): Promise<number> {
+    const box = (await page
+      .locator('.edge-names__name:visible', { hasText: label })
+      .boundingBox())!;
+    const { x, y } = (await readGuidance(page)).edgeMarks.find((mark) => mark.id === id)!.middle;
+    return Math.hypot(box.x + box.width / 2 - x, box.y + box.height / 2 - y);
+  }
+
+  test('the edge marks every target out of view, with the distance beside the nearest', async ({
     page,
   }, testInfo) => {
     await startGame(page, MAP_WITH_MANY_ADDRESSES);
@@ -41,8 +50,31 @@ test.describe('on a phone', () => {
     const { targets, badges, hasMinimap } = await readGuidance(page);
     expect(hasMinimap).toBe(false);
     await expect(page.locator('canvas.minimap')).toBeHidden();
-    const named = targets.filter(({ isInView, isNearest }) => isInView || isNearest);
-    expect(badges.map(({ id }) => id).sort()).toEqual(named.map(({ id }) => id).sort());
+    expect(badges.map(({ id }) => id)).toEqual(
+      targets.filter(({ isInView }) => isInView).map(({ id }) => id),
+    );
+    const nearest = targets.find(({ isNearest }) => isNearest)!;
+    expect(await readGapToMark(page, /^\d+ m$/, nearest.id)).toBeLessThan(25);
     await testInfo.attach('edge', { body: await page.screenshot(), contentType: 'image/png' });
+  });
+
+  test('a depot under the buttons has its distance on the edge, not over the city', async ({
+    page,
+  }, testInfo) => {
+    await startGame(page, MAP_WITH_MANY_ADDRESSES);
+    const depotId = await page.evaluate(() => {
+      const { col, row, id } = window.__DG__!.places!.depot;
+      window.__DG__!.placeCar({ col: col - 4, row: row - 4 }, 0);
+      return id;
+    });
+    const isUnderButtons = async () => {
+      const { targets } = await readGuidance(page);
+      const { y } = targets.find(({ id }) => id === depotId)!.position;
+      return y > 540 && y < viewport.height;
+    };
+    await expect.poll(isUnderButtons).toBe(true);
+    await testInfo.attach('depot', { body: await page.screenshot(), contentType: 'image/png' });
+    expect((await readGuidance(page)).badges.map(({ id }) => id)).not.toContain(depotId);
+    expect(await readGapToMark(page, /^Magazyn \d+ m$/, depotId)).toBeLessThan(25);
   });
 });

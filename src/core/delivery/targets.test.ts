@@ -31,6 +31,17 @@ describe('chooseTargets', () => {
     expect(chosen.filter(({ isNearest }) => isNearest).map(({ id }) => id)).toEqual(['B']);
   });
 
+  it('counts a target under a cover as out of view', () => {
+    const covers = [{ x: 400, y: 200, width: 200, height: 200 }];
+    const chosen = chooseTargets(
+      [target('under', 500), target('beside', 700)],
+      WINDOW,
+      'all',
+      covers,
+    );
+    expect(chosen.map(({ isInView }) => isInView)).toEqual([false, true]);
+  });
+
   it('marks the chosen target instead of the nearest', () => {
     const chosen = { ...target('A', 5000, 900), isChosen: true };
     const [first, second] = chooseTargets([chosen, target('B', 0, 400)], WINDOW, 'all');
