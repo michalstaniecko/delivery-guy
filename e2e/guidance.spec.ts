@@ -35,6 +35,8 @@ test.describe('on a phone', () => {
     page,
   }, testInfo) => {
     await startGame(page, MAP_WITH_MANY_ADDRESSES);
+    // Only the depot is in view from the depot itself.
+    await page.evaluate(() => window.__DG__!.placeCar(window.__DG__!.places!.depot, 0));
     await expect.poll(async () => (await readGuidance(page)).edgeMarks.length).toBe(8);
     const { targets, badges, hasMinimap } = await readGuidance(page);
     expect(hasMinimap).toBe(false);

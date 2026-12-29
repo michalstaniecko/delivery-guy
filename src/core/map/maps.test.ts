@@ -86,8 +86,8 @@ describe.each(mapFiles())('%s', (file) => {
   });
 });
 
-describe('the depot of zielona-dolina.json', () => {
-  const { map, delivery } = parseLevel(readMapFile('zielona-dolina.json'), legend, catalogue);
+describe.each(readMapCatalogue())('the depot of $id', ({ id }) => {
+  const { map, delivery } = parseLevel(readMapFile(`${id}.json`), legend, catalogue);
   const { col, row, cols, rows } = delivery!.places.depot;
   const tiles = Array.from({ length: cols * rows }, (_, i) => ({
     col: col + (i % cols),
