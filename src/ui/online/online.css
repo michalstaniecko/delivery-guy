@@ -341,8 +341,16 @@
 @media (max-width: 720px) and (orientation: portrait) {
   .hud-top {
     top: calc(136px + var(--safe-top));
-    left: 8px;
-    right: 8px;
+    /* Names of the targets run along the sides. */
+    left: 34px;
+    right: 34px;
+  }
+}
+
+/* Names of the targets run along the top. */
+@media (max-height: 480px) and (pointer: coarse) {
+  .hud-top {
+    top: calc(38px + var(--safe-top));
   }
 }
 

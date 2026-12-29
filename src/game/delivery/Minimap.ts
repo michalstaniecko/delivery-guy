@@ -1,4 +1,4 @@
-import Phaser from 'phaser';
+import type Phaser from 'phaser';
 import type { CarState } from '../../core/car/types';
 import { placeCentre, type Place, type Places } from '../../core/delivery/places';
 import type { GuidedTarget } from '../../core/delivery/targets';
@@ -7,6 +7,7 @@ import { tileCenterToWorld, TILE_SIDE, type Vec2 } from '../../core/iso';
 import type { CityMap } from '../../core/map/cityMap';
 import type { ScreenRect } from '../../core/screenRect';
 import { HUD_TEXT_STYLE } from '../hud/hudStyle';
+import { showWithScene } from '../hud/showWithScene';
 import { drawCar, drawDepot, drawDot, INK } from './minimapMarks';
 import { drawMinimapGround, type MinimapGround } from './minimapGround';
 import './minimap.css';
@@ -42,15 +43,7 @@ export class Minimap {
     this.places = new Map([depot, ...deliveries].map((place) => [place.id, place]));
     this.ground = drawMinimapGround(map);
     this.canvas.className = 'minimap';
-    this.canvas.hidden = true;
-    document.body.append(this.canvas);
-    // Hides and goes together with the rest of the HUD, which lives in the scene.
-    const followScene = () => (this.canvas.hidden = !this.isShown || !scene.sys.isVisible());
-    scene.events.on(Phaser.Scenes.Events.POST_UPDATE, followScene);
-    scene.add.zone(0, 0, 1, 1).once(Phaser.GameObjects.Events.DESTROY, () => {
-      scene.events.off(Phaser.Scenes.Events.POST_UPDATE, followScene);
-      this.canvas.remove();
-    });
+    showWithScene(scene, this.canvas, () => this.isShown);
   }
 
   /** What other parts of the HUD keep clear of. */

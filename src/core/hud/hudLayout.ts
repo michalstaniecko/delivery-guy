@@ -16,9 +16,10 @@ export interface SafeArea {
   top: number;
   right: number;
   bottom: number;
+  left: number;
 }
 
-const WHOLE_WINDOW: SafeArea = { top: 0, right: 0, bottom: 0 };
+const WHOLE_WINDOW: SafeArea = { top: 0, right: 0, bottom: 0, left: 0 };
 
 /** Where the HUD keeps clear of its fixed corners and of the player's thumbs, in window pixels. */
 export interface HudLayout {
@@ -33,6 +34,15 @@ export interface HudLayout {
   badgeScale: number;
   /** Undefined on a touch screen, where the edge of the window leads to the targets instead. */
   minimap: ScreenRect | undefined;
+  /** Leads to the targets in place of a minimap. */
+  edge: EdgeLayout | undefined;
+}
+
+export interface EdgeLayout {
+  /** The marks run along its sides. */
+  frame: ScreenRect;
+  /** Names beside the marks may not cover these. */
+  obstacles: readonly ScreenRect[];
 }
 
 const MARGIN = 16;
@@ -40,6 +50,14 @@ const MARGIN = 16;
 const TOP_CORNERS_HEIGHT = 145;
 /** With touch buttons, where the menu button is small and the speed and the points are left out. */
 const TOUCH_CORNERS_HEIGHT = 72;
+/** From the edge of the window, or of its safe area, to the middle of the marks along it. */
+const EDGE_MARK_INSET = 8;
+/** In the upper left corner of a touch screen; see `.pause-button` in `menu.css`. */
+const MENU_BUTTON = { x: 16, y: 12, width: 44, height: 44 } as const;
+/** Where the clock and the points of a match begin; see `.hud-corner` in `online.css`. */
+const MATCH_CORNER_TOP = 10;
+/** Below the touch buttons there is room for names; see `.touch__pad` in `touchControls.css`. */
+const BELOW_BUTTONS = 34;
 const BADGE_SIDE = 48;
 /** Small, to keep clear of the car in the middle; below the corners there is room for an arrow. */
 const TOUCH_BADGE = { side: 34, top: TOUCH_CORNERS_HEIGHT + 25, scale: 0.78 } as const;
@@ -58,10 +76,16 @@ export function layoutHud(
   safeArea = WHOLE_WINDOW,
 ): HudLayout {
   const clock = { right: window.width - MARGIN - safeArea.right, top: MARGIN + safeArea.top };
-  return { ...layoutBody(window, pads, safeArea), clock };
+  const edge = pads && { frame: edgeFrame(window, safeArea), obstacles: [] };
+  return { ...layoutBody(window, pads, safeArea), clock, edge };
 }
 
-type HudBody = Omit<HudLayout, 'clock'>;
+type HudBody = Omit<HudLayout, 'clock' | 'edge'>;
+
+function edgeFrame({ width, height }: Size, { top, right, bottom, left }: SafeArea): ScreenRect {
+  const inset = EDGE_MARK_INSET;
+  return area(left + inset, top + inset, width - right - inset, height - bottom - inset);
+}
 
 function layoutBody(window: Size, pads: TouchPads | undefined, safeArea: SafeArea): HudBody {
   if (!pads) return layoutWithoutPads(window);
@@ -72,24 +96,65 @@ function layoutBody(window: Size, pads: TouchPads | undefined, safeArea: SafeAre
 }
 
 /** Tickets of an online match stand in a row between the corners, or below them on a phone. */
-const ORDERS = { bottomOnPhone: 234, narrowWindow: 720 } as const;
+const ORDERS = { bottomOnPhone: 234, bottomSideways: 84, narrowWindow: 720 } as const;
+
+/** The layout for an online match, whose clock and points take up `corner`. */
+export function layoutMatchHud(
+  window: Size,
+  pads: TouchPads | undefined,
+  safeArea: SafeArea,
+  corner: Size,
+): HudLayout {
+  const layout = layoutHud(window, pads, safeArea);
+  const { edge } = layout;
+  return {
+    ...layout,
+    badges: belowOrders(layout.badges, window, pads !== undefined, safeArea),
+    edge: pads && edge && { ...edge, obstacles: edgeObstacles(window, pads, safeArea, corner) },
+  };
+}
 
 /** Makes room for the tickets with the orders where they would cover the badges. */
-export function belowOrders(
-  layout: HudLayout,
+function belowOrders(
+  badges: ScreenRect,
   { width, height: windowHeight }: Size,
-  safeArea = WHOLE_WINDOW,
-): HudLayout {
+  hasPads: boolean,
+  { top }: SafeArea,
+): ScreenRect {
   const isUpright = windowHeight >= width;
-  if (width > ORDERS.narrowWindow || !isUpright) return layout;
-  const { x, y, width: badgesWidth, height } = layout.badges;
-  const badges = area(
-    x,
-    Math.max(y, ORDERS.bottomOnPhone + safeArea.top),
-    x + badgesWidth,
-    y + height,
-  );
-  return { ...layout, badges };
+  const isNarrow = isUpright && width <= ORDERS.narrowWindow;
+  if (!isNarrow && !hasPads) return badges;
+  const ordersBottom = top + (isNarrow ? ORDERS.bottomOnPhone : ORDERS.bottomSideways);
+  const { x, y, width: badgesWidth, height } = badges;
+  return area(x, Math.max(y, ordersBottom), x + badgesWidth, y + height);
+}
+
+function edgeObstacles(
+  { width, height }: Size,
+  { left, right }: TouchPads,
+  safeArea: SafeArea,
+  corner: Size,
+): ScreenRect[] {
+  const menuButton = {
+    ...MENU_BUTTON,
+    x: MENU_BUTTON.x + safeArea.left,
+    y: MENU_BUTTON.y + safeArea.top,
+  };
+  const clockAndPoints = {
+    x: width - safeArea.right - MARGIN - corner.width,
+    y: safeArea.top + MATCH_CORNER_TOP,
+    // Also what little is left between them and the edge.
+    width: corner.width + MARGIN,
+    height: corner.height,
+  };
+  if (width > height) return [menuButton, clockAndPoints];
+  // Held upright, a phone is too narrow for names beside the buttons.
+  const lowest = height - safeArea.bottom - BELOW_BUTTONS;
+  const buttons = [
+    { x: 0, width: left.width, top: height - left.height },
+    { x: width - right.width, width: right.width, top: height - right.height },
+  ].map(({ x, width: padWidth, top }) => area(x, top, x + padWidth, lowest));
+  return [menuButton, clockAndPoints, ...buttons];
 }
 
 function layoutWithoutPads({ width, height }: Size): HudBody {
