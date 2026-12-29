@@ -83,6 +83,8 @@
 .city--locked .city__view {
   filter: grayscale(1);
   opacity: 0.45;
+  /* On iOS, WebKit leaves a filtered picture blank when it scrolls into view without a layer. */
+  will-change: transform;
 }
 
 .city h4 {
