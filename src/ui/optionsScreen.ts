@@ -29,6 +29,7 @@ export function optionsScreen(
   settings: Settings,
   change: (changed: Partial<Settings>) => void,
   openTuning: () => void,
+  openAdConsent: (() => void) | undefined,
   goBack: () => void,
 ): HTMLElement[] {
   return [
@@ -57,6 +58,7 @@ export function optionsScreen(
       'div',
       { class: 'actions' },
       button('Wróć', goBack, 'primary'),
+      ...(openAdConsent ? [button('Zgoda na reklamy', openAdConsent)] : []),
       withShortcut(button('Panel dewelopera', openTuning), 'T'),
     ),
   ];

@@ -50,6 +50,7 @@ TEST_DATABASE_URL=postgres://postgres:local@localhost:5433/postgres npx playwrig
 - `src/net/` – stan pokoju i wiadomości wspólne dla gry i serwera. Zmiana, której starsza gra nie zrozumie, wymaga podniesienia `PROTOCOL_VERSION`.
 - `src/game/car/` – auta jako modele 3D w mieście 2D: `VehicleStudio` robi modelowi zdjęcie pod dokładnym kątem jazdy, a `VehicleSprite` pokazuje je w scenie.
 - `src/lan/` – gra przez hotspot w aplikacji: `LanHost` liczy miasto na telefonie gospodarza, `LanGuest` łączy się z nim. Zasady pokoju wspólne z serwerem są w `src/net/MatchRoom.ts`. W testach Playwright telefony zastępuje `e2e/support/lanPlugin.ts`.
+- `src/store/`, `src/ads/` – zakup pełnej wersji i reklamy w aplikacji (w przeglądarce nie ma ani jednego, ani drugiego). W testach Playwright sklep i reklamy zastępują `e2e/support/storePlugin.ts` i `e2e/support/adPlugin.ts`.
 - `ios/`, `android/` – aplikacja na telefon (Capacitor). Połączenia przyjmuje kod natywny `LanPlugin` w obu projektach; zmieniaj oba naraz, zgodnie z `src/lan/lanPlugin.ts`.
 - `src/online/` – strona gracza: połączenie z pokojem i `OnlineCity`, czyli przewidywanie własnego auta i wszystkich pozostałych na tę samą chwilę (zasady w `src/core/netplay`).
 - `docker/` – obrazy `web` (nginx) i `game` (serwer gry), `docker-compose.yml` uruchamia całość lokalnie.

@@ -19,3 +19,7 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# The ads SDK brings an old WorkManager, whose database Room creates by name. Without this rule
+# the release build crashes at start.
+-keep class * extends androidx.room.RoomDatabase { <init>(); }

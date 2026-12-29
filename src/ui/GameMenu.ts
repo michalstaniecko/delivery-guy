@@ -1,3 +1,4 @@
+import { countFinishedShift, findConsentForm, takeAdBreak } from '../ads/adBreaks';
 import type { MissionPlace } from '../core/campaign/campaign';
 import { isPassed, nextMission, type CampaignState } from '../core/campaign/progress';
 import type { VehicleId } from '../core/car/vehicles';
@@ -13,7 +14,9 @@ import {
 } from '../core/menu/menuStack';
 import type { Delivery } from '../core/map/level';
 import type { Settings } from '../core/settings/settings';
+import { findFullVersionStore, hasFullVersion, onFullVersionChange } from '../store/fullVersion';
 import { button, el, withShortcut } from './dom';
+import { fullVersionScreen } from './fullVersionScreen';
 import { helpScreen } from './helpScreen';
 import { pauseScreen, resultScreen, type FinishedShift, type MenuActions } from './homeScreens';
 import './menu.css';
@@ -65,6 +68,8 @@ export class GameMenu {
     'Esc',
   );
   private readonly actions: MenuActions;
+  private readonly fullVersionStore = findFullVersionStore();
+
   constructor(private readonly options: GameMenuOptions) {
     this.actions = {
       play: () => this.show(CLOSED_MENU),
@@ -74,7 +79,8 @@ export class GameMenu {
       playOnline: options.onPlayOnline,
       playNearby: options.onPlayNearby,
       openMissions: () => this.show(openSubScreen(this.stack, 'missions')),
-      openFullVersion: undefined,
+      openFullVersion:
+        this.fullVersionStore && (() => this.show(openSubScreen(this.stack, 'fullVersion'))),
       openTuning: () => this.options.onOpenTuning(),
       quitToStart: () => this.quitToStart(),
     };
@@ -87,6 +93,10 @@ export class GameMenu {
     window.addEventListener('keydown', (event) => this.handleKey(event), {
       signal: this.listeners.signal,
     });
+    this.listeners.signal.addEventListener(
+      'abort',
+      onFullVersionChange(() => this.showOwnership()),
+    );
     this.show(['start']);
   }
 
@@ -112,6 +122,7 @@ export class GameMenu {
   }
 
   showResult(finished: FinishedShift, best: BestResult | undefined, campaign: CampaignState): void {
+    countFinishedShift();
     this.finished = finished;
     this.campaign = campaign;
     this.best = best;
@@ -119,13 +130,33 @@ export class GameMenu {
   }
 
   private restart(): void {
-    this.options.onRestart();
-    this.show(CLOSED_MENU);
+    this.beginAnew(CLOSED_MENU);
   }
 
   private quitToStart(): void {
-    this.options.onRestart();
-    this.show(['start']);
+    this.beginAnew(['start']);
+  }
+
+  private beginAnew(stack: MenuStack): void {
+    this.leaveShift(() => {
+      this.options.onRestart();
+      this.show(stack);
+    });
+  }
+
+  private changeMission(mission: MissionPlace): void {
+    this.leaveShift(() => this.options.onMissionChange(mission));
+  }
+
+  /** Ads come only between two shifts, never when the player gives one up. */
+  private leaveShift(proceed: () => void): void {
+    if (this.stack[0] === 'result') takeAdBreak(proceed);
+    else proceed();
+  }
+
+  /** The player may buy the full version while the menu is open. */
+  private get currentCampaign(): CampaignState {
+    return { ...this.campaign, hasFullVersion: hasFullVersion() };
   }
 
   private show(stack: MenuStack): void {
@@ -145,6 +176,14 @@ export class GameMenu {
     this.options.onToggle(this.isOpen);
   }
 
+  /** Only on screens that depend on it, as showing one anew scrolls it back to the top. */
+  private showOwnership(): void {
+    const screen = visibleScreen(this.stack);
+    if (screen === 'start' || screen === 'missions' || screen === 'fullVersion') {
+      this.show(this.stack);
+    }
+  }
+
   private render(screen: MenuScreen): HTMLElement[] {
     const goBack = () => this.show(stepBack(this.stack));
     switch (screen) {
@@ -157,8 +196,8 @@ export class GameMenu {
           ? resultScreen(this.actions, this.finished, this.best, this.playNext())
           : [];
       case 'missions':
-        return missionsScreen(this.campaign, this.options.mission, {
-          chooseMission: this.options.onMissionChange,
+        return missionsScreen(this.currentCampaign, this.options.mission, {
+          chooseMission: (mission) => this.changeMission(mission),
           openFullVersion: this.actions.openFullVersion,
           goBack,
         });
@@ -169,17 +208,22 @@ export class GameMenu {
           this.settings,
           (changed) => this.changeSettings(changed),
           this.actions.openTuning,
+          findConsentForm(),
           goBack,
         );
+      case 'fullVersion':
+        return this.fullVersionStore
+          ? fullVersionScreen(this.fullVersionStore, hasFullVersion(), goBack)
+          : [];
     }
   }
 
   /** Undefined until the mission just played is passed. */
   private playNext(): (() => void) | undefined {
-    const { mission, onMissionChange } = this.options;
+    const { mission } = this.options;
     if (!mission || !isPassed(this.campaign.progress, mission.mission.id)) return undefined;
-    const next = nextMission(this.campaign);
-    return next && (() => onMissionChange(next));
+    const next = nextMission(this.currentCampaign);
+    return next && (() => this.changeMission(next));
   }
 
   private renderStart(): HTMLElement[] {
@@ -189,6 +233,7 @@ export class GameMenu {
       mission,
       vehicle: this.vehicle,
       best: this.best,
+      hasFullVersion: hasFullVersion(),
       chooseVehicle: (id) => this.changeVehicle(id),
     });
   }

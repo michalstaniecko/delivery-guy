@@ -8,6 +8,8 @@ interface StartOptions {
 /** A whole shift with every address, whatever the player has reached in the campaign. */
 export const FREE_SHIFT = '/?map=zielona-dolina';
 
+export const CAMPAIGN = '/';
+
 /** Opens the game and leaves the start screen, so the car is ready to drive. */
 export async function startGame(
   page: Page,

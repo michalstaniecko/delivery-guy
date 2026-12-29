@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
+import { prepareAds } from './ads/adBreaks';
 import { DrivingScene } from './game/scenes/DrivingScene';
 import { HudScene } from './game/scenes/HudScene';
 import { OnlineScene } from './game/scenes/OnlineScene';
 import { promptAudio } from './game/sound/audioContext';
 import { codeInAddress, rememberedSeat } from './online/seat';
+import { followPurchases } from './store/fullVersion';
 
 const isInvited = codeInAddress() !== undefined || rememberedSeat() !== undefined;
 
@@ -16,6 +18,9 @@ function drawWithOneShader(game: Phaser.Game): void {
     game.renderer.renderNodes.setMaxParallelTextureUnits(1);
   }
 }
+
+// Whoever has paid is not asked for consent to ads.
+void followPurchases().then(prepareAds);
 
 new Phaser.Game({
   // Cars are 3D models, so without WebGL the page says that the game could not start.

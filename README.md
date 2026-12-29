@@ -136,6 +136,19 @@ xcodebuild -exportArchive -archivePath ios/App/build/Rattletown.xcarchive -expor
 
 Przeglądarka w aplikacji nie umie przyjmować połączeń, więc robi to kod natywny: `LanPlugin.swift` i `LanPlugin.java`, oba według `src/lan/lanPlugin.ts` (TCP, port 25670, wyszukiwanie przez Bonjour). Emulator Androida dołączy do gry w symulatorze iOS pod adresem `10.0.2.2`.
 
+### Pełna wersja i reklamy
+
+Aplikacja jest darmowa i ma reklamy: pełnoekranową po co trzeciej skończonej zmianie, nigdy w trakcie jazdy ani w grze ze znajomymi. Jednorazowy zakup „Pełna wersja” wyłącza reklamy i odblokowuje dodatkowe misje. W przeglądarce nie ma ani reklam, ani zakupu.
+
+Zakup jest w `src/store/`, reklamy w `src/ads/`, a ich zasady w `src/core/store` i `src/core/ads`. Gra pamięta zakup bez internetu, a przy każdym starcie pyta o niego sklep, więc zwrot pieniędzy go cofa. Wtyczki to `@capgo/native-purchases` (StoreKit 2 i Google Play Billing) i `@capgo/capacitor-admob` (Google AdMob ze zgodą na reklamy). Aplikacja nie prosi o śledzenie na iOS.
+
+W kodzie są testowe identyfikatory reklam Google, które nic nie zarabiają. Przed publikacją w sklepach:
+
+1. App Store Connect i Google Play Console: dodaj produkt jednorazowy (na iOS „Non-Consumable”) o identyfikatorze `com.rattletown.app.full_version` i ustaw cenę. Gra pokazuje cenę ze sklepu.
+2. AdMob: dodaj obie aplikacje, w każdej jednostkę pełnoekranową, a w „Prywatność i wiadomości” wiadomość dla Europy.
+3. Identyfikatory jednostek wpisz w `src/ads/adPlugin.ts`, a aplikacji w `ios/App/App/Info.plist` (`GADApplicationIdentifier`) i `android/app/src/main/res/values/strings.xml` (`admob_app_id`).
+4. W obu sklepach zaznacz w ankietach prywatności, że aplikacja ma reklamy, i podaj adres polityki prywatności.
+
 Budowanie map i dodawanie elementów świata: [public/assets/world/README.md](public/assets/world/README.md).
 
 Zasady pracy i komendy weryfikacji: [CLAUDE.md](CLAUDE.md).

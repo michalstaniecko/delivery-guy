@@ -16,6 +16,7 @@ export interface StartChoices {
   mission: MissionPlace | undefined;
   vehicle: VehicleId;
   best: BestResult | undefined;
+  hasFullVersion: boolean;
   chooseVehicle(id: VehicleId): void;
 }
 
@@ -31,6 +32,9 @@ export function startScreen(actions: MenuActions, choices: StartChoices): HTMLEl
       button('Misje', actions.openMissions),
       button('Graj online', actions.playOnline),
       ...(actions.playNearby ? [button('Graj przez hotspot', actions.playNearby)] : []),
+      ...(actions.openFullVersion && !choices.hasFullVersion
+        ? [button('Pełna wersja', actions.openFullVersion)]
+        : []),
       button('Jak grać', actions.openHelp),
       button('Opcje', actions.openOptions),
     ),

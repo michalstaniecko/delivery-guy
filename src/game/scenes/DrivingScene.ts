@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { isAdShowing } from '../../ads/adBreaks';
 import { usualPaint } from '../../core/car/paints';
 import { createCar } from '../../core/car/carPhysics';
 import { NO_DAMAGE } from '../../core/car/damage';
@@ -88,6 +89,7 @@ import {
   type DrawnLevel,
 } from '../world/worldAssets';
 import { findLanPlugin } from '../../lan/lanPlugin';
+import { hasFullVersion } from '../../store/fullVersion';
 import { safeArea } from '../../ui/safeArea';
 import { HudScene } from './HudScene';
 import { DRIVING_SCENE, INTERNET, NEARBY, ONLINE_SCENE } from './sceneKeys';
@@ -100,8 +102,7 @@ export class DrivingScene extends Phaser.Scene {
   private campaign: CampaignState = {
     campaign: CAMPAIGN,
     progress: loadCampaignProgress(),
-    // Nothing can be bought yet.
-    hasFullVersion: false,
+    hasFullVersion: hasFullVersion(),
   };
   /** Undefined on a map from the page address, which is played outside the campaign. */
   private mission = mapNameInAddress() ? undefined : currentMission(this.campaign);
@@ -421,7 +422,7 @@ export class DrivingScene extends Phaser.Scene {
     this.sounds.update(
       {
         round,
-        isRunning: !this.menu.freezesGame,
+        isRunning: !this.menu.freezesGame && !isAdShowing(),
         car,
         vehicle,
         input: this.driverInput(),

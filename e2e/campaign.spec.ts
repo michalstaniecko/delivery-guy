@@ -1,9 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { VAN } from '../src/core/car/carSpec';
-import { openStartScreen, startGame } from './support/game';
+import { CAMPAIGN, openStartScreen, startGame } from './support/game';
 
 const HEADING_ALONG_COLS = -Math.PI / 4;
-const CAMPAIGN = '/';
 
 const readShift = (page: Page) => page.evaluate(() => window.__DG__!.getShift()!);
 const mapCols = (page: Page) => page.evaluate(() => window.__DG__!.map.cols);
@@ -23,7 +22,10 @@ async function havePassed(page: Page, ...ids: string[]): Promise<void> {
 const missionsOf = (map: string) => [1, 2, 3].map((number) => `${map}-${number}`);
 
 async function deliverEverything(page: Page): Promise<void> {
-  await page.keyboard.press('ArrowUp');
+  // A key pressed and released between two slow frames would go unnoticed.
+  await page.keyboard.down('ArrowUp');
+  await expect.poll(async () => (await readShift(page)).phase).toBe('driving');
+  await page.keyboard.up('ArrowUp');
   const addresses = await page.evaluate(() =>
     window.__DG__!.places!.deliveries.map(({ id }) => id),
   );
