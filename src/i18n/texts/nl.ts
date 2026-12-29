@@ -31,6 +31,7 @@ export const nl: Texts = {
   },
 
   start: {
+    play: 'Spelen',
     startShift: 'Dienst beginnen',
     drive: 'Rijden',
     pitch: 'Bezorg pakketten op alle adressen voordat je dienst eindigt.',

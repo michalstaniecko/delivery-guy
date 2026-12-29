@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { VAN } from '../src/core/car/carSpec';
-import { CAMPAIGN, openStartScreen, startGame } from './support/game';
+import { CAMPAIGN, openBriefing, openStartScreen, playButton, startGame } from './support/game';
 
 const HEADING_ALONG_COLS = -Math.PI / 4;
 
@@ -54,7 +54,7 @@ test('a new player begins with the first mission and finds the rest locked', asy
   page,
 }, testInfo) => {
   await openStartScreen(page, CAMPAIGN);
-  await expect(briefing(page)).toContainText('Zielona Dolina, misja 1 z 3');
+  await expect(playButton(page)).toContainText('Zielona Dolina, misja 1 z 3');
   await testInfo.attach('start', { body: await page.screenshot(), contentType: 'image/png' });
 
   await button(page, 'Misje').click();
@@ -74,8 +74,37 @@ test('passing a mission leads to the next one, also after a reload', async ({ pa
   await expect(briefing(page)).toContainText('Szkło pani Zosi');
   await expect(briefing(page)).toContainText('najwyżej 2 stłuczki');
 
-  await openStartScreen(page, CAMPAIGN);
+  await openBriefing(page, CAMPAIGN);
   await expect(briefing(page)).toContainText('Szkło pani Zosi');
+});
+
+test('the player chooses a car after seeing the mission', async ({ page }) => {
+  test.setTimeout(90_000);
+  const cars = page.getByRole('group', { name: 'Auto' });
+  await openStartScreen(page, CAMPAIGN);
+  await expect(cars).toHaveCount(0);
+  await button(page, 'Misje').click();
+  await button(page, /Pierwszy dzień/).click();
+  await expect(briefing(page)).toContainText('Trzy paczki na dobry początek');
+  await cars.getByRole('radio', { name: /Dostawcze/ }).check({ force: true });
+  await button(page, 'Zacznij zmianę').click();
+  expect((await readShift(page)).parcelCapacity).toBe(6);
+
+  await deliverEverything(page);
+  await button(page, 'Zmień auto').click();
+  await expect(briefing(page)).toContainText('Pierwszy dzień');
+  await expect(cars.getByRole('radio', { name: /Dostawcze/ })).toBeChecked();
+});
+
+test('going back from a mission returns to where it was chosen', async ({ page }) => {
+  await openBriefing(page, CAMPAIGN);
+  await button(page, 'Wróć').click();
+  await expect(playButton(page)).toBeVisible();
+  await button(page, 'Misje').click();
+  await button(page, /Pierwszy dzień/).click();
+  await expect(briefing(page)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('heading', { name: 'Misje' })).toBeVisible();
 });
 
 test('the last mission of a city opens the next city', async ({ page }, testInfo) => {
@@ -143,20 +172,21 @@ test('every climate has a look of its own, and going back brings the first one b
   const loaded: string[] = [];
   page.on('response', (response) => loaded.push(new URL(response.url()).pathname));
   await openStartScreen(page, CAMPAIGN);
-  await expect(briefing(page)).toContainText('Lodowa Zatoka, misja 1 z 3');
+  await expect(playButton(page)).toContainText('Lodowa Zatoka, misja 1 z 3');
   expect(loaded).toContain('/assets/world/climates/zima/ground.webp');
   expect(loaded).not.toContain('/assets/world/ground.webp');
   await testInfo.attach('zima', { body: await page.screenshot(), contentType: 'image/png' });
+  await button(page, 'Misje').click();
 
   for (const [mission, place, ground] of [
     ['Zachodni brzeg', 'Rudy Kanion', '/assets/world/climates/pustynia/ground.webp'],
     ['Pierwszy dzień', 'Zielona Dolina', '/assets/world/ground.webp'],
   ] as const) {
-    await button(page, 'Misje').click();
     await button(page, new RegExp(mission)).click();
     await expect(briefing(page)).toContainText(place);
     expect(loaded).toContain(ground);
     await testInfo.attach(place, { body: await page.screenshot(), contentType: 'image/png' });
+    await button(page, 'Wróć').click();
   }
   expect(errors).toEqual([]);
 });

@@ -9,8 +9,12 @@ import { cityTexts } from '../i18n/world';
 import { actionList, button, el, field, stars, withShortcut } from './dom';
 
 export interface MenuActions {
-  play(): void;
+  /** Back to the drive under the menu. */
+  resume(): void;
   restart(): void;
+  openBriefing(): void;
+  /** Gives up the shift to choose another car for the same mission. */
+  changeCar(): void;
   openHelp(): void;
   openOptions(): void;
   playOnline(): void;
@@ -38,7 +42,7 @@ export function pauseScreen(actions: MenuActions): HTMLElement[] {
   return [
     el('h2', {}, pause.title),
     actionList(
-      button(common.backToDriving, actions.play, 'primary'),
+      button(common.backToDriving, actions.resume, 'primary'),
       button(pause.restart, actions.restart),
       button(common.howToPlay, actions.openHelp),
       button(common.options, actions.openOptions),
@@ -75,7 +79,7 @@ export function resultScreen(
       ...(playNext ? [button(words.nextMission, playNext, 'primary')] : []),
       withShortcut(button(common.again, actions.restart, playNext ? 'plain' : 'primary'), 'R'),
       button(common.missions, actions.openMissions),
-      button(words.changeCar, actions.quitToStart),
+      button(words.changeCar, actions.changeCar),
     ),
   ];
 }

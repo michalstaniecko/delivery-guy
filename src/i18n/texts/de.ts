@@ -31,6 +31,7 @@ export const de: Texts = {
   },
 
   start: {
+    play: 'Spielen',
     startShift: 'Schicht starten',
     drive: 'Losfahren',
     pitch: 'Liefere Pakete an alle Adressen, bevor deine Schicht endet.',

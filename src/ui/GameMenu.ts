@@ -17,6 +17,7 @@ import type { Settings } from '../core/settings/settings';
 import { findFullVersionStore, hasFullVersion, onFullVersionChange } from '../store/fullVersion';
 import { texts } from '../i18n/current';
 import type { Language } from '../i18n/languages';
+import { briefingScreen } from './briefingScreen';
 import { button, el, withShortcut } from './dom';
 import { fullVersionScreen } from './fullVersionScreen';
 import { helpScreen } from './helpScreen';
@@ -41,8 +42,8 @@ export interface GameMenuOptions {
   onSettingsChange(settings: Settings): void;
   /** Draws the game anew in another language, which gives up the shift. */
   onLanguageChange(language: Language): void;
-  /** Opens the city of another mission, with a menu of its own. */
-  onMissionChange(mission: MissionPlace): void;
+  /** Opens the city of another mission, with a menu of its own that shows these screens. */
+  onMissionChange(mission: MissionPlace, screens: MenuStack): void;
   /** Returns the record with the chosen car. */
   onVehicleChange(id: VehicleId): BestResult | undefined;
   /** Puts the car and the shift back to the start. */
@@ -78,8 +79,10 @@ export class GameMenu {
 
   constructor(private readonly options: GameMenuOptions) {
     this.actions = {
-      play: () => this.show(CLOSED_MENU),
+      resume: () => this.show(CLOSED_MENU),
       restart: () => this.restart(),
+      openBriefing: () => this.show(openSubScreen(this.stack, 'briefing')),
+      changeCar: () => this.beginAnew(['start', 'briefing']),
       openHelp: () => this.show(openSubScreen(this.stack, 'help')),
       openOptions: () => this.show(openSubScreen(this.stack, 'options')),
       playOnline: options.onPlayOnline,
@@ -150,8 +153,8 @@ export class GameMenu {
     });
   }
 
-  private changeMission(mission: MissionPlace): void {
-    this.leaveShift(() => this.options.onMissionChange(mission));
+  private changeMission(mission: MissionPlace, screens: MenuStack): void {
+    this.leaveShift(() => this.options.onMissionChange(mission, screens));
   }
 
   /** Ads come only between two shifts, never when the player gives one up. */
@@ -194,7 +197,9 @@ export class GameMenu {
     const goBack = () => this.show(stepBack(this.stack));
     switch (screen) {
       case 'start':
-        return this.renderStart();
+        return startScreen(this.actions, this.options.mission, hasFullVersion());
+      case 'briefing':
+        return this.renderBriefing();
       case 'pause':
         return pauseScreen(this.actions);
       case 'result':
@@ -203,7 +208,8 @@ export class GameMenu {
           : [];
       case 'missions':
         return missionsScreen(this.currentCampaign, this.options.mission, {
-          chooseMission: (mission) => this.changeMission(mission),
+          chooseMission: (mission) =>
+            this.changeMission(mission, ['start', 'missions', 'briefing']),
           openFullVersion: this.actions.openFullVersion,
           goBack,
         });
@@ -230,25 +236,26 @@ export class GameMenu {
     const { mission } = this.options;
     if (!mission || !isPassed(this.campaign.progress, mission.mission.id)) return undefined;
     const next = nextMission(this.currentCampaign);
-    return next && (() => this.changeMission(next));
+    return next && (() => this.changeMission(next, ['start', 'briefing']));
   }
 
-  private renderStart(): HTMLElement[] {
+  private renderBriefing(): HTMLElement[] {
     const { delivery, mission } = this.options;
-    return startScreen(this.actions, {
+    return briefingScreen({
       delivery,
       mission,
       vehicle: this.vehicle,
       best: this.best,
-      hasFullVersion: hasFullVersion(),
       chooseVehicle: (id) => this.changeVehicle(id),
+      drive: () => this.show(CLOSED_MENU),
+      goBack: () => this.show(stepBack(this.stack)),
     });
   }
 
   private changeVehicle(id: VehicleId): void {
     this.vehicle = id;
     this.best = this.options.onVehicleChange(id);
-    this.panel.replaceChildren(...this.renderStart());
+    this.panel.replaceChildren(...this.renderBriefing());
     this.panel.querySelector<HTMLElement>(`input[value='${id}']`)?.focus();
   }
 

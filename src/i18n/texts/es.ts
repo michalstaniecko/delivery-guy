@@ -31,6 +31,7 @@ export const es: Texts = {
   },
 
   start: {
+    play: 'Jugar',
     startShift: 'Empezar el turno',
     drive: 'Conducir',
     pitch: 'Reparte los paquetes en todas las direcciones antes de que acabe el turno.',

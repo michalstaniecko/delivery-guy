@@ -8,6 +8,9 @@ const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = devices['
 const PHONE = { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch };
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+/** Followed by the name of the mission. */
+const playButton = (page: Page, name: string) =>
+  page.getByRole('button', { name: new RegExp(`^${name} .*3$`) });
 const languageList = (page: Page) => page.getByRole('combobox', { name: /Language/ });
 
 test.describe('on a German device', () => {
@@ -25,6 +28,7 @@ test.describe('on a German device', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'de');
 
     sendCode();
+    await playButton(page, 'Spielen').click();
     await expect(page.getByRole('heading', { name: 'Der erste Tag' })).toBeVisible();
     await button(page, 'Schicht starten').click();
     await expect(button(page, 'Menü (Esc)')).toBeVisible();
@@ -38,9 +42,10 @@ test.describe('on a German device', () => {
     await expect(page.getByRole('heading', { name: 'Možnosti' })).toBeVisible();
     await expect(languageList(page)).toHaveValue('cs');
     await button(page, 'Zpět').click();
-    await expect(page.getByRole('heading', { name: 'První den' })).toBeVisible();
+    await expect(playButton(page, 'Hrát')).toBeVisible();
 
     await page.reload();
+    await playButton(page, 'Hrát').click();
     await expect(page.getByRole('heading', { name: 'První den' })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'cs');
   });
@@ -49,6 +54,7 @@ test.describe('on a German device', () => {
     page,
   }) => {
     await openStartScreen(page, CAMPAIGN);
+    await playButton(page, 'Spielen').click();
     await button(page, 'Schicht starten').click();
     await page.keyboard.press('Escape');
     await button(page, 'Optionen').click();
@@ -62,6 +68,7 @@ test.describe('on a Japanese device', () => {
 
   test('the game falls back to English', async ({ page }) => {
     await openStartScreen(page, CAMPAIGN);
+    await playButton(page, 'Play').click();
     await expect(page.getByRole('heading', { name: 'First day' })).toBeVisible();
   });
 });
@@ -85,7 +92,7 @@ for (const code of LANGUAGE_CODES) {
     test('every screen has room for its texts', async ({ page }) => {
       const { common, start, controls } = TEXTS[code];
       await openStartScreen(page, CAMPAIGN);
-      await expect(button(page, start.startShift)).toBeVisible();
+      await expect(playButton(page, start.play)).toBeVisible();
       expect(await readTextsThatDoNotFit(page)).toEqual([]);
 
       for (const screen of [common.options, common.howToPlay, common.missions, common.playOnline]) {
@@ -94,6 +101,10 @@ for (const code of LANGUAGE_CODES) {
         expect(await readTextsThatDoNotFit(page)).toEqual([]);
         await button(page, common.back).click();
       }
+
+      await playButton(page, start.play).click();
+      await expect(button(page, start.startShift)).toBeVisible();
+      expect(await readTextsThatDoNotFit(page)).toEqual([]);
 
       await button(page, start.startShift).click();
       await expect(button(page, controls.accelerator)).toBeVisible();

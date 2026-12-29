@@ -32,6 +32,7 @@ export const pt: Texts = {
   },
 
   start: {
+    play: 'Jogar',
     startShift: 'Começar o turno',
     drive: 'Conduzir',
     pitch: 'Entrega encomendas em todas as moradas antes do fim do turno.',

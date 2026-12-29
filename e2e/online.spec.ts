@@ -6,6 +6,7 @@ import {
   type WebSocketRoute,
 } from '@playwright/test';
 import { Fingers, middleOf } from './support/fingers';
+import { playButton } from './support/game';
 import { startLongMatches, type LongMatches } from './support/longMatches';
 
 /** The page of a second player, closed after the test, as a game left open slows down the next ones. */
@@ -218,7 +219,7 @@ test('a wrong code is explained', async ({ page }) => {
   await page.getByLabel('Kod pokoju').press('Enter');
   await expect(problem).toContainText('Nie ma pokoju z takim kodem');
   await page.getByRole('button', { name: 'Wróć' }).click();
-  await expect(page.getByRole('button', { name: 'Zacznij zmianę' })).toBeVisible();
+  await expect(playButton(page)).toBeVisible();
 });
 
 test.describe('on a phone', () => {

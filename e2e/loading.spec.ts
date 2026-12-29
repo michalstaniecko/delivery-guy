@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { playButton } from './support/game';
 
 const loadingScreen = (page: Page) => page.locator('#loading');
 const bar = (page: Page) => page.getByRole('progressbar', { name: 'Ładowanie gry' });
@@ -32,7 +33,7 @@ test('the loading screen shows before the code arrives, then counts files until 
 
   sendTraffic();
   await expect(loadingScreen(page)).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Zacznij zmianę' })).toBeVisible();
+  await expect(playButton(page)).toBeVisible();
 });
 
 test('a link to a room goes through the loading screen too', async ({ page }) => {
@@ -49,7 +50,7 @@ test('a file that fails to load does not keep the player on the loading screen',
   await page.route('**/assets/traffic/sedan.webp', (route) => route.fulfill({ status: 404 }));
   await page.goto('/');
   await expect(loadingScreen(page)).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Zacznij zmianę' })).toBeVisible();
+  await expect(playButton(page)).toBeVisible();
 });
 
 test('the player learns that the code of the game could not be downloaded', async ({ page }) => {

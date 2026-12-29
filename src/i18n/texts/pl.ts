@@ -34,6 +34,7 @@ export const pl = {
   },
 
   start: {
+    play: 'Graj',
     startShift: 'Zacznij zmianę',
     drive: 'Jedź',
     pitch: 'Rozwieź paczki pod wszystkie adresy i zdąż przed końcem zmiany.',

@@ -31,6 +31,7 @@ export const en: Texts = {
   },
 
   start: {
+    play: 'Play',
     startShift: 'Start the shift',
     drive: 'Drive',
     pitch: 'Deliver parcels to every address before your shift ends.',
