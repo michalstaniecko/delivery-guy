@@ -82,6 +82,14 @@ export class MatchRoom {
     this.state.players.get(id)!.isConnected = true;
   }
 
+  /** Lets someone who is there start the match when the host has been away for long. */
+  replaceAbsentHost(): void {
+    const { players, hostId } = this.state;
+    if (players.get(hostId)?.isConnected) return;
+    const present = [...players].find(([, { isConnected }]) => isConnected);
+    if (present) this.state.hostId = present[0];
+  }
+
   leave(id: string): void {
     this.state.players.delete(id);
     this.inputQueues.delete(id);

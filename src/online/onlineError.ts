@@ -1,3 +1,4 @@
+import { isInApp } from '../lan/lanPlugin';
 import { REFUSALS } from '../net/protocol';
 
 const MESSAGES = {
@@ -8,6 +9,7 @@ const MESSAGES = {
   seatGone: 'Twoje miejsce w pokoju przepadło, ale możesz dołączyć jeszcze raz.',
   full: 'W tym pokoju nie ma już miejsca.',
   outdated: 'Jest nowsza wersja gry. Odśwież stronę i spróbuj ponownie.',
+  outdatedApp: 'Ta wersja aplikacji nie pasuje do serwera gry. Zaktualizuj ją i spróbuj ponownie.',
   serverFull: 'Serwer ma teraz komplet pokoi. Spróbuj za kilka minut.',
   tooManyAttempts: 'Za dużo prób. Odczekaj minutę i spróbuj ponownie.',
   hostUnreachable:
@@ -37,7 +39,7 @@ function problemOf(error: unknown): OnlineProblem {
   const { code, message = '' } = error as { code?: unknown; message?: string };
   switch (code) {
     case REFUSALS.outdated:
-      return 'outdated';
+      return isInApp() ? 'outdatedApp' : 'outdated';
     case REFUSALS.tooManyRooms:
       return 'serverFull';
     case TOO_MANY_REQUESTS:

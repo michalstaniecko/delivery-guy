@@ -9,6 +9,7 @@ import { parseRoomCode } from '../core/netplay/roomCode';
 import { MATCH_RULES } from '../core/match/match';
 import { PROTOCOL_VERSION, REFUSALS, ROOM_NAME, type CreateOptions } from '../net/protocol';
 import type { RoomState } from '../net/roomState';
+import { DeliveryRoom } from './DeliveryRoom';
 import { createGameServer } from './gameServer';
 import { MatchLog } from './matchLog';
 import { createTestDatabase, emptyTables } from '../../tools/localDatabase';
@@ -116,6 +117,42 @@ describe('the lobby', () => {
     await joined.shift()!.leave();
     await vi.waitFor(() => expect(guest.state.hostId).toBe(guest.sessionId));
     expect(guest.state.players.size).toBe(1);
+  });
+
+  it('waits longer for a dropped player than a match does', async () => {
+    const waiting = vi.spyOn(DeliveryRoom.prototype, 'allowReconnection');
+    const secondsGivenTo = async (room: Room<unknown, RoomState>) => {
+      waiting.mockClear();
+      room.connection.close(CloseCode.MAY_TRY_RECONNECT);
+      await new Promise<void>((resolve) => room.onReconnect.once(() => resolve()));
+      expect(waiting).toHaveBeenCalledOnce();
+      return waiting.mock.calls[0]![1];
+    };
+    const host = await create();
+    const guest = await join(host.roomId);
+    guest.reconnection.minUptime = 0;
+    expect(await secondsGivenTo(guest)).toBe(NET_RULES.lobbyReconnectSeconds);
+    host.send('start');
+    await reaches(guest, 'countdown');
+    expect(await secondsGivenTo(guest)).toBe(NET_RULES.reconnectSeconds);
+    waiting.mockRestore();
+  });
+
+  it('does not wait long for a missing host nor, once the match starts, for a missing car', async () => {
+    const reconnectTime = vi
+      .spyOn(NET_RULES as { reconnectSeconds: number }, 'reconnectSeconds', 'get')
+      .mockReturnValue(0.5);
+    const host = await create();
+    const guest = await join(host.roomId);
+    host.reconnection.enabled = false;
+    host.connection.close(CloseCode.MAY_TRY_RECONNECT);
+    joined.splice(joined.indexOf(host), 1);
+    await vi.waitFor(() => expect(guest.state.hostId).toBe(guest.sessionId), 3000);
+    expect(guest.state.players.size).toBe(2);
+    guest.send('start');
+    await vi.waitFor(() => expect(guest.state.players.size).toBe(1), 3000);
+    expect(phaseOf(guest)).not.toBe('lobby');
+    reconnectTime.mockRestore();
   });
 
   it('survives messages that make no sense', async () => {

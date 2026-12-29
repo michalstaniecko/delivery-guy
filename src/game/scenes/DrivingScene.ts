@@ -71,7 +71,7 @@ import {
   requestedMapName,
   type DrawnLevel,
 } from '../world/worldAssets';
-import { findLanPlugin, isInApp } from '../../lan/lanPlugin';
+import { findLanPlugin } from '../../lan/lanPlugin';
 import { safeArea } from '../../ui/safeArea';
 import { HudScene } from './HudScene';
 import { DRIVING_SCENE, INTERNET, NEARBY, ONLINE_SCENE } from './sceneKeys';
@@ -224,8 +224,7 @@ export class DrivingScene extends Phaser.Scene {
         this.applySettings(settings);
       },
       onRestart: () => this.restart(),
-      // The app does not know the address of the game server yet.
-      onPlayOnline: isInApp() ? undefined : () => this.scene.start(ONLINE_SCENE, INTERNET),
+      onPlayOnline: () => this.scene.start(ONLINE_SCENE, INTERNET),
       onPlayNearby: findLanPlugin() && (() => this.scene.start(ONLINE_SCENE, NEARBY)),
       onOpenTuning: () => this.tuningPanel.open(),
       onToggle: (isOpen) => this.handControlsTo(isOpen ? 'menu' : 'car'),

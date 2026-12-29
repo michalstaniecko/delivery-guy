@@ -8,6 +8,11 @@ export const NET_RULES = {
   renderDelayTicks: 4,
   /** How long the car of a player who lost the connection waits for them. */
   reconnectSeconds: 30,
+  /**
+   * The same in the lobby of a room on the server. Longer, as a phone drops the connection while
+   * its player sends the invitation in another app.
+   */
+  lobbyReconnectSeconds: 120,
 } as const;
 
 export const TICK_SECONDS = 1 / NET_RULES.tickRate;

@@ -34,7 +34,7 @@ export function startScreen(actions: MenuActions, choices: StartChoices): HTMLEl
     ...(delivery ? [shipmentLabel(delivery, best)] : []),
     actionList(
       button(delivery ? 'Zacznij zmianę' : 'Jedź', actions.play, 'primary'),
-      ...(actions.playOnline ? [button('Graj online', actions.playOnline)] : []),
+      button('Graj online', actions.playOnline),
       ...(actions.playNearby ? [button('Graj przez hotspot', actions.playNearby)] : []),
       ...(actions.openFullVersion && !choices.hasFullVersion
         ? [button('Pełna wersja', actions.openFullVersion)]

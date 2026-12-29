@@ -12,8 +12,7 @@ export interface MenuActions {
   restart(): void;
   openHelp(): void;
   openOptions(): void;
-  /** Undefined where the game cannot reach its server. */
-  playOnline: (() => void) | undefined;
+  playOnline(): void;
   /** Undefined in a browser, which cannot connect phones. */
   playNearby: (() => void) | undefined;
   /** Undefined where nothing can be bought, i.e. in a browser. */
