@@ -32,11 +32,15 @@ export function startScreen(actions: MenuActions, choices: StartChoices): HTMLEl
       button('Misje', actions.openMissions),
       button('Graj online', actions.playOnline),
       ...(actions.playNearby ? [button('Graj przez hotspot', actions.playNearby)] : []),
-      ...(actions.openFullVersion && !choices.hasFullVersion
-        ? [button('Pełna wersja', actions.openFullVersion)]
-        : []),
-      button('Jak grać', actions.openHelp),
-      button('Opcje', actions.openOptions),
+      el(
+        'div',
+        { class: 'actions__more' },
+        ...(actions.openFullVersion && !choices.hasFullVersion
+          ? [button('Pełna wersja', actions.openFullVersion)]
+          : []),
+        button('Jak grać', actions.openHelp),
+        button('Opcje', actions.openOptions),
+      ),
     ),
   ];
 }

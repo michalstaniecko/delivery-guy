@@ -210,8 +210,23 @@
   gap: 10px;
 }
 
-.menu[data-screen='start'] .actions {
-  grid-template-columns: 1fr 1fr;
+.menu[data-screen='start'] .actions,
+.actions__more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.menu[data-screen='start'] .actions > * {
+  flex: 1 1 40%;
+}
+
+.menu[data-screen='start'] .actions > .actions__more {
+  flex-basis: 100%;
+}
+
+.actions__more > .button {
+  flex: 1 1 auto;
 }
 
 .button {
@@ -559,6 +574,17 @@ kbd {
     margin: 0 -24px -20px;
     padding: 10px 24px 14px;
     background: var(--paper);
+  }
+
+  /* Labels in one line leave room for what the shift asks for. */
+  .menu[data-screen='start'] .actions .button {
+    padding: 10px 8px;
+    font-size: 15px;
+  }
+
+  .menu[data-screen='start'] .actions,
+  .actions__more {
+    gap: 8px;
   }
 
   .menu[data-screen='start'] .menu__panel {
