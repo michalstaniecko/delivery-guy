@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -85,6 +85,96 @@
       }
     </style>
     <script>
+      // The game's own texts arrive with its code, too late for this screen.
+      const LOADING_TEXTS = {
+        pl: {
+          loading: 'Ładowanie gry',
+          notDownloaded: 'Nie udało się wczytać gry. Sprawdź połączenie i odśwież stronę.',
+          notStarted:
+            'Nie udało się uruchomić gry. Odśwież stronę albo otwórz ją w nowszej przeglądarce.',
+        },
+        en: {
+          loading: 'Loading the game',
+          notDownloaded:
+            'The game could not be downloaded. Check your connection and refresh the page.',
+          notStarted: 'The game could not start. Refresh the page or open it in a newer browser.',
+        },
+        de: {
+          loading: 'Spiel wird geladen',
+          notDownloaded:
+            'Das Spiel konnte nicht geladen werden. Prüfe die Verbindung und lade die Seite neu.',
+          notStarted:
+            'Das Spiel konnte nicht starten. Lade die Seite neu oder öffne sie in einem neueren Browser.',
+        },
+        cs: {
+          loading: 'Načítání hry',
+          notDownloaded: 'Hru se nepodařilo načíst. Zkontroluj připojení a obnov stránku.',
+          notStarted:
+            'Hru se nepodařilo spustit. Obnov stránku nebo ji otevři v novějším prohlížeči.',
+        },
+        es: {
+          loading: 'Cargando el juego',
+          notDownloaded:
+            'No se ha podido cargar el juego. Comprueba la conexión y recarga la página.',
+          notStarted:
+            'No se ha podido iniciar el juego. Recarga la página o ábrela en un navegador más reciente.',
+        },
+        it: {
+          loading: 'Caricamento del gioco',
+          notDownloaded:
+            'Impossibile caricare il gioco. Controlla la connessione e ricarica la pagina.',
+          notStarted:
+            'Impossibile avviare il gioco. Ricarica la pagina o aprila in un browser più recente.',
+        },
+        el: {
+          loading: 'Φόρτωση παιχνιδιού',
+          notDownloaded: 'Το παιχνίδι δεν φορτώθηκε. Έλεγξε τη σύνδεση και ανανέωσε τη σελίδα.',
+          notStarted:
+            'Το παιχνίδι δεν ξεκίνησε. Ανανέωσε τη σελίδα ή άνοιξέ την σε νεότερο πρόγραμμα περιήγησης.',
+        },
+        pt: {
+          loading: 'A carregar o jogo',
+          notDownloaded:
+            'Não foi possível carregar o jogo. Verifica a ligação e atualiza a página.',
+          notStarted:
+            'Não foi possível iniciar o jogo. Atualiza a página ou abre-a num navegador mais recente.',
+        },
+        fr: {
+          loading: 'Chargement du jeu',
+          notDownloaded:
+            'Le jeu n’a pas pu être chargé. Vérifie la connexion et actualise la page.',
+          notStarted:
+            'Le jeu n’a pas pu démarrer. Actualise la page ou ouvre-la dans un navigateur plus récent.',
+        },
+        nl: {
+          loading: 'Spel laden',
+          notDownloaded:
+            'Het spel kon niet worden geladen. Controleer de verbinding en vernieuw de pagina.',
+          notStarted:
+            'Het spel kon niet starten. Vernieuw de pagina of open die in een nieuwere browser.',
+        },
+        hr: {
+          loading: 'Učitavanje igre',
+          notDownloaded: 'Igra se nije mogla učitati. Provjeri vezu i osvježi stranicu.',
+          notStarted:
+            'Igra se nije mogla pokrenuti. Osvježi stranicu ili je otvori u novijem pregledniku.',
+        },
+      };
+
+      // Has to pick the same language as `languageFor` in src/i18n/languages.ts.
+      const pickLanguage = () => {
+        let chosen;
+        try {
+          chosen = JSON.parse(localStorage.getItem('delivery-guy:language'));
+        } catch {
+          // The browser blocks storage.
+        }
+        const spoken = navigator.languages.map((tag) => tag.toLowerCase().split('-')[0]);
+        return [chosen, ...spoken].find((code) => LOADING_TEXTS.hasOwnProperty(code)) ?? 'en';
+      };
+      document.documentElement.lang = pickLanguage();
+      const loadingTexts = LOADING_TEXTS[document.documentElement.lang];
+
       // Code that failed to download or to start cannot say so itself.
       window.addEventListener(
         'error',
@@ -94,8 +184,8 @@
           if (!screen || !(isDownload || target === window)) return;
           screen.classList.add('loading--failed');
           screen.querySelector('.loading__status').textContent = isDownload
-            ? 'Nie udało się wczytać gry. Sprawdź połączenie i odśwież stronę.'
-            : 'Nie udało się uruchomić gry. Odśwież stronę albo otwórz ją w nowszej przeglądarce.';
+            ? loadingTexts.notDownloaded
+            : loadingTexts.notStarted;
         },
         true,
       );
@@ -158,11 +248,15 @@
       <svg class="loading__logo" viewBox="0 0 537 281" role="img" aria-label="Rattletown">
         <use href="#logo-stacked" />
       </svg>
-      <div class="loading__bar" role="progressbar" aria-label="Ładowanie gry">
+      <div class="loading__bar" role="progressbar">
         <div class="loading__fill"></div>
       </div>
-      <p class="loading__status">Ładowanie gry…</p>
+      <p class="loading__status"></p>
     </div>
+    <script>
+      document.querySelector('.loading__bar').setAttribute('aria-label', loadingTexts.loading);
+      document.querySelector('.loading__status').textContent = `${loadingTexts.loading}…`;
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

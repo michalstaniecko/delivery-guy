@@ -15,6 +15,8 @@ import {
 import type { Delivery } from '../core/map/level';
 import type { Settings } from '../core/settings/settings';
 import { findFullVersionStore, hasFullVersion, onFullVersionChange } from '../store/fullVersion';
+import { texts } from '../i18n/current';
+import type { Language } from '../i18n/languages';
 import { button, el, withShortcut } from './dom';
 import { fullVersionScreen } from './fullVersionScreen';
 import { helpScreen } from './helpScreen';
@@ -34,7 +36,11 @@ export interface GameMenuOptions {
   vehicle: VehicleId;
   settings: Settings;
   best: BestResult | undefined;
+  /** What is open at first. */
+  screens: MenuStack;
   onSettingsChange(settings: Settings): void;
+  /** Draws the game anew in another language, which gives up the shift. */
+  onLanguageChange(language: Language): void;
   /** Opens the city of another mission, with a menu of its own. */
   onMissionChange(mission: MissionPlace): void;
   /** Returns the record with the chosen car. */
@@ -48,7 +54,7 @@ export interface GameMenuOptions {
   onToggle(isOpen: boolean): void;
 }
 
-/** The menus around the game, drawn in HTML over the canvas. Opens on the start screen. */
+/** The menus around the game, drawn in HTML over the canvas. */
 export class GameMenu {
   private stack: MenuStack = CLOSED_MENU;
   private settings: Settings;
@@ -64,7 +70,7 @@ export class GameMenu {
   });
   private readonly overlay = el('div', { class: 'menu' }, this.panel);
   private readonly pauseButton = withShortcut(
-    button('Menu', () => this.show(['pause'])),
+    button(texts().common.menu, () => this.show(['pause'])),
     'Esc',
   );
   private readonly actions: MenuActions;
@@ -97,7 +103,7 @@ export class GameMenu {
       'abort',
       onFullVersionChange(() => this.showOwnership()),
     );
-    this.show(['start']);
+    this.show(options.screens);
   }
 
   destroy(): void {
@@ -207,6 +213,7 @@ export class GameMenu {
         return optionsScreen(
           this.settings,
           (changed) => this.changeSettings(changed),
+          this.stack[0] === 'pause' ? undefined : this.options.onLanguageChange,
           this.actions.openTuning,
           findConsentForm(),
           goBack,
@@ -272,7 +279,7 @@ export class GameMenu {
     if (isUsingAnotherPanel) return;
     const stops = [
       ...this.panel.querySelectorAll<HTMLElement>(
-        'button:enabled, input[type=checkbox], input:checked',
+        'button:enabled, select, input[type=checkbox], input:checked',
       ),
     ];
     if (stops.length < 2) return;

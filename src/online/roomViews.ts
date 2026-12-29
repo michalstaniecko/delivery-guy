@@ -7,6 +7,7 @@ import { placesServing } from '../core/match/match';
 import { parseMatchMode, type MatchMode } from '../core/match/matchModes';
 import { teamPoints } from '../core/match/matchScore';
 import type { Progress } from '../core/sound/progress';
+import { playerName, texts } from '../i18n/current';
 import type { PlayerState, RoomState } from '../net/roomState';
 import { claimsIn, crewIn } from './crew';
 import type { MatchHudView } from '../ui/online/MatchHud';
@@ -22,7 +23,7 @@ export function modeOf({ mode }: Pick<RoomState, 'mode'>): MatchMode {
 export function lobbyPlayers({ players, hostId }: RoomState, myId: string): LobbyPlayer[] {
   return [...players].map(([id, { name, vehicle, isConnected, colourNumber }]) => ({
     id,
-    name,
+    name: playerName(name),
     vehicle: parseVehicleId(vehicle),
     colour: crewColour(colourNumber),
     isMe: id === myId,
@@ -38,7 +39,7 @@ export function matchResult(state: RoomState, myId: string): MatchResultView {
     departed: { points: state.departedPoints, deliveredCount: state.departedDeliveredCount },
     isHost: state.hostId === myId,
     players: [...state.players].map(([id, { name, points, deliveredCount }]) => ({
-      name,
+      name: playerName(name),
       points,
       deliveredCount,
       isMe: id === myId,
@@ -49,7 +50,7 @@ export function matchResult(state: RoomState, myId: string): MatchResultView {
 export function scoresIn(state: RoomState, myId: string): MatchHudView['scores'] {
   const players = [...state.players].map(([id, { name, points, colourNumber }]) => ({
     id,
-    name,
+    name: playerName(name),
     points,
     colour: crewColour(colourNumber),
     isMe: id === myId,
@@ -59,7 +60,7 @@ export function scoresIn(state: RoomState, myId: string): MatchHudView['scores']
     [...players.map((player) => player.points), state.departedPoints],
     state.missedCount,
   );
-  return [{ id: 'team', name: 'Razem', points, colour: undefined, isMe: true }];
+  return [{ id: 'team', name: texts().match.team, points, colour: undefined, isMe: true }];
 }
 
 /** In a race everyone sees the friends' points instead. */
@@ -122,15 +123,16 @@ export function objectiveOf(
   places: Places,
   position: Vec2,
 ): string {
-  if (state.phase === 'countdown') return 'Zaraz ruszacie';
+  const { hud, match } = texts();
+  if (state.phase === 'countdown') return match.aboutToStart;
   if (me.servicePlace) {
     const isLoading = me.servicePlace === places.depot.id;
     const isParked = me.servicePercent > 0;
-    if (!isParked) return 'Zatrzymaj się na polu';
-    return isLoading ? 'Ładowanie paczek…' : 'Oddajesz paczkę…';
+    if (!isParked) return match.stopOnField;
+    return isLoading ? hud.loading : hud.handingOver;
   }
-  if (me.parcelsOnBoard === 0) return 'Auto puste. Wróć do magazynu po paczki';
+  if (me.parcelsOnBoard === 0) return hud.empty;
   const servable = targetsOf(state, me, places);
-  if (servable.some((place) => isInPlace(position, place))) return 'Zatrzymaj się na polu';
-  return 'Dowieź paczkę pod adres, na którym czeka zlecenie';
+  if (servable.some((place) => isInPlace(position, place))) return match.stopOnField;
+  return match.deliverToOrder;
 }

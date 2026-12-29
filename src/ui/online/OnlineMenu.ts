@@ -1,4 +1,5 @@
 import { button, el, actionList, withShortcut } from '../dom';
+import { texts } from '../../i18n/current';
 import '../menu.css';
 import { entryScreen, type EntryView } from './entryScreen';
 import {
@@ -29,13 +30,13 @@ export class OnlineMenu {
   private readonly panel = el('div', { class: 'menu__panel', role: 'dialog' });
   private readonly overlay = el('div', { class: 'menu' }, this.panel);
   private readonly menuButton = withShortcut(
-    button('Menu', () => this.toggleMatchMenu()),
+    button(texts().common.menu, () => this.toggleMatchMenu()),
     'Esc',
   );
   private readonly connectionNotice = el(
     'p',
     { class: 'connection-notice', role: 'status' },
-    'Połączenie przerwane. Łączymy ponownie…',
+    texts().match.reconnecting,
   );
   private screen: OnlineScreen = { name: 'match' };
   private isMatchMenuOpen = false;
@@ -119,10 +120,10 @@ export class OnlineMenu {
   private matchMenu(): HTMLElement[] {
     return [
       el('h2', {}, 'Menu'),
-      el('p', {}, 'Gra toczy się dalej, bo jeżdżą w niej też inni.'),
+      el('p', {}, texts().match.menuNote),
       actionList(
-        button('Wróć do jazdy', () => this.toggleMatchMenu(), 'primary'),
-        button('Wyjdź z pokoju', () => this.actions.leaveRoom()),
+        button(texts().common.backToDriving, () => this.toggleMatchMenu(), 'primary'),
+        button(texts().common.leaveRoom, () => this.actions.leaveRoom()),
       ),
     ];
   }

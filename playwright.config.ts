@@ -16,6 +16,8 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   use: {
     baseURL: `http://localhost:${PORT}`,
+    // The tests look for the texts in Polish; other languages have tests of their own.
+    locale: 'pl-PL',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },

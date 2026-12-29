@@ -39,6 +39,7 @@ import {
   type ShiftState,
 } from '../../core/delivery/shift';
 import { layoutHud } from '../../core/hud/hudLayout';
+import type { MenuStack } from '../../core/menu/menuStack';
 import { tileCenterToWorld, worldToScreen, type Vec2 } from '../../core/iso';
 import type { Delivery } from '../../core/map/level';
 import { carSilhouette } from '../../core/occlusion';
@@ -53,6 +54,8 @@ import type { Progress } from '../../core/sound/progress';
 import type { WaitingDriver } from '../../core/sound/street';
 import { type Settings } from '../../core/settings/settings';
 import { isTuned, tunedGame, tunedVehicle, type Tuning } from '../../core/tuning/tuning';
+import { setLanguage } from '../../i18n/current';
+import type { Language } from '../../i18n/languages';
 import { GameMenu } from '../../ui/GameMenu';
 import { TouchControls } from '../../ui/TouchControls';
 import { TuningPanel } from '../../ui/TuningPanel';
@@ -70,6 +73,7 @@ import {
   loadVehicleId,
   saveBestResult,
   saveCampaignProgress,
+  saveLanguage,
   saveSettings,
   saveTuning,
   saveVehicleId,
@@ -130,6 +134,8 @@ export class DrivingScene extends Phaser.Scene {
   /** Counts the shifts, so that putting the car back is not heard as a crash. */
   private round = 0;
   private menu!: GameMenu;
+  /** Open once the city is drawn. */
+  private firstScreens: MenuStack = ['start'];
   private touchControls!: TouchControls;
   private tuningPanel!: TuningPanel;
   private isTuningPanelOpen = false;
@@ -200,6 +206,7 @@ export class DrivingScene extends Phaser.Scene {
     this.touchControls = new TouchControls(this.settings.touchSteering);
     this.tuningPanel = this.createTuningPanel();
     this.menu = this.createMenu();
+    this.firstScreens = ['start'];
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.menu.destroy();
       this.sounds.destroy();
@@ -261,6 +268,8 @@ export class DrivingScene extends Phaser.Scene {
       vehicle: this.vehicle.id,
       settings: this.settings,
       best: this.best,
+      screens: this.firstScreens,
+      onLanguageChange: (language) => this.changeLanguage(language),
       onMissionChange: (mission) => this.openMission(mission),
       onVehicleChange: (id) => this.changeVehicle(id),
       onSettingsChange: (settings) => {
@@ -294,6 +303,15 @@ export class DrivingScene extends Phaser.Scene {
     // The load is fixed when a shift begins, so one that has not started yet begins anew.
     if (this.shift?.phase === 'ready') this.beginShift();
     else this.fillRoads();
+  }
+
+  /** Texts are all over the screen, so the scene draws everything anew. */
+  private changeLanguage(language: Language): void {
+    saveLanguage(language);
+    setLanguage(language);
+    document.documentElement.lang = language;
+    this.firstScreens = ['start', 'options'];
+    this.scene.restart();
   }
 
   private openMission(mission: MissionPlace): void {

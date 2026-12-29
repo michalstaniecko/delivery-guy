@@ -135,6 +135,9 @@
 }
 
 .label--row .label__field {
+  hyphens: auto;
+  /* Lets the columns share the width when a language or a font needs more than there is. */
+  overflow-wrap: anywhere;
   border-top: 0;
   border-right: 0;
 }
@@ -169,22 +172,29 @@
 
 .vehicle__card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   padding: 4px 6px 8px;
   border: 2px solid rgb(22 34 46 / 0.35);
   border-radius: 6px;
   font-size: 15px;
   line-height: 1.35;
+  text-align: center;
   cursor: pointer;
 }
 
-.vehicle__card img {
+.vehicle__card > * {
   max-width: 100%;
+}
+
+.vehicle__card img {
   height: auto;
 }
 
 .vehicle__card b {
   font-size: 17px;
+  hyphens: auto;
+  overflow-wrap: break-word;
 }
 
 .vehicle__card:hover {
@@ -466,6 +476,25 @@ kbd {
   accent-color: var(--address);
 }
 
+.option--select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-weight: 600;
+}
+
+.select {
+  min-width: 0;
+  padding: 7px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
 .segments {
   display: grid;
   grid-auto-columns: 1fr;
@@ -556,8 +585,25 @@ kbd {
     gap: 4px;
   }
 
+  .vehicle__card {
+    padding-inline: 0;
+    font-size: 12px;
+  }
+
   .vehicle__card b {
-    font-size: 14px;
+    font-size: 12px;
+  }
+
+  .label--row .label__field {
+    padding: 6px;
+  }
+
+  .label dt {
+    font-size: 12px;
+  }
+
+  .label dd {
+    font-size: 16px;
   }
 
   .segments span {

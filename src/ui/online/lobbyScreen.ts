@@ -1,12 +1,12 @@
 import type { VehicleId } from '../../core/car/vehicles';
 import type { MatchMode } from '../../core/match/matchModes';
 import { formatRoomCode } from '../../core/netplay/roomCode';
+import { texts } from '../../i18n/current';
 import { segmentChoice, vehicleChoice } from '../choices';
 import { copyText } from '../copyText';
 import { actionList, button, el } from '../dom';
-import { VEHICLE_LABELS } from '../vehicleLabels';
 import { colourChip } from './colourChip';
-import { MODE_LABELS, MODE_OPTIONS } from './modeLabels';
+import { modeOptions } from './modeOptions';
 
 export interface LobbyPlayer {
   id: string;
@@ -50,29 +50,30 @@ export interface LobbyActions {
 
 export function lobbyScreen(view: LobbyView, actions: LobbyActions): HTMLElement[] {
   const { players, mode } = view;
+  const { common, lobby, modes } = texts();
   const me = players.find(({ isMe }) => isMe);
   const host = players.find(({ isHost }) => isHost);
   return [
-    el('h2', {}, 'Poczekalnia'),
+    el('h2', {}, lobby.title),
     view.invitation.type === 'code'
       ? codeInvitation(view.invitation)
       : nearbyInvitation(view.invitation),
     el(
       'section',
       {},
-      el('h3', {}, `Kurierzy (${players.length} z ${view.maxPlayers}), mapa ${view.mapName}`),
+      el('h3', {}, lobby.couriers(players.length, view.maxPlayers, view.mapName)),
       el('ul', { class: 'crew' }, ...players.map(crewMember)),
     ),
     ...(me ? [vehicleChoice(me.vehicle, actions.chooseVehicle)] : []),
     me?.isHost
-      ? segmentChoice('Tryb', MODE_OPTIONS, mode, actions.chooseMode)
-      : el('p', {}, el('b', {}, MODE_LABELS[mode].name)),
-    el('p', { class: 'mode-rules' }, MODE_LABELS[mode].rules),
+      ? segmentChoice(modes.title, modeOptions(), mode, actions.chooseMode)
+      : el('p', {}, el('b', {}, modes[mode].name)),
+    el('p', { class: 'mode-rules' }, modes[mode].rules),
     actionList(
       me?.isHost
-        ? button('Zacznij', actions.start, 'primary')
-        : waiting(`Czekamy, aż ${host?.name ?? 'gospodarz'} zacznie`),
-      button('Wyjdź z pokoju', actions.leaveRoom),
+        ? button(lobby.start, actions.start, 'primary')
+        : waiting(host ? lobby.waitingFor(host.name) : lobby.waitingForHost),
+      button(common.leaveRoom, actions.leaveRoom),
     ),
   ];
 }
@@ -88,17 +89,14 @@ function nearbyInvitation({
   hostName,
   addresses,
 }: Extract<Invitation, { type: 'nearby' }>): HTMLElement {
+  const { common, lobby } = texts();
   if (addresses.length === 0) {
-    return el('p', {}, `Gospodarzem jest ${hostName}. Zostańcie w tej samej sieci Wi-Fi.`);
+    return el('p', {}, lobby.hostIs(hostName));
   }
   return el(
     'section',
     {},
-    el(
-      'p',
-      {},
-      `Na drugim telefonie otwórz „Graj przez hotspot” i wybierz grę „${hostName}”. Gdyby jej tam nie było, wpisz adres:`,
-    ),
+    el('p', {}, lobby.inviteNearby(hostName, common.playNearby)),
     ...addresses.map((address) => el('p', { class: 'host-address' }, address)),
   );
 }
@@ -108,8 +106,9 @@ function codeInvitation({
   link,
   qrImage,
 }: Extract<Invitation, { type: 'code' }>): HTMLElement {
-  const copy = button('Kopiuj link', async () => {
-    copy.textContent = (await copyText(link)) ? 'Skopiowane' : 'Nie udało się, podaj kod';
+  const { common, entry, lobby } = texts();
+  const copy = button(lobby.copyLink, async () => {
+    copy.textContent = (await copyText(link)) ? common.copied : lobby.copyFailed;
   });
   return el(
     'section',
@@ -117,12 +116,12 @@ function codeInvitation({
     el(
       'div',
       {},
-      el('h3', {}, 'Kod pokoju'),
+      el('h3', {}, entry.roomCode),
       el('p', { class: 'room-code' }, formatRoomCode(code)),
       copy,
     ),
     qrImage
-      ? el('img', { class: 'qr', src: qrImage, alt: 'Kod QR z linkiem do pokoju' })
+      ? el('img', { class: 'qr', src: qrImage, alt: lobby.qrCode })
       : el('div', { class: 'qr' }),
   );
 }
@@ -135,13 +134,16 @@ function crewMember({
   isHost,
   isConnected,
 }: LobbyPlayer): HTMLElement {
-  const notes = [isMe && 'ty', isHost && 'gospodarz', !isConnected && 'wraca…'].filter(Boolean);
+  const { lobby, vehicles } = texts();
+  const notes = [isMe && lobby.me, isHost && lobby.host, !isConnected && lobby.returning].filter(
+    Boolean,
+  );
   return el(
     'li',
     {},
     colourChip(colour),
     el('b', {}, name),
     ...(notes.length > 0 ? [` (${notes.join(', ')})`] : []),
-    el('span', { class: 'crew__vehicle' }, VEHICLE_LABELS[vehicle].name),
+    el('span', { class: 'crew__vehicle' }, vehicles[vehicle].name),
   );
 }

@@ -3,9 +3,13 @@ import { prepareAds } from './ads/adBreaks';
 import { DrivingScene } from './game/scenes/DrivingScene';
 import { HudScene } from './game/scenes/HudScene';
 import { OnlineScene } from './game/scenes/OnlineScene';
+import { loadLanguage } from './game/playerData';
 import { promptAudio } from './game/sound/audioContext';
+import { setLanguage } from './i18n/current';
 import { codeInAddress, rememberedSeat } from './online/seat';
 import { followPurchases } from './store/fullVersion';
+
+setLanguage(loadLanguage());
 
 const isInvited = codeInAddress() !== undefined || rememberedSeat() !== undefined;
 

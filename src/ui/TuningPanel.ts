@@ -9,9 +9,10 @@ import {
   type Tuning,
   type TuningGroup,
 } from '../core/tuning/tuning';
+import { texts } from '../i18n/current';
 import { button, el } from './dom';
 import './tuningPanel.css';
-import { groupLabel, KNOB_LABELS, tuningReport } from './tuningLabels';
+import { groupLabel, tuningReport, unitLabel, withUnit } from './tuningLabels';
 
 const TOGGLE_KEY = 't';
 
@@ -26,6 +27,7 @@ export interface TuningPanelOptions {
 
 /** Sliders for the values of the game that work while driving, for whoever tunes it. */
 export class TuningPanel {
+  private readonly words = texts().tuning;
   private tuning: Tuning;
   private drivenVehicle: VehicleId;
   private editedVehicle: VehicleId;
@@ -40,24 +42,24 @@ export class TuningPanel {
     class: 'tuning__report',
     readonly: '',
     rows: '4',
-    'aria-label': 'Zmienione wartości',
+    'aria-label': this.words.changedValues,
   });
-  private readonly copyButton = button('Kopiuj zmiany', () => void this.copyReport(), 'primary');
-  private readonly resetButton = button('Przywróć domyślne', () => this.reset());
+  private readonly copyButton = button(this.words.copy, () => void this.copyReport(), 'primary');
+  private readonly resetButton = button(this.words.reset, () => this.reset());
   private readonly reminder = button('', () => this.open());
   private readonly panel = el(
     'aside',
-    { class: 'tuning', 'aria-label': 'Panel dewelopera' },
+    { class: 'tuning', 'aria-label': this.words.title },
     el(
       'header',
       { class: 'tuning__header' },
-      el('h2', {}, 'Panel dewelopera'),
-      button('Zamknij (T)', () => this.toggle(false)),
+      el('h2', {}, this.words.title),
+      button(`${this.words.close} (T)`, () => this.toggle(false)),
     ),
     this.gameKnobs,
     this.vehicleTabs,
     this.vehicleKnobs,
-    el('p', {}, 'Przejazd ze zmienionymi wartościami nie liczy się do rekordu.'),
+    el('p', {}, this.words.noRecord),
     this.report,
     el('div', { class: 'tuning__actions' }, this.copyButton, this.resetButton),
   );
@@ -128,7 +130,8 @@ export class TuningPanel {
   }
 
   private vehicleTab(id: VehicleId): HTMLElement {
-    const label = id === this.drivenVehicle ? `${groupLabel(id)} (jedziesz)` : groupLabel(id);
+    const label =
+      id === this.drivenVehicle ? `${groupLabel(id)} (${this.words.driven})` : groupLabel(id);
     const tab = button(label, () => {
       this.editedVehicle = id;
       this.renderKnobs();
@@ -147,12 +150,12 @@ export class TuningPanel {
       max: String(knob.max),
       step: String(knob.step),
     };
-    const label = KNOB_LABELS[knob.key];
-    const slider = el('input', { type: 'range', 'aria-label': `${label}, suwak`, ...range });
+    const label = this.words.knobs[knob.key];
+    const slider = el('input', { type: 'range', 'aria-label': this.words.slider(label), ...range });
     const field = el('input', { type: 'number', 'aria-label': label, ...range });
     const undo = button('↺', () => set(defaultValue(group, knob)));
-    undo.title = `Domyślnie ${defaultValue(group, knob)} ${knob.unit}`;
-    undo.setAttribute('aria-label', `${label}: przywróć domyślne`);
+    undo.title = this.words.defaultIs(withUnit(defaultValue(group, knob), knob));
+    undo.setAttribute('aria-label', this.words.resetOne(label));
     const onSwitch = el('input', { type: 'checkbox', role: 'switch' });
     const showValue = () => {
       const value = currentValue(this.tuning, group, knob);
@@ -185,7 +188,7 @@ export class TuningPanel {
         ? el('label', { class: 'tuning__label tuning__label--switch' }, onSwitch, label)
         : el('span', { class: 'tuning__label' }, label),
       field,
-      el('span', { class: 'tuning__unit' }, knob.unit),
+      el('span', { class: 'tuning__unit' }, unitLabel(knob)),
       slider,
       undo,
     );
@@ -193,10 +196,10 @@ export class TuningPanel {
 
   private showReport(): void {
     const report = tuningReport(this.tuning);
-    this.report.value = report || 'Wszystkie wartości są domyślne.';
+    this.report.value = report || this.words.unchanged;
     this.copyButton.disabled = report === '';
     this.resetButton.disabled = report === '';
-    this.copyButton.textContent = 'Kopiuj zmiany';
+    this.copyButton.textContent = this.words.copy;
   }
 
   /** Leaves the text selected where the browser refuses to copy, e.g. in an embedded game. */
@@ -206,7 +209,7 @@ export class TuningPanel {
       () => true,
       () => document.execCommand('copy'),
     );
-    this.copyButton.textContent = isCopied ? 'Skopiowane' : 'Zaznaczone, naciśnij Ctrl/⌘ + C';
+    this.copyButton.textContent = isCopied ? texts().common.copied : this.words.copyByHand;
     if (isCopied) this.report.blur();
   }
 
@@ -215,7 +218,7 @@ export class TuningPanel {
     const changes = changedValues(this.tuning).length;
     this.panel.hidden = !this.isOpen;
     this.reminder.hidden = this.isOpen || changes === 0;
-    this.reminder.textContent = `Zmienione wartości: ${changes} (T)`;
+    this.reminder.textContent = `${this.words.changedValues}: ${changes} (T)`;
   }
 
   private handleKey(event: KeyboardEvent): void {

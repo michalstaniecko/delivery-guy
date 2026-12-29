@@ -1,4 +1,5 @@
 import { crewColour, initialsOf } from '../core/crew/crew';
+import { playerName } from '../i18n/current';
 import type { RoomState } from '../net/roomState';
 
 /** A player as the others recognise them. */
@@ -13,10 +14,11 @@ export interface CrewMember {
 
 export function crewIn({ players }: Pick<RoomState, 'players'>, myId: string): CrewMember[] {
   const entries = [...players];
-  const initials = initialsOf(entries.map(([, { name }]) => name));
-  return entries.map(([id, { name, colourNumber }], i) => ({
+  const names = entries.map(([, { name }]) => playerName(name));
+  const initials = initialsOf(names);
+  return entries.map(([id, { colourNumber }], i) => ({
     id,
-    name,
+    name: names[i]!,
     colour: crewColour(colourNumber),
     initial: initials[i]!,
     isMe: id === myId,

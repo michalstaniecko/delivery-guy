@@ -2,54 +2,46 @@ import {
   GUIDE_MODES,
   SOUND_LEVELS,
   TOUCH_STEERINGS,
-  type GuideMode,
   type Settings,
-  type SoundLevel,
-  type TouchSteering,
 } from '../core/settings/settings';
+import { currentLanguage, texts } from '../i18n/current';
+import { LANGUAGE_CODES, LANGUAGES, parseLanguage, type Language } from '../i18n/languages';
 import { button, el, withShortcut } from './dom';
 import { isTouchInUse } from './touchDevice';
-
-const GUIDE_LABELS: Record<GuideMode, string> = {
-  all: 'Wszystkie',
-  nearest: 'Najbliższy',
-  off: 'Wyłączone',
-};
-const STEERING_LABELS: Record<TouchSteering, string> = {
-  buttons: 'Przyciski',
-  stick: 'Gałka',
-};
-const SOUND_LABELS: Record<SoundLevel, string> = {
-  off: 'Bez dźwięku',
-  quiet: 'Cicho',
-  normal: 'Głośno',
-};
 
 export function optionsScreen(
   settings: Settings,
   change: (changed: Partial<Settings>) => void,
+  /** Undefined while the choice would cost the player a shift. */
+  chooseLanguage: ((language: Language) => void) | undefined,
   openTuning: () => void,
   openAdConsent: (() => void) | undefined,
   goBack: () => void,
 ): HTMLElement[] {
+  const { common, options, tuning } = texts();
   return [
-    el('h2', {}, 'Opcje'),
+    el('h2', {}, common.options),
+    ...(chooseLanguage ? [languageChoice(chooseLanguage)] : []),
     choice(
-      'Wskazywane adresy',
+      options.guidedTargets,
       GUIDE_MODES,
-      GUIDE_LABELS,
+      options.guide,
       settings.guidedTargets,
       (guidedTargets) => change({ guidedTargets }),
     ),
-    choice('Dźwięk', SOUND_LEVELS, SOUND_LABELS, settings.sound, (sound) => change({ sound })),
-    toggle('Odległość do adresu', settings.showDistances, (showDistances) =>
-      change({ showDistances }),
+    choice(options.sound, SOUND_LEVELS, options.soundLevel, settings.sound, (sound) =>
+      change({ sound }),
     ),
+    toggle(options.distances, settings.showDistances, (showDistances) => change({ showDistances })),
     isTouchInUse()
-      ? choice('Skręcanie', TOUCH_STEERINGS, STEERING_LABELS, settings.touchSteering, (steering) =>
-          change({ touchSteering: steering }),
+      ? choice(
+          options.steering,
+          TOUCH_STEERINGS,
+          options.touchSteering,
+          settings.touchSteering,
+          (steering) => change({ touchSteering: steering }),
         )
-      : toggle('Podpowiedź sterowania', settings.showControls, (showControls) =>
+      : toggle(options.controlsHint, settings.showControls, (showControls) =>
           change({ showControls }),
         ),
     // An embedded game may not be allowed to go full screen.
@@ -57,11 +49,22 @@ export function optionsScreen(
     el(
       'div',
       { class: 'actions' },
-      button('Wróć', goBack, 'primary'),
-      ...(openAdConsent ? [button('Zgoda na reklamy', openAdConsent)] : []),
-      withShortcut(button('Panel dewelopera', openTuning), 'T'),
+      button(common.back, goBack, 'primary'),
+      ...(openAdConsent ? [button(options.adConsent, openAdConsent)] : []),
+      withShortcut(button(tuning.title, openTuning), 'T'),
     ),
   ];
+}
+
+function languageChoice(onSelect: (language: Language) => void): HTMLElement {
+  const select = el(
+    'select',
+    { class: 'select' },
+    ...LANGUAGE_CODES.map((code) => el('option', { value: code, lang: code }, LANGUAGES[code])),
+  );
+  select.value = currentLanguage();
+  select.addEventListener('change', () => onSelect(parseLanguage(select.value)!));
+  return el('label', { class: 'option option--select' }, texts().options.language, select);
 }
 
 function choice<Option extends string>(
@@ -94,7 +97,7 @@ function toggle(title: string, isOn: boolean, onToggle: (isOn: boolean) => void)
 
 function fullscreenToggle(): HTMLElement {
   const isFullscreen = () => document.fullscreenElement !== null;
-  const option = toggle('Pełny ekran', isFullscreen(), (isOn) => {
+  const option = toggle(texts().options.fullscreen, isFullscreen(), (isOn) => {
     const switched = isOn
       ? document.documentElement.requestFullscreen()
       : document.exitFullscreen();

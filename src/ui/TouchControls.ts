@@ -2,6 +2,7 @@ import type { CarInput, CarState } from '../core/car/types';
 import type { TouchPads } from '../core/hud/hudLayout';
 import type { TouchSteering } from '../core/settings/settings';
 import { steerTowards, type Steering } from '../core/touch/touchDriving';
+import { texts } from '../i18n/current';
 import { el } from './dom';
 import './touchControls.css';
 import { isTouchInUse } from './touchDevice';
@@ -9,15 +10,16 @@ import { ButtonPad, StickPad } from './TouchPad';
 
 /** Driving with the thumbs: steering on the left, pedals on the right. */
 export class TouchControls {
+  private readonly words = texts().controls;
   private readonly steeringButtons = new ButtonPad('steering', [
-    { control: 'steerLeft', name: 'Skręt w lewo', face: '◀\uFE0E' },
-    { control: 'steerRight', name: 'Skręt w prawo', face: '▶\uFE0E' },
+    { control: 'steerLeft', name: this.words.steerLeft, face: '◀\uFE0E' },
+    { control: 'steerRight', name: this.words.steerRight, face: '▶\uFE0E' },
   ]);
   private readonly stick = new StickPad();
   private readonly pedals = new ButtonPad('pedals', [
-    { control: 'handbrake', name: 'Hamulec ręczny', face: 'Ręczny' },
-    { control: 'brakeOrReverse', name: 'Hamulec i wsteczny', face: 'Hamulec' },
-    { control: 'accelerate', name: 'Gaz', face: 'Gaz' },
+    { control: 'handbrake', name: this.words.handbrake, face: this.words.faces.handbrake },
+    { control: 'brakeOrReverse', name: this.words.brakeAndReverse, face: this.words.faces.brake },
+    { control: 'accelerate', name: this.words.accelerator, face: this.words.faces.accelerator },
   ]);
   private readonly root = el(
     'div',

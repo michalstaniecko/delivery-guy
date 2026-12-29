@@ -1,4 +1,5 @@
 import type { CarState } from '../../core/car/types';
+import { texts } from '../../i18n/current';
 
 export interface Claimant {
   colour: number;
@@ -8,7 +9,7 @@ export interface Claimant {
 
 /** The name of a place, and who is on the way there. */
 export function nameWithClaimant(name: string, claimant: Claimant | undefined): string {
-  return claimant ? `${name} · ${claimant.isMe ? 'Ty' : claimant.initial}` : name;
+  return claimant ? `${name} · ${claimant.isMe ? texts().common.you : claimant.initial}` : name;
 }
 
 /** What a guide to the targets shows about the players of an online game. */

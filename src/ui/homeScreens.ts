@@ -4,9 +4,9 @@ import { formatClock } from '../core/delivery/clock';
 import { parcelsForFirstStar, type ScoreBreakdown, type ShiftResult } from '../core/delivery/score';
 import type { ShiftGoals } from '../core/delivery/shift';
 import { OFFENCES } from '../core/roadRules/drivingRecord';
+import { texts } from '../i18n/current';
+import { cityTexts } from '../i18n/world';
 import { actionList, button, el, field, stars, withShortcut } from './dom';
-import { OFFENCE_LABELS } from './offenceLabels';
-import { collisions, parcels } from './plural';
 
 export interface MenuActions {
   play(): void;
@@ -34,14 +34,15 @@ export interface FinishedShift {
 }
 
 export function pauseScreen(actions: MenuActions): HTMLElement[] {
+  const { common, pause } = texts();
   return [
-    el('h2', {}, 'Pauza'),
+    el('h2', {}, pause.title),
     actionList(
-      button('Wróć do jazdy', actions.play, 'primary'),
-      button('Zacznij od nowa', actions.restart),
-      button('Jak grać', actions.openHelp),
-      button('Opcje', actions.openOptions),
-      button('Ekran startowy', actions.quitToStart),
+      button(common.backToDriving, actions.play, 'primary'),
+      button(pause.restart, actions.restart),
+      button(common.howToPlay, actions.openHelp),
+      button(common.options, actions.openOptions),
+      button(pause.startScreen, actions.quitToStart),
     ),
   ];
 }
@@ -54,6 +55,7 @@ export function resultScreen(
   playNext: (() => void) | undefined,
 ): HTMLElement[] {
   const { delivered, total, secondsUsed, points, breakdown, stars: earned } = result;
+  const { common, result: words } = texts();
   return [
     el('h2', {}, headline(result)),
     stars(earned),
@@ -61,60 +63,62 @@ export function resultScreen(
     el(
       'dl',
       { class: 'label' },
-      field('Paczki', `${delivered} z ${total}`),
-      field('Czas', formatClock(secondsUsed)),
-      field('Punkty', String(points)),
-      field('Rekord', isNewBest ? 'Nowy!' : String(best?.points ?? 0)),
+      field(common.parcels, common.partOf(delivered, total)),
+      field(words.time, formatClock(secondsUsed)),
+      field(common.points, String(points)),
+      field(common.best, isNewBest ? words.newBest : String(best?.points ?? 0)),
     ),
     scoreBreakdown(breakdown),
     el('p', {}, nextGoal(result, goals)),
-    ...(isTestDrive
-      ? [el('p', {}, 'Jazda ze zmienionymi ustawieniami nie liczy się do rekordów ani misji.')]
-      : []),
+    ...(isTestDrive ? [el('p', {}, words.testDrive)] : []),
     actionList(
-      ...(playNext ? [button('Następna misja', playNext, 'primary')] : []),
-      withShortcut(button('Jeszcze raz', actions.restart, playNext ? 'plain' : 'primary'), 'R'),
-      button('Misje', actions.openMissions),
-      button('Zmień auto', actions.quitToStart),
+      ...(playNext ? [button(words.nextMission, playNext, 'primary')] : []),
+      withShortcut(button(common.again, actions.restart, playNext ? 'plain' : 'primary'), 'R'),
+      button(common.missions, actions.openMissions),
+      button(words.changeCar, actions.quitToStart),
     ),
   ];
 }
 
 function headline({ delivered, total, isCargoBroken }: ShiftResult): string {
-  if (isCargoBroken) return 'Paczki się potłukły';
-  return delivered === total ? 'Wszystko dowiezione!' : 'Koniec czasu';
+  const { broken, complete, timeOver } = texts().result;
+  if (isCargoBroken) return broken;
+  return delivered === total ? complete : timeOver;
 }
 
 function celebrate(milestone: Milestone): string {
+  const { cityFinished, campaignFinished } = texts().result;
   return milestone.type === 'cityOpened'
-    ? `Miasto zaliczone! Czeka na Ciebie ${milestone.city.name}.`
-    : 'To było ostatnie miasto. Cała kampania zaliczona, gratulacje!';
+    ? cityFinished(cityTexts(milestone.city).name)
+    : campaignFinished;
 }
 
 function scoreBreakdown({ parcels, time, driving, penalties }: ScoreBreakdown): HTMLElement {
+  const { result: words, offences } = texts();
   const row = (name: string, points: string) => [el('dt', {}, name), el('dd', {}, points)];
   return el(
     'dl',
-    { class: 'breakdown', 'aria-label': 'Skąd te punkty' },
-    ...row('Dostawy', `+${parcels}`),
-    ...row('Zapas czasu', `+${time}`),
-    ...row('Jazda swoim pasem', `+${driving}`),
+    { class: 'breakdown', 'aria-label': words.breakdown },
+    ...row(words.deliveries, `+${parcels}`),
+    ...row(words.timeLeft, `+${time}`),
+    ...row(words.laneDriving, `+${driving}`),
     ...OFFENCES.filter((offence) => penalties[offence] > 0).flatMap((offence) =>
-      row(OFFENCE_LABELS[offence].name, `−${penalties[offence]}`),
+      row(offences[offence].name, `−${penalties[offence]}`),
     ),
   );
 }
 
 function nextGoal({ stars: earned, total, isCargoBroken }: ShiftResult, goals: ShiftGoals): string {
-  if (isCargoBroken) return `Te paczki znoszą najwyżej ${collisions(goals.maxCollisions ?? 0)}.`;
+  const { parcels, collisions, result: words } = texts();
+  if (isCargoBroken) return words.fragileLimit(collisions(goals.maxCollisions ?? 0));
   switch (earned) {
     case 3:
-      return 'Najlepsza ocena!';
+      return words.bestGrade;
     case 2:
-      return `Trzecia gwiazdka: dowieź komplet w ${formatClock(goals.threeStarSeconds)}.`;
+      return words.thirdStar(formatClock(goals.threeStarSeconds));
     case 1:
-      return 'Druga gwiazdka: dowieź wszystkie paczki.';
+      return words.secondStar;
     case 0:
-      return `Pierwsza gwiazdka: dowieź ${parcels(parcelsForFirstStar(total))}.`;
+      return words.firstStar(parcels(parcelsForFirstStar(total)));
   }
 }

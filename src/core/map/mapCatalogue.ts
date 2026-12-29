@@ -3,7 +3,7 @@ export interface MapEntry {
   /** File name in `maps/`, without `.json`. */
   id: string;
   name: string;
-  size: string;
+  size: 'small' | 'large';
   /** Most players that the map has room and addresses for in an online match. */
   maxPlayers: number;
 }

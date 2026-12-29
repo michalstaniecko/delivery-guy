@@ -4,6 +4,7 @@ import { BriefHint } from '../../core/hud/briefHint';
 import type { HudLayout } from '../../core/hud/hudLayout';
 import type { Places } from '../../core/delivery/places';
 import { canLoadParcels, type ShiftState } from '../../core/delivery/shift';
+import { texts } from '../../i18n/current';
 import { HUD_DEPTH, HUD_TEXT_STYLE, recolourText, resizeText } from '../hud/hudStyle';
 import { DELIVERY_COLOURS } from './deliveryStyle';
 
@@ -96,7 +97,9 @@ export class ShiftHud {
         hasTouchButtons ? right - parcelsWidth - COUNT_GAP : right,
         top + corner.deliveriesTop,
       )
-      .setText(hasTouchButtons ? `${delivered}/${total}` : `Dostawy: ${delivered} z ${total}`);
+      .setText(
+        hasTouchButtons ? `${delivered}/${total}` : texts().hud.deliveries(delivered, total),
+      );
     this.drawParcels(shift, right - parcelsWidth, top + corner.parcelsTop, corner);
     this.points
       .setPosition(right, top + corner.pointsTop)
@@ -156,24 +159,19 @@ function pointsText(
   { count, limit }: Collisions,
   hasTouchButtons: boolean,
 ): string {
-  const fragile = limit === undefined ? [] : [`Stłuczki: ${count} (limit ${limit})`];
-  return [...fragile, ...(hasTouchButtons ? [] : [`Punkty: ${points}`])].join(' · ');
+  const { hud } = texts();
+  const fragile = limit === undefined ? [] : [hud.collisions(count, limit)];
+  return [...fragile, ...(hasTouchButtons ? [] : [hud.points(points)])].join(' · ');
 }
 
 function objectiveText(shift: ShiftState, places: Places, hasTouchButtons: boolean): string {
   const { phase, service, parcelsOnBoard } = shift;
-  if (phase === 'ready') {
-    const gas = hasTouchButtons ? 'Gaz' : '↑';
-    return `Naciśnij ${gas}, żeby ruszyć. Zegar ruszy razem z autem`;
-  }
-  if (service)
-    return service.placeId === places.depot.id ? 'Ładowanie paczek…' : 'Oddajesz paczkę…';
-  if (parcelsOnBoard === 0) return 'Auto puste. Wróć do magazynu po paczki';
+  const { hud, controls } = texts();
+  if (phase === 'ready')
+    return hud.pressToStart(hasTouchButtons ? controls.faces.accelerator : '↑');
+  if (service) return service.placeId === places.depot.id ? hud.loading : hud.handingOver;
+  if (parcelsOnBoard === 0) return hud.empty;
   const canLoad = canLoadParcels(shift, places);
-  if (hasTouchButtons) {
-    return canLoad ? 'Oddaj paczkę albo dobierz w magazynie' : 'Zatrzymaj się na różowym polu';
-  }
-  return canLoad
-    ? 'Oddaj paczkę na różowym polu albo dobierz paczki w magazynie'
-    : 'Zatrzymaj się na różowym polu, żeby oddać paczkę';
+  if (hasTouchButtons) return canLoad ? hud.deliverOrLoad : hud.stop;
+  return canLoad ? hud.deliverOrLoadAtDepot : hud.stopToDeliver;
 }

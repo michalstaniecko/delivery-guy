@@ -3,11 +3,12 @@ import type { VehicleId } from '../core/car/vehicles';
 import type { BestResult } from '../core/delivery/bestResult';
 import { formatClock } from '../core/delivery/clock';
 import type { Delivery } from '../core/map/level';
+import { texts } from '../i18n/current';
+import { cityTexts, missionTexts } from '../i18n/world';
 import { vehicleChoice } from './choices';
 import { actionList, button, el, field, stars } from './dom';
 import type { MenuActions } from './homeScreens';
 import { logoImage } from './logo';
-import { collisions, parcels } from './plural';
 
 export interface StartChoices {
   /** Undefined on a map without places, where the player just drives. */
@@ -22,55 +23,51 @@ export interface StartChoices {
 
 export function startScreen(actions: MenuActions, choices: StartChoices): HTMLElement[] {
   const { delivery, mission, best } = choices;
+  const { common, start } = texts();
   return [
     el('h1', { class: 'logo', 'aria-label': 'Rattletown' }, logoImage()),
     mission ? briefing(mission) : el('p', { class: 'pitch' }, pitchOf(delivery)),
     vehicleChoice(choices.vehicle, choices.chooseVehicle),
     ...(delivery ? [shipmentLabel(delivery, best, mission !== undefined)] : []),
     actionList(
-      button(delivery ? 'Zacznij zmianę' : 'Jedź', actions.play, 'primary'),
-      button('Misje', actions.openMissions),
-      button('Graj online', actions.playOnline),
-      ...(actions.playNearby ? [button('Graj przez hotspot', actions.playNearby)] : []),
+      button(delivery ? start.startShift : start.drive, actions.play, 'primary'),
+      button(common.missions, actions.openMissions),
+      button(common.playOnline, actions.playOnline),
+      ...(actions.playNearby ? [button(common.playNearby, actions.playNearby)] : []),
       el(
         'div',
         { class: 'actions__more' },
         ...(actions.openFullVersion && !choices.hasFullVersion
-          ? [button('Pełna wersja', actions.openFullVersion)]
+          ? [button(common.fullVersion, actions.openFullVersion)]
           : []),
-        button('Jak grać', actions.openHelp),
-        button('Opcje', actions.openOptions),
+        button(common.howToPlay, actions.openHelp),
+        button(common.options, actions.openOptions),
       ),
     ),
   ];
 }
 
 function pitchOf(delivery: Delivery | undefined): string {
-  return delivery
-    ? 'Rozwieź paczki pod wszystkie adresy i zdąż przed końcem zmiany.'
-    : 'Na tej mapie nie ma paczek ani zegara. Pojeździj po miasteczku, jak długo chcesz.';
+  const { pitch, freeDrivePitch } = texts().start;
+  return delivery ? pitch : freeDrivePitch;
 }
 
 function briefing({ city, mission }: MissionPlace): HTMLElement {
+  const { collisions, start } = texts();
+  const { name, brief } = missionTexts(mission);
   const regular = city.missions.filter(({ bonus }) => !bonus);
   const step = mission.bonus
-    ? 'misja dodatkowa'
-    : `misja ${regular.indexOf(mission) + 1} z ${regular.length}`;
+    ? start.bonusMission
+    : start.missionOf(regular.indexOf(mission) + 1, regular.length);
   return el(
     'section',
-    { class: 'briefing', 'aria-label': 'Twoja misja' },
-    el('p', { class: 'briefing__place' }, `${city.name}, ${step}`),
-    el('h2', {}, mission.name),
-    el('p', { class: 'briefing__text' }, mission.brief),
+    { class: 'briefing', 'aria-label': start.yourMission },
+    el('p', { class: 'briefing__place' }, `${cityTexts(city).name}, ${step}`),
+    el('h2', {}, name),
+    el('p', { class: 'briefing__text' }, brief),
     ...(mission.maxCollisions === undefined
       ? []
-      : [
-          el(
-            'p',
-            { class: 'briefing__rule' },
-            `Kruche paczki: znoszą najwyżej ${collisions(mission.maxCollisions)}.`,
-          ),
-        ]),
+      : [el('p', { class: 'briefing__rule' }, start.fragile(collisions(mission.maxCollisions)))]),
   );
 }
 
@@ -79,14 +76,15 @@ function shipmentLabel(
   best: BestResult | undefined,
   isMission: boolean,
 ): HTMLElement {
+  const { parcels, common, start } = texts();
   return el(
     'dl',
     { class: 'label label--row' },
-    field('Do rozwiezienia', parcels(places.deliveries.length)),
-    field('Czas zmiany', formatClock(goals.durationSeconds)),
+    field(start.toDeliver, parcels(places.deliveries.length)),
+    field(start.shiftTime, formatClock(goals.durationSeconds)),
     field(
-      isMission ? 'Rekord' : 'Rekord tym autem',
-      ...(best ? [`${best.points} `, stars(best.stars)] : ['brak']),
+      isMission ? common.best : start.bestWithCar,
+      ...(best ? [`${best.points} `, stars(best.stars)] : [start.noBest]),
     ),
   );
 }

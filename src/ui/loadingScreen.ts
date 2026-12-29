@@ -1,3 +1,5 @@
+import { texts } from '../i18n/current';
+
 /** Written in `index.html`, so that the player sees it before the game's code arrives. */
 const findLoadingScreen = () => document.querySelector<HTMLElement>('#loading');
 
@@ -12,7 +14,7 @@ export function showLoadingProgress(progress: number): void {
   const percent = Math.floor(progress * 100);
   bar.setAttribute('aria-valuenow', String(percent));
   bar.style.setProperty('--progress', String(progress));
-  status.textContent = `Ładowanie miasta… ${percent}%`;
+  status.textContent = texts().common.loadingCity(percent);
 }
 
 export function removeLoadingScreen(): void {

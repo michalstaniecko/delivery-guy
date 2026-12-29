@@ -11,6 +11,7 @@ import {
   type WorldElementsFile,
 } from '../../core/world/elements';
 import { packImages } from '../../core/world/packImages';
+import { translateMap, translatePlaces } from '../../i18n/world';
 
 const WORLD_URL = 'assets/world';
 const ELEMENTS_KEY = 'world-elements';
@@ -80,7 +81,7 @@ export function createLevel(scene: Phaser.Scene, mapName: string): DrawnLevel {
   const catalogue = parseProps(readJson<PropsFile>(scene, PROPS_KEY));
   const level = parseLevel(readJson<LevelFile>(scene, mapKey(mapName)), legend, catalogue);
   if (!scene.textures.exists(WORLD_TEXTURE_KEY)) mergeImages(scene, images);
-  return { ...level, groundSheet };
+  return { ...translatePlaces(mapName, level), groundSheet };
 }
 
 /** Images are looked up as frames of the merged texture, by the same name as in the catalogue. */
@@ -103,7 +104,7 @@ function mergeImages(scene: Phaser.Scene, images: readonly string[]): void {
 /** Maps the player can choose from; without the list, the opened map still works. */
 export function listMaps(scene: Phaser.Scene): readonly MapEntry[] {
   const maps: readonly MapEntry[] | undefined = scene.cache.json.get(CATALOGUE_KEY);
-  return maps ?? [];
+  return (maps ?? []).map(translateMap);
 }
 
 function preloadElementImages(scene: Phaser.Scene, mapName: string): void {

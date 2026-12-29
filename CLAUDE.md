@@ -44,6 +44,7 @@ TEST_DATABASE_URL=postgres://postgres:local@localhost:5433/postgres npx playwrig
 
 - `src/core/` – czysta logika gry bez importów z Phasera (fizyka, projekcja izometryczna, mapa, ruch uliczny, elementy uliczne). Deterministyczna, testowana jednostkowo.
 - `src/core/campaign/` – kampania: `missions.json` (klimaty, miasta, misje i ich kolejność) i zasady odblokowywania. `id` misji jest kluczem zapisanego postępu, więc go nie zmieniaj.
+- `src/i18n/` – języki gry: `texts/` (wszystko, co gra mówi; wzorem jest `pl.ts`) i `world/` (nazwy miast, adresów i misji; po polsku są w plikach map i `missions.json`). Kod bierze napisy z `texts()`, nigdy nie wpisuje ich na stałe. Nowy napis, mapa lub misja wymaga tłumaczenia we wszystkich językach; pilnują tego typy i `world.test.ts`. Napisy ekranu ładowania są w `index.html`.
 - `src/game/` – warstwa Phasera: sceny, renderowanie, wejście. Cienka, deleguje do `src/core`.
 - `src/server/` – serwer gry online (Node, Colyseus): pokoje i mecze na zasadach z `src/core/match`. Bez Phasera. Baza PostgreSQL (`database.ts`) trzyma tylko dziennik meczów i administratorów; mecze nigdy na nią nie czekają, a lokalnie i w testach baza działa w procesie (PGlite, `tools/localDatabase.ts`).
 - `src/server/admin/` – panel administratora pod `/admin`: strony HTML składane na serwerze, bez skryptów w przeglądarce.

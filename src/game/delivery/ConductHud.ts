@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { SCORE_RULES } from '../../core/delivery/score';
 import { imminentOffence, type DrivingRecord } from '../../core/roadRules/drivingRecord';
-import { OFFENCE_LABELS } from '../../ui/offenceLabels';
+import { texts } from '../../i18n/current';
 import { HUD_DEPTH, HUD_TEXT_STYLE, resizeText } from '../hud/hudStyle';
 
 const PENALTY_BACKGROUND = 'rgba(150, 38, 38, 0.92)';
@@ -34,9 +34,10 @@ export class ConductHud {
 
 function messageFor(record: DrivingRecord): string | undefined {
   const { latest } = record;
+  const { offences } = texts();
   if (latest && latest.secondsAgo < PENALTY_SECONDS) {
-    return `−${SCORE_RULES.penalties[latest.offence]}  ${OFFENCE_LABELS[latest.offence].name}`;
+    return `−${SCORE_RULES.penalties[latest.offence]}  ${offences[latest.offence].name}`;
   }
   const warning = imminentOffence(record);
-  return warning && OFFENCE_LABELS[warning].warning;
+  return warning && offences[warning].warning;
 }

@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>pl</string>
+	<string>en</string>
 	<key>CFBundleDisplayName</key>
         <string>Rattletown</string>
 	<key>CFBundleExecutable</key>
@@ -12,6 +12,20 @@
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>pl</string>
+		<string>en</string>
+		<string>de</string>
+		<string>cs</string>
+		<string>es</string>
+		<string>it</string>
+		<string>el</string>
+		<string>pt</string>
+		<string>fr</string>
+		<string>nl</string>
+		<string>hr</string>
+	</array>
 	<key>CFBundleName</key>
 	<string>$(PRODUCT_NAME)</string>
 	<key>CFBundlePackageType</key>
@@ -31,7 +45,7 @@
 		<string>_rattletown._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Dzięki temu zagrasz ze znajomymi obok przez hotspot lub Wi-Fi, bez internetu.</string>
+	<string>This lets you play with friends nearby over a hotspot or Wi-Fi, without the internet.</string>
 	<key>SKAdNetworkItems</key>
 	<array>
 		<dict>

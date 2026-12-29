@@ -1,0 +1,77 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSLocalNetworkUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Díky tomu si zahraješ s kamarády poblízku přes hotspot nebo Wi-Fi, bez internetu."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damit kannst du mit Freunden in der Nähe über Hotspot oder WLAN spielen, ohne Internet."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Έτσι παίζεις με φίλους που είναι κοντά μέσω hotspot ή Wi-Fi, χωρίς ίντερνετ."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This lets you play with friends nearby over a hotspot or Wi-Fi, without the internet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Así puedes jugar con amigos cercanos por un punto de acceso o wifi, sin internet."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cela te permet de jouer avec des amis à proximité par partage de connexion ou Wi-Fi, sans internet."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tako možeš igrati s prijateljima u blizini preko hotspota ili Wi-Fi mreže, bez interneta."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Così puoi giocare con gli amici vicini tramite hotspot o Wi-Fi, senza internet."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiermee speel je met vrienden in de buurt via een hotspot of wifi, zonder internet."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dzięki temu zagrasz ze znajomymi obok przez hotspot lub Wi-Fi, bez internetu."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assim podes jogar com amigos por perto através de hotspot ou Wi-Fi, sem internet."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
