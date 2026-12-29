@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { add, scale, turnLeft } from '../car/carBody';
-import { headingToVector, TILE_SIDE, worldToTile } from '../iso';
+import { headingToVector, TILE_SIDE, worldToTile, type TileCoord } from '../iso';
+import type { CityMap } from '../map/cityMap';
 import { parseLevel } from '../map/level';
 import { parseProps } from '../props/propCatalogue';
 import { parseWorldElements } from '../world/elements';
@@ -11,12 +12,23 @@ import { pathEnd } from './lanePath';
 const { legend } = parseWorldElements(readElementsFile());
 const catalogue = parseProps(readPropsFile());
 
+/** Inside a paved square wider than any road, such as the one in front of a warehouse. */
+function isInYard(map: CityMap, { col, row }: TileCoord): boolean {
+  const offsets = [0, 1, 2];
+  const isPavedSquare = (left: number, top: number) =>
+    offsets.every((c) => offsets.every((r) => map.isRoad(left + c, top + r)));
+  return offsets.some((c) => offsets.some((r) => isPavedSquare(col - c, row - r)));
+}
+
 describe.each(mapFiles())('lanes of %s', (file) => {
   const { map } = parseLevel(readMapFile(file), legend, catalogue);
   const network = buildLaneNetwork(map);
 
-  it('cover every road tile', () => {
+  it('cover every road tile outside yards', () => {
     const covered = new Set(network.nodes.map(({ col, row }) => `${col},${row}`));
+    const roads = [...map.tilesBackToFront()].filter(({ col, row }) => map.isRoad(col, row));
+    const uncovered = roads.filter(({ col, row }) => !covered.has(`${col},${row}`));
+    expect(uncovered.filter((tile) => !isInYard(map, tile))).toEqual([]);
     expect(covered.size).toBe(network.roadTileCount);
   });
 
@@ -31,7 +43,7 @@ describe.each(mapFiles())('lanes of %s', (file) => {
     expect(plain.length).toBeGreaterThan(0);
     for (const node of plain) {
       expect(isRoadBeside(node, 1)).toBe(true);
-      expect(isRoadBeside(node, -1)).toBe(false);
+      expect(isRoadBeside(node, -1) && !isInYard(map, node)).toBe(false);
     }
   });
 

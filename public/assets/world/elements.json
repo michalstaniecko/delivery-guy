@@ -219,6 +219,157 @@
           "image": "building-4-shadow.webp",
           "anchor": [58, 48]
         }
+      },
+      "warehouse-1-1": {
+        "images": ["warehouse-1-1.webp"],
+        "pixelRatio": 2,
+        "solid": true,
+        "anchor": [65.0, 106.0],
+        "outline": [
+          [-63, -73],
+          [-1, -104],
+          [0, -104],
+          [63, -73],
+          [63, -65],
+          [60, -1],
+          [59, 0],
+          [2, 29],
+          [0, 30],
+          [-60, 0],
+          [-61, -1],
+          [-63, -65]
+        ],
+        "shadow": {
+          "image": "warehouse-1-1-shadow.webp",
+          "anchor": [64, 42]
+        }
+      },
+      "warehouse-1-2": {
+        "images": ["warehouse-1-2.webp"],
+        "pixelRatio": 2,
+        "solid": true,
+        "anchor": [66.0, 107.0],
+        "outline": [
+          [-65, -75],
+          [-3, -106],
+          [53, -78],
+          [54, -77],
+          [57, -55],
+          [57, -52],
+          [52, -6],
+          [48, 0],
+          [6, 21],
+          [-10, 25],
+          [-64, -2],
+          [-65, -3]
+        ],
+        "shadow": {
+          "image": "warehouse-1-2-shadow.webp",
+          "anchor": [68, 44]
+        }
+      },
+      "warehouse-2-1": {
+        "images": ["warehouse-2-1.webp"],
+        "pixelRatio": 2,
+        "solid": true,
+        "anchor": [65.0, 107.0],
+        "outline": [
+          [-63, -73],
+          [2, -106],
+          [3, -106],
+          [5, -105],
+          [64, -75],
+          [65, -74],
+          [65, -3],
+          [64, -2],
+          [0, 30],
+          [-60, 0],
+          [-61, -1],
+          [-63, -65]
+        ],
+        "shadow": {
+          "image": "warehouse-2-1-shadow.webp",
+          "anchor": [64, 44]
+        }
+      },
+      "warehouse-2-2": {
+        "images": ["warehouse-2-2.webp"],
+        "pixelRatio": 2,
+        "solid": true,
+        "anchor": [66.0, 109.0],
+        "outline": [
+          [-65, -75],
+          [-35, -90],
+          [0, -107],
+          [56, -79],
+          [57, -78],
+          [64, -59],
+          [64, -55],
+          [55, -8],
+          [45, 4],
+          [29, 12],
+          [14, 18],
+          [6, 21],
+          [-10, 25],
+          [-64, -2],
+          [-65, -3]
+        ],
+        "shadow": {
+          "image": "warehouse-2-2-shadow.webp",
+          "anchor": [68, 46]
+        }
+      },
+      "warehouse-3-1": {
+        "images": ["warehouse-3-1.webp"],
+        "pixelRatio": 2,
+        "solid": true,
+        "anchor": [61.0, 107.0],
+        "outline": [
+          [-59, -75],
+          [2, -106],
+          [3, -106],
+          [65, -75],
+          [65, -3],
+          [64, -2],
+          [6, 27],
+          [5, 27],
+          [-26, 12],
+          [-58, -4],
+          [-59, -66]
+        ],
+        "shadow": {
+          "image": "warehouse-3-1-shadow.webp",
+          "anchor": [62, 44]
+        }
+      },
+      "warehouse-3-2": {
+        "images": ["warehouse-3-2.webp"],
+        "pixelRatio": 2,
+        "solid": true,
+        "anchor": [63.0, 109.0],
+        "outline": [
+          [-62, -76],
+          [-61, -77],
+          [-46, -85],
+          [-1, -107],
+          [0, -107],
+          [7, -104],
+          [56, -79],
+          [57, -78],
+          [64, -59],
+          [64, -55],
+          [55, -8],
+          [48, 0],
+          [6, 21],
+          [-3, 22],
+          [-6, 22],
+          [-60, -5],
+          [-62, -68]
+        ],
+        "shadow": {
+          "image": "warehouse-3-2-shadow.webp",
+          "anchor": [64, 46]
+        }
       }
     }
   },
@@ -238,6 +389,30 @@
     "4": {
       "ground": "sidewalk",
       "object": "building-4"
+    },
+    "a": {
+      "ground": "sidewalk",
+      "object": "warehouse-1-1"
+    },
+    "b": {
+      "ground": "sidewalk",
+      "object": "warehouse-1-2"
+    },
+    "c": {
+      "ground": "sidewalk",
+      "object": "warehouse-2-1"
+    },
+    "d": {
+      "ground": "sidewalk",
+      "object": "warehouse-2-2"
+    },
+    "e": {
+      "ground": "sidewalk",
+      "object": "warehouse-3-1"
+    },
+    "f": {
+      "ground": "sidewalk",
+      "object": "warehouse-3-2"
     },
     ".": {
       "ground": "grass"
