@@ -1,3 +1,5 @@
+import { texts } from '../i18n/current';
+
 type Child = Node | string;
 
 /** Creates an element; text children are always inserted as text, never as markup. */
@@ -38,7 +40,7 @@ export function stars(earned: number): HTMLElement {
   );
   return el(
     'span',
-    { class: 'stars', role: 'img', 'aria-label': `Gwiazdki: ${earned} z 3` },
+    { class: 'stars', role: 'img', 'aria-label': texts().common.stars(earned) },
     ...slots,
   );
 }

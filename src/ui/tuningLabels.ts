@@ -1,47 +1,26 @@
-import {
-  changedValues,
-  type Knob,
-  type KnobKey,
-  type Tuning,
-  type TuningGroup,
-} from '../core/tuning/tuning';
-import { VEHICLE_LABELS } from './vehicleLabels';
-
-export const KNOB_LABELS: Record<KnobKey, string> = {
-  pace: 'Tempo jazdy',
-  cameraHeight: 'Wysokość kamery',
-  leadSeconds: 'Kamera wyprzedza auto o',
-  speedZoomOut: 'Oddalenie przy prędkości',
-  serviceSeconds: 'Postój przy paczce',
-  trafficDensity: 'Gęstość ruchu ulicznego',
-  maxForwardSpeed: 'Prędkość maksymalna',
-  acceleration: 'Przyspieszenie',
-  brakeDeceleration: 'Hamowanie',
-  handbrakeDeceleration: 'Hamowanie ręcznym',
-  steeringRate: 'Szybkość skrętu',
-  frontGrip: 'Przyczepność przodu',
-  rearGrip: 'Przyczepność tyłu',
-  rearGripWithHandbrake: 'Przyczepność tyłu na ręcznym',
-  slowGroundSpeedFactor: 'Prędkość na trawie (× limit)',
-  collisionBounce: 'Odbicie od przeszkód',
-  parcelCapacity: 'Ładowność (od nowej zmiany)',
-};
+import { changedValues, type Knob, type Tuning, type TuningGroup } from '../core/tuning/tuning';
+import { texts } from '../i18n/current';
 
 export function groupLabel(group: TuningGroup): string {
-  return group === 'game' ? 'Cała gra' : VEHICLE_LABELS[group].name;
+  const { tuning, vehicles } = texts();
+  return group === 'game' ? tuning.wholeGame : vehicles[group].name;
 }
 
 /** The changed values as text to send to whoever sets the defaults. */
 export function tuningReport(tuning: Tuning): string {
+  const { knobs, was } = texts().tuning;
   return changedValues(tuning)
     .map(
       ({ group, knob, value, defaultValue }) =>
-        `${groupLabel(group)}: ${KNOB_LABELS[knob.key]} ${withUnit(value, knob)} ` +
-        `(było ${withUnit(defaultValue, knob)}) [${group}.${knob.key}]`,
+        `${groupLabel(group)}: ${knobs[knob.key]} ${withUnit(value, knob)} ` +
+        `(${was(withUnit(defaultValue, knob))}) [${group}.${knob.key}]`,
     )
     .join('\n');
 }
 
-function withUnit(value: number, { unit }: Knob): string {
-  return `${value} ${unit}`;
+export const unitLabel = ({ unit }: Knob): string =>
+  unit === 'pieces' ? texts().tuning.pieces : unit;
+
+export function withUnit(value: number, knob: Knob): string {
+  return `${value} ${unitLabel(knob)}`;
 }

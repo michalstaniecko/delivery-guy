@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { speedToKmh } from '../../core/car/carPhysics';
+import { texts } from '../../i18n/current';
 import { HUD_DEPTH, HUD_MARGIN, HUD_TEXT_STYLE } from './hudStyle';
 
 /** Screen-fixed speedometer and controls hint. */
@@ -13,15 +14,10 @@ export class SpeedHud {
       .setScrollFactor(0)
       .setDepth(HUD_DEPTH);
     this.controls = scene.add
-      .text(
-        HUD_MARGIN,
-        HUD_MARGIN + 38,
-        '↑ gaz   ↓ hamulec / wsteczny   ← → skręt   Spacja ręczny',
-        {
-          ...HUD_TEXT_STYLE,
-          fontSize: '16px',
-        },
-      )
+      .text(HUD_MARGIN, HUD_MARGIN + 38, texts().controls.hint, {
+        ...HUD_TEXT_STYLE,
+        fontSize: '16px',
+      })
       .setScrollFactor(0)
       .setDepth(HUD_DEPTH);
   }

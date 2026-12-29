@@ -5,6 +5,8 @@ import {
   missionAccess,
   type CampaignState,
 } from '../core/campaign/progress';
+import { texts } from '../i18n/current';
+import { cityTexts, climateName, missionTexts } from '../i18n/world';
 import { button, el, stars } from './dom';
 
 export interface MissionsActions {
@@ -31,14 +33,15 @@ export function missionsScreen(
     return el(
       'section',
       { class: 'climate', 'data-climate': climate.id },
-      el('h3', {}, climate.name),
+      el('h3', {}, climateName(climate)),
       el('div', { class: 'climate__cities' }, ...cards),
     );
   });
+  const { common } = texts();
   return [
-    el('h2', {}, 'Misje'),
+    el('h2', {}, common.missions),
     el('div', { class: 'climates' }, ...sections),
-    el('div', { class: 'actions' }, button('Wróć', actions.goBack, 'primary')),
+    el('div', { class: 'actions' }, button(common.back, actions.goBack, 'primary')),
   ];
 }
 
@@ -64,10 +67,12 @@ function cityCard(
       ),
     ),
   );
-  const hint = isOpen || !cityBefore ? city.description : `Najpierw zalicz: ${cityBefore.name}.`;
+  const { finishFirst, finished } = texts().missions;
+  const { name, description } = cityTexts(city);
+  const hint = isOpen || !cityBefore ? description : finishFirst(cityTexts(cityBefore).name);
   return el(
     'article',
-    { class: isOpen ? 'city' : 'city city--locked', 'aria-label': city.name },
+    { class: isOpen ? 'city' : 'city city--locked', 'aria-label': name },
     el('img', {
       class: 'city__view',
       src: `assets/cities/${city.map}.webp`,
@@ -76,12 +81,7 @@ function cityCard(
       height: '200',
       loading: 'lazy',
     }),
-    el(
-      'h4',
-      {},
-      city.name,
-      ...(isFinished ? [el('span', { class: 'city__done' }, 'Zaliczone')] : []),
-    ),
+    el('h4', {}, name, ...(isFinished ? [el('span', { class: 'city__done' }, finished)] : [])),
     el('p', {}, hint),
     el('ol', { class: 'missions' }, ...missions),
   );
@@ -104,7 +104,7 @@ function missionButton(
   if (isChosen) row.setAttribute('aria-current', 'true');
   row.append(
     el('span', { class: 'mission__number' }, mission.bonus ? '+' : String(number)),
-    el('span', { class: 'mission__name' }, mission.name),
+    el('span', { class: 'mission__name' }, missionTexts(mission).name),
     statusOf(state, mission, access, openFullVersion !== undefined),
   );
   return row;
@@ -117,6 +117,7 @@ function statusOf(
   canBuy: boolean,
 ): HTMLElement {
   if (access === 'open') return stars(progress[id]?.stars ?? 0);
-  const label = bonus ? (canBuy ? 'Pełna wersja' : 'W aplikacji') : 'Zablokowana';
+  const { common, missions } = texts();
+  const label = bonus ? (canBuy ? common.fullVersion : missions.inApp) : missions.locked;
   return el('span', { class: 'mission__status' }, label);
 }

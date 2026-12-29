@@ -75,7 +75,7 @@ const DEGREES_PER_SECOND = { unit: '°/s', unitSize: Math.PI / 180 };
 const PERCENT = { unit: '%', unitSize: 0.01 };
 const TIMES = { unit: '×', unitSize: 1 };
 const SECONDS = { unit: 's', unitSize: 1 };
-const PIECES = { unit: 'szt.', unitSize: 1 };
+const PIECES = { unit: 'pieces', unitSize: 1 };
 
 const GAME_KNOBS: readonly Knob<keyof GameTuning>[] = [
   { key: 'pace', ...TIMES, min: 0.5, max: 2, step: 0.05 },

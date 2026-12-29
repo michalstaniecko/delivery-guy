@@ -1,6 +1,7 @@
 import type { Vec2 } from '../core/iso';
 import { knobOffset, nearestButton } from '../core/touch/touchDriving';
 import type { CarInput } from '../core/car/types';
+import { texts } from '../i18n/current';
 import { el } from './dom';
 
 export type CarControl = keyof CarInput;
@@ -96,7 +97,8 @@ export class StickPad extends TouchPad {
   constructor() {
     const knob = el('div', { class: 'touch__knob' });
     const base = el('div', { class: 'touch__stick' }, knob);
-    super(el('div', { class: 'touch__stick-zone', role: 'group', 'aria-label': 'Gałka' }, base));
+    const name = texts().controls.stick;
+    super(el('div', { class: 'touch__stick-zone', role: 'group', 'aria-label': name }, base));
     this.knob = knob;
     this.base = base;
   }

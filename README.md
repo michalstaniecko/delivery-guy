@@ -35,7 +35,9 @@ Grafika ma jeden styl, zabawkę z tłoczonej blachy, i powstaje ze skryptów Ble
 
 Panel dewelopera (**T** albo „Opcje”) zmienia tempo gry, kamerę (w tym jej wysokość i oddalanie przy prędkości, które można wyłączyć), gęstość ruchu ulicznego i parametry aut w trakcie jazdy. Zmiany zostają w tej przeglądarce do przywrócenia domyślnych i nie liczą się do rekordu, a „Kopiuj zmiany” daje listę wartości do wpisania na stałe. Suwaki są w `src/core/tuning/tuning.ts`.
 
-Opcje, rekordy i postęp w kampanii zapisują się w przeglądarce (`localStorage`).
+Gra mówi po polsku, angielsku, niemiecku, czesku, hiszpańsku, włosku, grecku, portugalsku, francusku, holendersku i chorwacku. Wybiera pierwszy z języków ustawionych na urządzeniu, który zna, a gdy nie zna żadnego, mówi po angielsku. Język można zmienić w opcjach otwartych z ekranu startowego. Żeby dodać następny, dopisz go w `src/i18n/languages.ts`; kompilator i testy wskażą resztę. Osobno dopisz go w `ios/App/App/Info.plist` i `InfoPlist.xcstrings`. Panel administratora jest tylko po polsku.
+
+Opcje, język, rekordy i postęp w kampanii zapisują się w przeglądarce (`localStorage`).
 
 ## Gra online
 

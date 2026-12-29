@@ -1,9 +1,10 @@
 import type { MapEntry } from '../../core/map/mapCatalogue';
 import type { MatchMode } from '../../core/match/matchModes';
 import { MAX_NAME_LENGTH } from '../../net/protocol';
+import { texts } from '../../i18n/current';
 import { mapChoice, segmentChoice } from '../choices';
 import { button, el } from '../dom';
-import { MODE_LABELS, MODE_OPTIONS } from './modeLabels';
+import { modeOptions } from './modeOptions';
 
 export interface EntryView {
   name: string;
@@ -28,12 +29,13 @@ export interface EntryActions {
 }
 
 export function entryScreen(view: EntryView, actions: EntryActions): HTMLElement[] {
-  const join = button('Dołącz', actions.join, view.code ? 'primary' : 'plain');
+  const { common, entry } = texts();
+  const join = button(entry.join, actions.join, view.code ? 'primary' : 'plain');
   join.disabled = view.isConnecting;
   const joinForm = el(
     'form',
     { class: 'join' },
-    textField('Kod pokoju', view.code, actions.changeCode, {
+    textField(entry.roomCode, view.code, actions.changeCode, {
       name: 'code',
       inputmode: 'numeric',
       autocomplete: 'off',
@@ -47,12 +49,12 @@ export function entryScreen(view: EntryView, actions: EntryActions): HTMLElement
     if (!view.isConnecting) actions.join();
   });
   return [
-    el('h2', {}, 'Graj online'),
+    el('h2', {}, common.playOnline),
     ...progress(view),
     nameField(view, actions),
-    el('section', {}, el('h3', {}, 'Masz kod od znajomych?'), joinForm),
-    newRoomSection('Albo zaproś ich do siebie', view, actions, view.code ? 'plain' : 'primary'),
-    button('Wróć', actions.goBack),
+    el('section', {}, el('h3', {}, entry.haveCode), joinForm),
+    newRoomSection(entry.inviteThem, view, actions, view.code ? 'plain' : 'primary'),
+    button(common.back, actions.goBack),
   ];
 }
 
@@ -63,7 +65,7 @@ export function progress({
 }: Pick<EntryView, 'problem' | 'isConnecting'>): HTMLElement[] {
   return [
     ...(problem ? [el('p', { class: 'problem', role: 'alert' }, problem)] : []),
-    ...(isConnecting ? [el('p', { role: 'status' }, 'Łączenie…')] : []),
+    ...(isConnecting ? [el('p', { role: 'status' }, texts().entry.connecting)] : []),
   ];
 }
 
@@ -71,11 +73,11 @@ export function nameField(
   { name }: Pick<EntryView, 'name'>,
   { changeName }: Pick<EntryActions, 'changeName'>,
 ): HTMLElement {
-  return textField('Twoje imię lub ksywka', name, changeName, {
+  return textField(texts().entry.yourName, name, changeName, {
     name: 'player',
     maxlength: String(MAX_NAME_LENGTH),
     autocomplete: 'nickname',
-    placeholder: 'Kurier',
+    placeholder: texts().common.courier,
   });
 }
 
@@ -85,14 +87,15 @@ export function newRoomSection(
   actions: Pick<EntryActions, 'chooseMode' | 'chooseMap' | 'create'>,
   kind: 'primary' | 'plain' = 'plain',
 ): HTMLElement {
-  const create = button('Utwórz pokój', actions.create, kind);
+  const { entry, modes } = texts();
+  const create = button(entry.createRoom, actions.create, kind);
   create.disabled = view.isConnecting;
   return el(
     'section',
     { class: 'new-room' },
     el('h3', {}, title),
-    segmentChoice('Tryb', MODE_OPTIONS, view.mode, actions.chooseMode),
-    el('p', { class: 'mode-rules' }, MODE_LABELS[view.mode].rules),
+    segmentChoice(modes.title, modeOptions(), view.mode, actions.chooseMode),
+    el('p', { class: 'mode-rules' }, modes[view.mode].rules),
     ...(view.maps.length > 0 ? [mapChoice(view.maps, view.mapId, actions.chooseMap)] : []),
     create,
   );

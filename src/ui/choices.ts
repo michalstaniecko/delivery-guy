@@ -1,9 +1,8 @@
 import { speedToKmh } from '../core/car/carPhysics';
 import { VEHICLE_IDS, VEHICLES, type VehicleId } from '../core/car/vehicles';
 import type { MapEntry } from '../core/map/mapCatalogue';
+import { texts } from '../i18n/current';
 import { el } from './dom';
-import { parcels } from './plural';
-import { VEHICLE_LABELS } from './vehicleLabels';
 
 /** A few short options side by side, of which one is chosen. */
 export function segmentChoice<Option extends string>(
@@ -33,22 +32,27 @@ export function mapChoice(
   mapId: string,
   onChoose: (id: string) => void,
 ): HTMLElement {
-  const options = maps.map(({ id, name, size }) => ({ value: id, label: `${name} (${size})` }));
-  return segmentChoice('Mapa', options, mapId, onChoose);
+  const { map, mapSizes } = texts().entry;
+  const options = maps.map(({ id, name, size }) => ({
+    value: id,
+    label: `${name} (${mapSizes[size]})`,
+  }));
+  return segmentChoice(map, options, mapId, onChoose);
 }
 
 export function vehicleChoice(vehicle: VehicleId, onChoose: (id: VehicleId) => void): HTMLElement {
+  const { parcels, vehicles, common } = texts();
   const cards = VEHICLE_IDS.map((id) => {
     const { spec, parcelCapacity } = VEHICLES[id];
     return el(
       'label',
       { class: 'vehicle' },
-      radio('Auto', id, id === vehicle, () => onChoose(id)),
+      radio(common.car, id, id === vehicle, () => onChoose(id)),
       el(
         'span',
         { class: 'vehicle__card' },
         el('img', { src: `assets/vehicles/${id}-card.webp`, alt: '', width: '128', height: '104' }),
-        el('b', {}, VEHICLE_LABELS[id].name),
+        el('b', {}, vehicles[id].name),
         el('span', {}, `${Math.round(speedToKmh(spec.maxForwardSpeed))} km/h`),
         el('span', {}, parcels(parcelCapacity)),
       ),
@@ -57,9 +61,9 @@ export function vehicleChoice(vehicle: VehicleId, onChoose: (id: VehicleId) => v
   return el(
     'fieldset',
     { class: 'option' },
-    el('legend', {}, 'Auto'),
+    el('legend', {}, common.car),
     el('div', { class: 'vehicles' }, ...cards),
-    el('p', { class: 'vehicles__character' }, VEHICLE_LABELS[vehicle].character),
+    el('p', { class: 'vehicles__character' }, vehicles[vehicle].character),
   );
 }
 

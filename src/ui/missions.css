@@ -48,6 +48,7 @@
 
 .city {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 8px;
   overflow: hidden;
@@ -100,6 +101,7 @@
 
 .menu .missions {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   margin-inline: 12px;
   padding: 0;
@@ -108,11 +110,16 @@
 
 .mission {
   display: grid;
-  grid-template-columns: 1.4em 1fr auto;
+  grid-template-columns: 1.4em minmax(0, 1fr) auto;
   gap: 8px;
   width: 100%;
   padding: 9px 12px;
   text-align: left;
+}
+
+.mission__name {
+  hyphens: auto;
+  overflow-wrap: break-word;
 }
 
 .mission[aria-current] {

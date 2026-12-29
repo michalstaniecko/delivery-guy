@@ -3,8 +3,8 @@ import { formatClock } from '../../core/delivery/clock';
 import type { Size } from '../../core/delivery/targets';
 import type { HudLayout } from '../../core/hud/hudLayout';
 import type { Notice } from '../../online/notices';
+import { texts } from '../../i18n/current';
 import { el } from '../dom';
-import { OFFENCE_LABELS } from '../offenceLabels';
 import { colourChip } from './colourChip';
 import './online.css';
 
@@ -47,11 +47,12 @@ const URGENT_SHARE = 0.33;
 
 /** Orders, clock, points and advice during an online match. */
 export class MatchHud {
+  private readonly words = texts().match;
   private readonly clock = el('div', { class: 'hud-clock', role: 'timer' });
-  private readonly scores = el('ul', { class: 'hud-scores', 'aria-label': 'Punkty' });
-  private readonly friends = el('ul', { class: 'hud-friends', 'aria-label': 'Koledzy' });
+  private readonly scores = el('ul', { class: 'hud-scores', 'aria-label': texts().common.points });
+  private readonly friends = el('ul', { class: 'hud-friends', 'aria-label': this.words.friends });
   private readonly parcels = el('div', { class: 'hud-parcels', role: 'img' });
-  private readonly orders = el('ul', { class: 'hud-orders', 'aria-label': 'Zlecenia' });
+  private readonly orders = el('ul', { class: 'hud-orders', 'aria-label': this.words.orders });
   private readonly notice = el('div', { class: 'hud-notice', role: 'status' });
   private readonly objective = el('div', { class: 'hud-objective' });
   private readonly countdown = el('div', { class: 'hud-countdown' });
@@ -150,7 +151,7 @@ export class MatchHud {
 
   private drawParcels(onBoard: number, capacity: number): void {
     if (this.isDrawn(this.parcels, [onBoard, capacity])) return;
-    this.parcels.setAttribute('aria-label', `Paczki w aucie: ${onBoard} z ${capacity}`);
+    this.parcels.setAttribute('aria-label', this.words.parcelsInCar(onBoard, capacity));
     this.parcels.replaceChildren(
       ...Array.from({ length: capacity }, (_, slot) =>
         el('span', { class: slot < onBoard ? 'hud-parcel hud-parcel--loaded' : 'hud-parcel' }),
@@ -164,7 +165,7 @@ export class MatchHud {
       ...friends.map(({ name, colour, parcelsOnBoard }) =>
         el(
           'li',
-          { 'aria-label': `${name}, paczki w aucie: ${parcelsOnBoard}` },
+          { 'aria-label': this.words.friendsParcels(name, parcelsOnBoard) },
           colourChip(colour),
           el('span', { class: 'hud-friends__name' }, name),
           el('span', { class: 'hud-parcel hud-parcel--loaded' }),
@@ -226,20 +227,19 @@ function markClaim({ element, claimant }: Ticket, by: OrderView['claimant']): vo
   element.classList.toggle('ticket--claimed', by !== undefined);
   element.classList.toggle('ticket--mine', by?.isMe ?? false);
   element.style.setProperty('--claimant', by ? cssColour(by.colour) : '');
-  claimant.textContent = by ? (by.isMe ? 'Ty' : by.initial) : '';
+  claimant.textContent = by ? (by.isMe ? texts().common.you : by.initial) : '';
 }
 
 function describe(notice: Notice): string {
+  const { match, offences } = texts();
   switch (notice.type) {
     case 'delivered':
-      return notice.isClean
-        ? `+${notice.points}  Dostawa z premią za czystą jazdę`
-        : `+${notice.points}  Dostawa`;
+      return `+${notice.points}  ${notice.isClean ? match.deliveredCleanly : match.delivered}`;
     case 'offence':
-      return `−${notice.penalty}  ${OFFENCE_LABELS[notice.offence].name}`;
+      return `−${notice.penalty}  ${offences[notice.offence].name}`;
     case 'missed':
-      return `−${notice.penalty}  Zlecenie przepadło`;
+      return `−${notice.penalty}  ${match.missed}`;
     case 'warning':
-      return OFFENCE_LABELS[notice.offence].warning;
+      return offences[notice.offence].warning;
   }
 }

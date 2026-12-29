@@ -19,6 +19,7 @@ import { TICK_SECONDS } from '../../core/netplay/netRules';
 import { parseRoomCode } from '../../core/netplay/roomCode';
 import { carSilhouette } from '../../core/occlusion';
 import { DEFAULT_GAME_TUNING } from '../../core/tuning/tuning';
+import { playerName, texts } from '../../i18n/current';
 import type { PlayerState, RoomState } from '../../net/roomState';
 import { Notices } from '../../online/notices';
 import { OnlineCity, type CityFrame } from '../../online/OnlineCity';
@@ -203,7 +204,7 @@ export class OnlineScene extends Phaser.Scene {
       return;
     }
     this.mapName = this.workingMapName;
-    this.problem = 'Nie udało się wczytać mapy. Spróbuj ponownie.';
+    this.problem = texts().entry.mapFailed;
     const { room } = this;
     this.room = undefined;
     void room?.leave();
@@ -293,7 +294,7 @@ export class OnlineScene extends Phaser.Scene {
       this.nearbyGames = [];
       this.showEntry();
       this.stopWatching = watchNearbyGames((games) => {
-        this.nearbyGames = games;
+        this.nearbyGames = games.map((game) => ({ ...game, name: playerName(game.name) }));
         if (!this.room) this.showEntry();
       });
       return;
@@ -325,7 +326,7 @@ export class OnlineScene extends Phaser.Scene {
 
   private joinNearby(target: LanTarget): void {
     if ('address' in target && !isAddress(target.address)) {
-      this.problem = 'Adres to cztery liczby z kropkami, np. 172.20.10.1.';
+      this.problem = texts().entry.wrongAddress;
       this.showEntry();
       return;
     }
@@ -356,7 +357,7 @@ export class OnlineScene extends Phaser.Scene {
       void this.connect(seat?.code === code ? this.takeSeat(seat) : joinRoom(code, player));
       return;
     }
-    this.problem = 'Kod pokoju ma sześć cyfr.';
+    this.problem = texts().entry.wrongCode;
     this.showEntry();
   }
 
@@ -542,7 +543,7 @@ export class OnlineScene extends Phaser.Scene {
 
   private invitationTo({ state, roomId }: GameRoom): Invitation {
     if (this.venue === 'nearby') {
-      const hostName = state.players.get(state.hostId)?.name ?? '';
+      const hostName = playerName(state.players.get(state.hostId)?.name ?? '');
       return { type: 'nearby', hostName, addresses: this.hostAddresses };
     }
     const link = linkToRoom(roomId, pageForFriends());

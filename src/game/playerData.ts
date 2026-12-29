@@ -3,6 +3,7 @@ import { parseVehicleId, type VehicleId } from '../core/car/vehicles';
 import { parseBestResult, type BestResult } from '../core/delivery/bestResult';
 import { parseSettings, type Settings } from '../core/settings/settings';
 import { parseTuning, type Tuning } from '../core/tuning/tuning';
+import { languageFor, type Language } from '../i18n/languages';
 import { MAX_NAME_LENGTH } from '../net/protocol';
 
 /** Keys keep the game's first name, as a new one would lose what players have already saved. */
@@ -11,6 +12,8 @@ const VEHICLE_KEY = 'delivery-guy:vehicle';
 const CAMPAIGN_KEY = 'delivery-guy:campaign';
 const PLAYER_NAME_KEY = 'delivery-guy:player-name';
 const TUNING_KEY = 'delivery-guy:tuning';
+/** Also read by `index.html`, which speaks before the game's code arrives. */
+const LANGUAGE_KEY = 'delivery-guy:language';
 const FULL_VERSION_KEY = 'delivery-guy:full-version';
 const bestResultKey = (mapName: string, vehicle: VehicleId) =>
   `delivery-guy:best:${mapName}:${vehicle}`;
@@ -19,6 +22,9 @@ const pickupOnlyResultKey = (mapName: string) => `delivery-guy:best:${mapName}`;
 
 export const loadSettings = (): Settings => parseSettings(load(SETTINGS_KEY));
 export const saveSettings = (settings: Settings): void => save(SETTINGS_KEY, settings);
+
+export const loadLanguage = (): Language => languageFor(load(LANGUAGE_KEY), navigator.languages);
+export const saveLanguage = (language: Language): void => save(LANGUAGE_KEY, language);
 
 export const loadVehicleId = (): VehicleId => parseVehicleId(load(VEHICLE_KEY));
 export const saveVehicleId = (id: VehicleId): void => save(VEHICLE_KEY, id);
