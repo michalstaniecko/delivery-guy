@@ -9,7 +9,7 @@ const FONT = '700 13px system-ui, sans-serif';
 const PADDING = 6;
 
 /**
- * Names along the marks on the edge of the window. They are HTML, as text this small and turned
+ * Names and distances along the marks on the edge of the window. They are HTML, as text this small and turned
  * on its side would be blurred on the game's canvas.
  */
 export class EdgeNames {
@@ -40,13 +40,14 @@ export class EdgeNames {
     texts: ReadonlyMap<string, string>,
     claims: ReadonlyMap<string, Claimant> = new Map(),
   ): void {
-    this.isShown = marks.length > 0;
+    const named = marks.filter(({ id }) => texts.has(id));
+    this.isShown = named.length > 0;
     for (const [id, label] of this.labels) {
-      label.hidden = !marks.some((mark) => mark.id === id);
+      label.hidden = !named.some((mark) => mark.id === id);
     }
-    for (const { id, isNearest, name } of marks) {
+    for (const { id, isNearest, name } of named) {
       const label = this.labelOf(id);
-      const text = texts.get(id) ?? '';
+      const text = texts.get(id)!;
       if (label.textContent !== text) label.textContent = text;
       const claimant = claims.get(id);
       label.classList.toggle('edge-names__name--nearest', isNearest);

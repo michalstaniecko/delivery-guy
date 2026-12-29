@@ -8,7 +8,6 @@ export interface BadgeRequest {
   /** Where the middle of the badge should be. */
   anchor: Vec2;
   size: Size;
-  isAtEdge: boolean;
 }
 
 /** A name badge, by its centre, with the direction of its arrow. */
@@ -17,8 +16,6 @@ export interface Badge extends Vec2 {
   /** Radians, clockwise from the screen's right. */
   angle: number;
   isNearest: boolean;
-  /** Beside a mark on the edge of the window rather than over the target. */
-  isAtEdge: boolean;
   /** How far down the badge was moved to make room for another; negative when moved up. */
   shiftY: number;
 }
@@ -52,8 +49,7 @@ export function layoutBadges(
   return stackOverlapping(placed).map(({ request, x, y, unshiftedY }) => {
     const { id, position, isNearest } = request.target;
     const angle = Math.atan2(position.y - y, position.x - x);
-    const { isAtEdge } = request;
-    return { id, x, y, angle, isNearest, isAtEdge, shiftY: y - unshiftedY };
+    return { id, x, y, angle, isNearest, shiftY: y - unshiftedY };
   });
 }
 

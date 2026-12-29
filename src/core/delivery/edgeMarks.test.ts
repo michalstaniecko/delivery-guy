@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SIMULATION } from '../car/simulation';
+import { layoutHud } from '../hud/hudLayout';
 import type { Vec2 } from '../iso';
 import { rectsOverlap } from '../screenRect';
 import { exitPoint, layoutEdgeMarks, markLength } from './edgeMarks';
@@ -45,6 +46,12 @@ describe('layoutEdgeMarks', () => {
     const [mark] = layoutEdgeMarks([target('A', { x: 1200, y: 300 })], CAR, FRAME);
     expect(mark!.middle.x).toBeCloseTo(400);
     expect(mark!.middle.y).toBeCloseTo(300);
+  });
+
+  it('marks the way to a target inside the frame, too', () => {
+    const [mark] = layoutEdgeMarks([target('A', { x: 200, y: 550 })], CAR, FRAME);
+    expect(mark!.middle.x).toBeCloseTo(200);
+    expect(mark!.middle.y).toBeCloseTo(600);
   });
 
   it.each([
@@ -132,6 +139,25 @@ describe('marks with names', () => {
       for (const other of boxes.slice(index + 1)) expect(rectsOverlap(box, other)).toBe(false);
     });
   });
+});
+
+it('keeps the name of a target straight below under the buttons of a phone', () => {
+  const pads = { left: { width: 184, height: 124 }, right: { width: 184, height: 184 } };
+  const { frame, obstacles } = layoutHud({ width: 390, height: 664 }, pads).edge!;
+  const widths = new Map([['A', 100]]);
+  const [mark] = layoutEdgeMarks(
+    [target('A', { x: 195, y: 2000 })],
+    { x: 195, y: 300 },
+    frame,
+    [],
+    1,
+    {
+      widths,
+      obstacles,
+    },
+  );
+  expect(mark!.middle.y).toBeCloseTo(frame.y + frame.height);
+  expect(mark!.middle.x).toBeCloseTo(195);
 });
 
 describe('markLength', () => {

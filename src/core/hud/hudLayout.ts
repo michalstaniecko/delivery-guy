@@ -32,6 +32,8 @@ export interface HudLayout {
   /** Where the badges of the targets may be. */
   badges: ScreenRect;
   badgeScale: number;
+  /** Arrows of the badges, for which a touch screen has no room. */
+  hasBadgeArrows: boolean;
   /** Undefined on a touch screen, where the edge of the window leads to the targets instead. */
   minimap: ScreenRect | undefined;
   /** Leads to the targets in place of a minimap. */
@@ -43,6 +45,8 @@ export interface EdgeLayout {
   frame: ScreenRect;
   /** Names beside the marks may not cover these. */
   obstacles: readonly ScreenRect[];
+  /** Targets under the touch buttons are led to like those outside the window. */
+  covers: readonly ScreenRect[];
 }
 
 const MARGIN = 16;
@@ -54,10 +58,12 @@ const TOUCH_CORNERS_HEIGHT = 72;
 const EDGE_MARK_INSET = 8;
 /** In the upper left corner of a touch screen; see `.pause-button` in `menu.css`. */
 const MENU_BUTTON = { x: 16, y: 12, width: 44, height: 44 } as const;
-/** Where the clock and the points of a match begin; see `.hud-corner` in `online.css`. */
-const MATCH_CORNER_TOP = 10;
+/** Where the clock and the points begin; see `.hud-corner` in `online.css`. */
+const CORNER_TOP = 10;
+/** The clock, the parcels and the longest warning about collisions of a shift; see `ShiftHud`. */
+const SHIFT_CORNER: Size = { width: 170, height: 82 };
 /** Below the touch buttons there is room for names; see `.touch__pad` in `touchControls.css`. */
-const BELOW_BUTTONS = 34;
+const BELOW_BUTTONS = 36;
 const BADGE_SIDE = 48;
 /** Small, to keep clear of the car in the middle; below the corners there is room for an arrow. */
 const TOUCH_BADGE = { side: 34, top: TOUCH_CORNERS_HEIGHT + 25, scale: 0.78 } as const;
@@ -74,9 +80,14 @@ export function layoutHud(
   window: Size,
   pads: TouchPads | undefined,
   safeArea = WHOLE_WINDOW,
+  corner = SHIFT_CORNER,
 ): HudLayout {
   const clock = { right: window.width - MARGIN - safeArea.right, top: MARGIN + safeArea.top };
-  const edge = pads && { frame: edgeFrame(window, safeArea), obstacles: [] };
+  const edge = pads && {
+    frame: edgeFrame(window, safeArea),
+    obstacles: edgeObstacles(window, pads, safeArea, corner),
+    covers: coveredAreas(window, pads),
+  };
   return { ...layoutBody(window, pads, safeArea), clock, edge };
 }
 
@@ -89,7 +100,7 @@ function edgeFrame({ width, height }: Size, { top, right, bottom, left }: SafeAr
 
 function layoutBody(window: Size, pads: TouchPads | undefined, safeArea: SafeArea): HudBody {
   if (!pads) return layoutWithoutPads(window);
-  const between = window.width - pads.left.width - pads.right.width;
+  const between = widthBetween(window, pads);
   return between >= MIN_WIDTH_BETWEEN_PADS
     ? layoutBetweenPads(window, pads, between, safeArea)
     : layoutAbovePads(window, pads, safeArea);
@@ -105,12 +116,10 @@ export function layoutMatchHud(
   safeArea: SafeArea,
   corner: Size,
 ): HudLayout {
-  const layout = layoutHud(window, pads, safeArea);
-  const { edge } = layout;
+  const layout = layoutHud(window, pads, safeArea, corner);
   return {
     ...layout,
     badges: belowOrders(layout.badges, window, pads !== undefined, safeArea),
-    edge: pads && edge && { ...edge, obstacles: edgeObstacles(window, pads, safeArea, corner) },
   };
 }
 
@@ -130,11 +139,12 @@ function belowOrders(
 }
 
 function edgeObstacles(
-  { width, height }: Size,
-  { left, right }: TouchPads,
+  window: Size,
+  pads: TouchPads,
   safeArea: SafeArea,
   corner: Size,
 ): ScreenRect[] {
+  const { width, height } = window;
   const menuButton = {
     ...MENU_BUTTON,
     x: MENU_BUTTON.x + safeArea.left,
@@ -142,7 +152,7 @@ function edgeObstacles(
   };
   const clockAndPoints = {
     x: width - safeArea.right - MARGIN - corner.width,
-    y: safeArea.top + MATCH_CORNER_TOP,
+    y: safeArea.top + CORNER_TOP,
     // Also what little is left between them and the edge.
     width: corner.width + MARGIN,
     height: corner.height,
@@ -150,11 +160,29 @@ function edgeObstacles(
   if (width > height) return [menuButton, clockAndPoints];
   // Held upright, a phone is too narrow for names beside the buttons.
   const lowest = height - safeArea.bottom - BELOW_BUTTONS;
-  const buttons = [
-    { x: 0, width: left.width, top: height - left.height },
-    { x: width - right.width, width: right.width, top: height - right.height },
-  ].map(({ x, width: padWidth, top }) => area(x, top, x + padWidth, lowest));
+  const buttons = padAreas(window, pads).map(({ x, y, width: padWidth }) =>
+    area(x, y, x + padWidth, lowest),
+  );
   return [menuButton, clockAndPoints, ...buttons];
+}
+
+/** The pads and, on a phone held upright, also the narrow gap between them. */
+function coveredAreas(window: Size, pads: TouchPads): ScreenRect[] {
+  const areas = padAreas(window, pads);
+  if (widthBetween(window, pads) >= MIN_WIDTH_BETWEEN_PADS) return areas;
+  const height = Math.min(pads.left.height, pads.right.height);
+  return [...areas, { x: 0, y: window.height - height, width: window.width, height }];
+}
+
+function widthBetween({ width }: Size, { left, right }: TouchPads): number {
+  return width - left.width - right.width;
+}
+
+function padAreas({ width, height }: Size, { left, right }: TouchPads): ScreenRect[] {
+  return [
+    { x: 0, y: height - left.height, ...left },
+    { x: width - right.width, y: height - right.height, ...right },
+  ];
 }
 
 function layoutWithoutPads({ width, height }: Size): HudBody {
@@ -164,6 +192,7 @@ function layoutWithoutPads({ width, height }: Size): HudBody {
     warningTop: MARGIN,
     badges: area(BADGE_SIDE, TOP_CORNERS_HEIGHT, width - BADGE_SIDE, height - 100),
     badgeScale: 1,
+    hasBadgeArrows: true,
     minimap,
   };
 }
@@ -194,7 +223,11 @@ function layoutBetweenPads(
   { top, bottom }: SafeArea,
 ): HudBody {
   return {
-    objective: { x: left.width + between / 2, bottom: height - bottom - MARGIN, maxWidth: between },
+    objective: {
+      x: left.width + between / 2,
+      bottom: height - bottom - BELOW_BUTTONS,
+      maxWidth: between,
+    },
     warningTop: top + MARGIN,
     badges: area(
       left.width + MARGIN,
@@ -203,6 +236,7 @@ function layoutBetweenPads(
       height - bottom - OBJECTIVE_HEIGHT,
     ),
     badgeScale: TOUCH_BADGE.scale,
+    hasBadgeArrows: false,
     minimap: undefined,
   };
 }
@@ -223,6 +257,7 @@ function layoutAbovePads(
       bottom - OBJECTIVE_HEIGHT,
     ),
     badgeScale: TOUCH_BADGE.scale,
+    hasBadgeArrows: false,
     minimap: undefined,
   };
 }

@@ -12,6 +12,7 @@ describe('layoutHud', () => {
       warningTop: 16,
       badges: { x: 48, y: 145, width: 1184, height: 475 },
       badgeScale: 1,
+      hasBadgeArrows: true,
       minimap: { x: 16, y: 495, width: 209, height: 209 },
     });
   });
@@ -67,6 +68,17 @@ describe('layoutHud', () => {
   it('leaves the badges more room below the smaller corners of a phone', () => {
     const phone = { width: 390, height: 664 };
     expect(layoutHud(phone, pads).badges.y).toBeLessThan(layoutHud(phone, undefined).badges.y);
+  });
+
+  it.each([
+    ['the gap between the buttons of a phone held upright', { width: 390, height: 664 }, true],
+    ['the road between the buttons of a phone held sideways', { width: 750, height: 342 }, false],
+  ])('knows whether targets are hidden in %s', (_where, phone, isHidden) => {
+    const { covers } = layoutHud(phone, pads).edge!;
+    const isCovered = (x: number, y: number) => covers.some((rect) => rectContains(rect, x, y));
+    expect(isCovered(pads.left.width + 10, phone.height - 50)).toBe(isHidden);
+    expect(isCovered(50, phone.height - 50)).toBe(true);
+    expect(isCovered(phone.width / 2, phone.height / 3)).toBe(false);
   });
 
   it('never turns the area for badges inside out', () => {

@@ -17,7 +17,6 @@ function request(id: string, x: number, y: number): BadgeRequest {
     },
     anchor: { x, y: y - LIFT },
     size: { width: 120, height: 30 },
-    isAtEdge: false,
   };
 }
 

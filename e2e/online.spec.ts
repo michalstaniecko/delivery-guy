@@ -238,7 +238,7 @@ test.describe('on a phone', () => {
         const away = targets.filter(({ isInView }) => !isInView);
         return {
           marks: away.length - edgeMarks.length,
-          badges: badges.filter(({ isAtEdge }) => isAtEdge).length,
+          badges: badges.filter(({ id }) => away.some((target) => target.id === id)).length,
         };
       });
     await expect(names).not.toHaveCount(0);
