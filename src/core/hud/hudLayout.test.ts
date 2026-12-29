@@ -76,8 +76,10 @@ describe('layoutHud', () => {
 });
 
 describe('belowOrders', () => {
-  it('leaves room for the tickets on a phone held upright', () => {
-    const phone = { width: 390, height: 664 };
+  it.each([
+    { width: 390, height: 664 },
+    { width: 750, height: 342 },
+  ])('leaves room for the tickets on a phone of %o', (phone) => {
     const layout = layoutHud(phone, pads);
     const { badges } = belowOrders(layout, phone);
     expect(badges.y).toBeGreaterThan(layout.badges.y);

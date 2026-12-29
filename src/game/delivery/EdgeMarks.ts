@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import type { EdgeMark } from '../../core/delivery/edgeMarks';
 import type { Vec2 } from '../../core/iso';
 import { HUD_DEPTH } from '../hud/hudStyle';
+import type { Claimant } from './crewGuidance';
 import { DELIVERY_COLOURS } from './deliveryStyle';
 
 const THICKNESS = { nearest: 10, other: 4 } as const;
@@ -18,13 +19,16 @@ export class EdgeMarks {
     this.graphics = scene.add.graphics().setDepth(HUD_DEPTH - 1);
   }
 
-  show(marks: readonly EdgeMark[]): void {
+  show(marks: readonly EdgeMark[], claims: ReadonlyMap<string, Claimant> = new Map()): void {
     this.graphics.clear();
     for (const { id, isNearest, path } of marks) {
       const rank = isNearest ? 'nearest' : 'other';
       const thickness = THICKNESS[rank];
       const outline = isNearest ? DELIVERY_COLOURS.light : DELIVERY_COLOURS.panel;
-      const colour = id === this.depotId ? DELIVERY_COLOURS.depot : DELIVERY_COLOURS.address;
+      const colour =
+        id === this.depotId
+          ? DELIVERY_COLOURS.depot
+          : (claims.get(id)?.colour ?? DELIVERY_COLOURS.address);
       this.drawStroke(path, thickness + 2 * OUTLINE[rank], outline);
       this.drawStroke(path, thickness, colour);
     }

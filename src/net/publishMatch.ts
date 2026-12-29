@@ -77,7 +77,7 @@ function publishProps(all: readonly StreetProp[], { props }: RoomState): void {
 function publishOrders({ orders: { open } }: Match, { orders }: RoomState): void {
   const ids = new Set(open.map(({ id }) => String(id)));
   for (const id of [...orders.keys()]) if (!ids.has(id)) orders.delete(id);
-  for (const { id, placeId, secondsLeft } of open) {
+  for (const { id, placeId, secondsLeft, claimedBy } of open) {
     const key = String(id);
     let shared = orders.get(key);
     if (!shared) {
@@ -86,5 +86,6 @@ function publishOrders({ orders: { open } }: Match, { orders }: RoomState): void
       orders.set(key, shared);
     }
     shared.secondsLeft = Math.ceil(secondsLeft);
+    shared.claimedBy = claimedBy ?? '';
   }
 }

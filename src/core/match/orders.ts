@@ -14,6 +14,8 @@ export interface Order {
   id: number;
   placeId: string;
   secondsLeft: number;
+  /** Player who has told the others that they are on the way; anyone may still deliver. */
+  claimedBy?: string | undefined;
 }
 
 /** How fast orders come in and run out, as each map takes a different time to drive around. */
@@ -69,6 +71,23 @@ export function stepOrders(
     if (place) open.push({ id: nextId++, placeId: place.id, secondsLeft: pace.patienceSeconds });
   }
   return { open, nextId, secondsUntilNext, missedCount };
+}
+
+/**
+ * Tells that the player is on the way to one order, and no longer to any other. Without an order,
+ * or with one that someone else already goes to, the player is on the way to none.
+ */
+export function withClaim(
+  book: OrderBook,
+  playerId: string,
+  orderId: number | undefined,
+): OrderBook {
+  const open = book.open.map((order) => {
+    const isFree = order.claimedBy === undefined || order.claimedBy === playerId;
+    if (order.id === orderId && isFree) return { ...order, claimedBy: playerId };
+    return order.claimedBy === playerId ? { ...order, claimedBy: undefined } : order;
+  });
+  return { ...book, open };
 }
 
 export function withoutOrder(book: OrderBook, { id }: Order): OrderBook {

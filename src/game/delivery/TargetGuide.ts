@@ -6,15 +6,17 @@ import {
   type Badge,
   type BadgeRequest,
 } from '../../core/delivery/badges';
-import { layoutEdgeMarks, type EdgeMark } from '../../core/delivery/edgeMarks';
+import { exitPoint, layoutEdgeMarks, type EdgeMark } from '../../core/delivery/edgeMarks';
 import { placeCentre, type Place, type Places } from '../../core/delivery/places';
 import { chooseTargets, type GuidedTarget } from '../../core/delivery/targets';
 import type { HudLayout } from '../../core/hud/hudLayout';
 import { TILE_HEIGHT, tileCenterToWorld, worldToScreen, type Vec2 } from '../../core/iso';
 import type { CityMap } from '../../core/map/cityMap';
-import { growRect } from '../../core/screenRect';
+import { growRect, type ScreenRect } from '../../core/screenRect';
 import type { Settings } from '../../core/settings/settings';
+import { ALONE, type CrewGuidance } from './crewGuidance';
 import { EdgeMarks } from './EdgeMarks';
+import { FriendMarks, type FriendMark } from './FriendMarks';
 import { Minimap } from './Minimap';
 import { TargetBadge } from './TargetBadge';
 import { DELIVERY_COLOURS } from './deliveryStyle';
@@ -45,6 +47,7 @@ export class TargetGuide {
   private readonly badges: ReadonlyMap<string, TargetBadge>;
   private readonly minimap: Minimap;
   private readonly edgeMarks: EdgeMarks;
+  private readonly friendMarks: FriendMarks;
   private shown = NOTHING;
 
   constructor(
@@ -64,6 +67,7 @@ export class TargetGuide {
     ]);
     this.minimap = new Minimap(hudScene, map, places, options.hasNames);
     this.edgeMarks = new EdgeMarks(hudScene, depot.id);
+    this.friendMarks = new FriendMarks(hudScene);
   }
 
   get guidance(): Guidance {
@@ -76,10 +80,11 @@ export class TargetGuide {
     { guidedTargets, showDistances }: Settings,
     { badges: badgeArea, badgeScale, minimap }: HudLayout,
     dt: number,
+    crew: CrewGuidance = ALONE,
   ): void {
     const { width, height } = this.hudScene.scale;
     const targets = chooseTargets(
-      places.map((place) => this.locate(place, car)),
+      places.map((place) => this.locate(place, car, crew)),
       { width, height },
       guidedTargets,
     );
@@ -89,6 +94,7 @@ export class TargetGuide {
     for (const { id, distance, isPermanent } of targets) {
       const badge = this.badges.get(id)!;
       badge.setScale(badgeScale);
+      badge.setClaimant(crew.claims.get(id));
       badge.setNameVisible(hasNames || isPermanent);
       badge.setMetres(showDistances ? shownMetres(distance) : undefined);
     }
@@ -103,9 +109,10 @@ export class TargetGuide {
         dt,
       );
     }
-    this.edgeMarks.show(edgeMarks);
+    this.edgeMarks.show(edgeMarks, crew.claims);
+    this.friendMarks.show(minimap ? [] : this.markFriends(car, crew, badgeArea));
     if (minimap) {
-      this.minimap.show(minimap, targets, car);
+      this.minimap.show(minimap, targets, car, crew);
     } else {
       this.minimap.hide();
     }
@@ -115,6 +122,7 @@ export class TargetGuide {
   hide(): void {
     for (const badge of this.badges.values()) badge.show(undefined, 0);
     this.edgeMarks.show([]);
+    this.friendMarks.show([]);
     this.minimap.hide();
     this.shown = NOTHING;
   }
@@ -134,6 +142,17 @@ export class TargetGuide {
     );
   }
 
+  /** In the same area as the badges, clear of the tickets, the clock and the buttons. */
+  private markFriends(car: CarState, { friends }: CrewGuidance, area: ScreenRect): FriendMark[] {
+    const { width, height } = this.hudScene.scale;
+    const from = this.toWindow(car.position);
+    return friends.flatMap(({ colour, initial, car: { position } }) => {
+      const to = this.toWindow(position);
+      const isInView = to.x >= 0 && to.x <= width && to.y >= 0 && to.y <= height;
+      return isInView ? [] : [{ position: exitPoint(from, to, area), colour, initial }];
+    });
+  }
+
   /** Over each target in view, and beside the edge mark of the nearest one. */
   private requestBadges(
     targets: readonly GuidedTarget[],
@@ -150,13 +169,14 @@ export class TargetGuide {
     });
   }
 
-  private locate(place: Place, { position }: CarState) {
+  private locate(place: Place, { position }: CarState, { claims }: CrewGuidance) {
     const centre = tileCenterToWorld(placeCentre(place));
     return {
       id: place.id,
       position: this.toWindow(centre),
       distance: Math.hypot(centre.x - position.x, centre.y - position.y),
       isPermanent: place.id === this.places.depot.id,
+      isChosen: claims.get(place.id)?.isMe ?? false,
     };
   }
 

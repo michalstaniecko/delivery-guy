@@ -72,7 +72,7 @@ function layoutBody(window: Size, pads: TouchPads | undefined, safeArea: SafeAre
 }
 
 /** Tickets of an online match stand in a row between the corners, or below them on a phone. */
-const ORDERS = { bottomOnPhone: 234, narrowWindow: 720 } as const;
+const ORDERS = { bottomOnPhone: 252, bottomOnSidewaysPhone: 118, narrowWindow: 720 } as const;
 
 /** Makes room for the tickets with the orders where they would cover the badges. */
 export function belowOrders(
@@ -81,14 +81,16 @@ export function belowOrders(
   safeArea = WHOLE_WINDOW,
 ): HudLayout {
   const isUpright = windowHeight >= width;
-  if (width > ORDERS.narrowWindow || !isUpright) return layout;
+  const isOnTouchScreen = layout.minimap === undefined;
+  const ordersBottom =
+    width <= ORDERS.narrowWindow && isUpright
+      ? ORDERS.bottomOnPhone
+      : isOnTouchScreen
+        ? ORDERS.bottomOnSidewaysPhone
+        : undefined;
+  if (ordersBottom === undefined) return layout;
   const { x, y, width: badgesWidth, height } = layout.badges;
-  const badges = area(
-    x,
-    Math.max(y, ORDERS.bottomOnPhone + safeArea.top),
-    x + badgesWidth,
-    y + height,
-  );
+  const badges = area(x, Math.max(y, ordersBottom + safeArea.top), x + badgesWidth, y + height);
   return { ...layout, badges };
 }
 

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { seededRandom } from '../traffic/random';
-import { EMPTY_ORDER_BOOK, orderPaceOf, stepOrders, withoutOrder, type OrderBook } from './orders';
+import {
+  EMPTY_ORDER_BOOK,
+  orderPaceOf,
+  stepOrders,
+  withClaim,
+  withoutOrder,
+  type OrderBook,
+} from './orders';
 import { readTestLevel } from './testLevel';
 
 const { places, goals } = readTestLevel().delivery!;
@@ -52,5 +59,29 @@ describe('stepOrders', () => {
     const next = stepOrders(cleared, places, pace, 1, FRAME, seededRandom(2));
     expect(next.open).toHaveLength(2);
     expect(next.missedCount).toBe(0);
+  });
+});
+
+describe('withClaim', () => {
+  const book = run(FRAME / 2, 2);
+  const [first, second] = book.open.map(({ id }) => id);
+  const claims = ({ open }: OrderBook) => open.map(({ claimedBy }) => claimedBy);
+
+  it('moves with the player from one order to another, and can be called off', () => {
+    const claimed = withClaim(book, 'ann', first);
+    expect(claims(claimed)).toEqual(['ann', undefined, undefined]);
+    const moved = withClaim(claimed, 'ann', second);
+    expect(claims(moved)).toEqual([undefined, 'ann', undefined]);
+    expect(claims(withClaim(moved, 'ann', undefined))).toEqual([undefined, undefined, undefined]);
+  });
+
+  it('does not take an order over from another player', () => {
+    const claimed = withClaim(book, 'ann', first);
+    expect(claims(withClaim(claimed, 'ben', first))).toEqual(['ann', undefined, undefined]);
+  });
+
+  it('lasts while time passes', () => {
+    const later = stepOrders(withClaim(book, 'ann', first), places, pace, 2, 1, seededRandom(1));
+    expect(claims(later)[0]).toBe('ann');
   });
 });

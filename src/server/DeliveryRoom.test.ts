@@ -74,6 +74,7 @@ describe('entering a room', () => {
     expect(meIn(guest).vehicle).toBe('pickup');
     expect(guest.state.hostId).toBe(host.sessionId);
     expect(guest.state.mapId).toBe('zielona-dolina');
+    expect(meIn(guest).colourNumber).not.toBe(meIn(host).colourNumber);
   });
 
   it('is refused when there is no such room or no seat left', async () => {
@@ -123,12 +124,31 @@ describe('the lobby', () => {
     host.send('input', 'left');
     host.send('input', { seq: -1, bits: Number.NaN });
     host.send('vehicle', { id: 'tank' });
+    host.send('claim', 'everything');
+    host.send('claim', 0);
     host.send('vehicle', 'pickup');
     await vi.waitFor(() => expect(meIn(host).vehicle).toBe('pickup'));
   });
 });
 
 describe('a match', { timeout: 20_000 }, () => {
+  it('tells everyone who is on the way to an order, until that player loses the connection', async () => {
+    const host = await create();
+    const guest = await join(host.roomId);
+    host.send('start');
+    await vi.waitFor(() => expect(host.state.orders?.size).toBeGreaterThan(0), { timeout: 8000 });
+    const [id] = [...host.state.orders.keys()];
+    const claimant = () => host.state.orders.get(id!)?.claimedBy;
+    const { reconnectionToken } = guest;
+    guest.send('claim', Number(id));
+    await vi.waitFor(() => expect(claimant()).toBe(guest.sessionId));
+    guest.reconnection.enabled = false;
+    guest.connection.close(CloseCode.MAY_TRY_RECONNECT);
+    await vi.waitFor(() => expect(claimant()).toBe(''));
+    joined.splice(joined.indexOf(guest), 1);
+    await enter(client.reconnect<RoomState>(reconnectionToken));
+  });
+
   it('drives the cars by their players, ends by itself and leads back to the lobby', async () => {
     const host = await create();
     const guest = await join(host.roomId);

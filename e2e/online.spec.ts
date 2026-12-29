@@ -1,9 +1,11 @@
 import {
+  devices,
   expect as baseExpect,
   test as baseTest,
   type Page,
   type WebSocketRoute,
 } from '@playwright/test';
+import { Fingers, middleOf } from './support/fingers';
 
 /** The page of a second player, closed after the test, as a game left open slows down the next ones. */
 const test = baseTest.extend<{ friend: Page }>({
@@ -81,6 +83,39 @@ test('friends meet with a code, drive in one city and see the result', async ({
   }
   await host.getByRole('button', { name: 'Zmień auta lub tryb' }).click();
   await expect(guest.getByRole('heading', { name: 'Poczekalnia' })).toBeVisible();
+});
+
+test('players tell each other which orders they go to', async ({ page: host, friend: guest }) => {
+  await joinWithCode(guest, await createRoom(host));
+  await host.getByRole('button', { name: 'Zacznij' }).click();
+  const tickets = (page: Page) =>
+    page.getByRole('list', { name: 'Zlecenia' }).getByRole('listitem');
+  await tickets(host).first().click();
+  await expect(tickets(host).first()).toContainText('Ty');
+  await expect(tickets(guest).first().getByText('O', { exact: true })).toBeVisible();
+  await guest.keyboard.press('2');
+  await expect(tickets(host).nth(1).getByText('J', { exact: true })).toBeVisible();
+});
+
+test('a finger chooses an order while another one accelerates', async ({ browser }) => {
+  const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = devices['iPhone 13'];
+  const context = await browser.newContext({
+    viewport,
+    userAgent,
+    deviceScaleFactor,
+    isMobile,
+    hasTouch,
+  });
+  const page = await context.newPage();
+  await createRoom(page);
+  await page.getByRole('button', { name: 'Zacznij' }).click();
+  const ticket = page.getByRole('list', { name: 'Zlecenia' }).getByRole('listitem').first();
+  await expect(ticket).toBeVisible();
+  const fingers = await Fingers.on(page);
+  await fingers.press(1, await middleOf(page.getByRole('button', { name: 'Gaz', exact: true })));
+  await fingers.press(2, await middleOf(ticket));
+  await expect(ticket).toContainText('Ty');
+  await context.close();
 });
 
 test('a link leads to the room, and a reload keeps the seat', async ({

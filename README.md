@@ -39,6 +39,8 @@ Opcje i rekord zapisują się w przeglądarce (`localStorage`).
 
 „Graj online” na ekranie startowym otwiera pokój dla 2–3 osób (limit każdej mapy to `maxPlayers` w `maps.json`). Znajomi dołączają sześciocyfrowym kodem, linkiem albo kodem QR, bez rejestracji. Są dwa tryby: **Wspólna zmiana** (punkty razem) i **Wyścig kurierów** (punkty osobno). W obu zlecenia spływają na bieżąco, każde z własnym czasem, a jazda bez wykroczeń daje premię.
 
+Każdy gracz ma własny kolor. We wspólnej zmianie kliknięcie lub dotknięcie zlecenia (na klawiaturze klawisze 1–9) mówi pozostałym „jadę tam”; ponowne je odwołuje. Zlecenia to nie blokuje: paczkę nadal może oddać każdy.
+
 Miasto liczy serwer (`src/server/`, Node i [Colyseus](https://docs.colyseus.io)), a przeglądarka od razu przewiduje własne auto, więc sterowanie nie czeka na sieć.
 
 ```bash

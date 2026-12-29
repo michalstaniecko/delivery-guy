@@ -15,9 +15,12 @@ export interface Target {
   distance: number;
   /** Shown in every mode, and never the nearest while there are other targets. */
   isPermanent: boolean;
+  /** The player has told the others that they go there. */
+  isChosen?: boolean;
 }
 
 export interface GuidedTarget extends Target {
+  /** Stands out from the others: the chosen one, or else the nearest. */
   isNearest: boolean;
   isInView: boolean;
 }
@@ -29,7 +32,8 @@ export function chooseTargets(
   mode: GuideMode,
 ): GuidedTarget[] {
   const passing = targets.filter(({ isPermanent }) => !isPermanent);
-  const nearest = nearestOf(passing.length > 0 ? passing : targets);
+  const nearest =
+    targets.find(({ isChosen }) => isChosen) ?? nearestOf(passing.length > 0 ? passing : targets);
   return targets
     .map((target) => ({
       ...target,
