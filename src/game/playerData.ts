@@ -9,6 +9,7 @@ const SETTINGS_KEY = 'delivery-guy:settings';
 const VEHICLE_KEY = 'delivery-guy:vehicle';
 const PLAYER_NAME_KEY = 'delivery-guy:player-name';
 const TUNING_KEY = 'delivery-guy:tuning';
+const FULL_VERSION_KEY = 'delivery-guy:full-version';
 const bestResultKey = (mapName: string, vehicle: VehicleId) =>
   `delivery-guy:best:${mapName}:${vehicle}`;
 /** Where records were kept when the pickup was the only car. */
@@ -28,6 +29,9 @@ export const savePlayerName = (name: string): void => save(PLAYER_NAME_KEY, name
 
 export const loadTuning = (): Tuning => parseTuning(load(TUNING_KEY));
 export const saveTuning = (tuning: Tuning): void => save(TUNING_KEY, tuning);
+
+export const loadHasFullVersion = (): boolean => load(FULL_VERSION_KEY) === true;
+export const saveHasFullVersion = (isOwned: boolean): void => save(FULL_VERSION_KEY, isOwned);
 
 /** Kept here too, as the browser may refuse to store them. */
 const recordsThisSession = new Map<string, BestResult>();
@@ -58,7 +62,7 @@ function load(key: string): unknown {
   }
 }
 
-function save(key: string, value: object | string): void {
+function save(key: string, value: object | string | boolean): void {
   try {
     localStorage.setItem(key, JSON.stringify(value));
   } catch {

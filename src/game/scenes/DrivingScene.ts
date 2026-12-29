@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { isAdShowing } from '../../ads/adBreaks';
 import { usualPaint } from '../../core/car/paints';
 import { createCar } from '../../core/car/carPhysics';
 import { NO_DAMAGE } from '../../core/car/damage';
@@ -373,7 +374,7 @@ export class DrivingScene extends Phaser.Scene {
     this.sounds.update(
       {
         round,
-        isRunning: !this.menu.freezesGame,
+        isRunning: !this.menu.freezesGame && !isAdShowing(),
         car,
         vehicle,
         input: this.driverInput(),

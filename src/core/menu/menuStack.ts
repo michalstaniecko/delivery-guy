@@ -1,6 +1,6 @@
-/** `start`, `pause` and `result` open the menu; `help` and `options` open on top of them. */
+/** `start`, `pause` and `result` open the menu; the others open on top of them. */
 export type RootScreen = 'start' | 'pause' | 'result';
-export type SubScreen = 'help' | 'options';
+export type SubScreen = 'help' | 'options' | 'fullVersion';
 export type MenuScreen = RootScreen | SubScreen;
 
 /** Open screens, the visible one last. Empty while the player drives. */

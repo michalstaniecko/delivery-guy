@@ -230,6 +230,11 @@
   background: var(--paper-shade);
 }
 
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .button--primary {
   border-color: var(--address);
   background: var(--address);
@@ -339,6 +344,10 @@
 .help ul {
   display: grid;
   gap: 6px;
+  padding-left: 22px;
+}
+
+.perks {
   padding-left: 22px;
 }
 

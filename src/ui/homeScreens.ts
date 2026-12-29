@@ -16,6 +16,8 @@ export interface MenuActions {
   playOnline: (() => void) | undefined;
   /** Undefined in a browser, which cannot connect phones. */
   playNearby: (() => void) | undefined;
+  /** Undefined where nothing can be bought, i.e. in a browser. */
+  openFullVersion: (() => void) | undefined;
   openTuning(): void;
   quitToStart(): void;
 }

@@ -1,3 +1,4 @@
+import { countFinishedShift, findConsentForm, takeAdBreak } from '../ads/adBreaks';
 import type { VehicleId } from '../core/car/vehicles';
 import type { BestResult } from '../core/delivery/bestResult';
 import {
@@ -12,7 +13,9 @@ import {
 import type { Delivery } from '../core/map/level';
 import type { MapEntry } from '../core/map/mapCatalogue';
 import type { Settings } from '../core/settings/settings';
+import { findFullVersionStore, hasFullVersion, onFullVersionChange } from '../store/fullVersion';
 import { button, el, withShortcut } from './dom';
+import { fullVersionScreen } from './fullVersionScreen';
 import { helpScreen } from './helpScreen';
 import { pauseScreen, resultScreen, type FinishedShift, type MenuActions } from './homeScreens';
 import './menu.css';
@@ -60,6 +63,8 @@ export class GameMenu {
     'Esc',
   );
   private readonly actions: MenuActions;
+  private readonly fullVersionStore = findFullVersionStore();
+
   constructor(private readonly options: GameMenuOptions) {
     this.actions = {
       play: () => this.show(CLOSED_MENU),
@@ -68,6 +73,8 @@ export class GameMenu {
       openOptions: () => this.show(openSubScreen(this.stack, 'options')),
       playOnline: options.onPlayOnline,
       playNearby: options.onPlayNearby,
+      openFullVersion:
+        this.fullVersionStore && (() => this.show(openSubScreen(this.stack, 'fullVersion'))),
       openTuning: () => this.options.onOpenTuning(),
       quitToStart: () => this.quitToStart(),
     };
@@ -79,6 +86,10 @@ export class GameMenu {
     window.addEventListener('keydown', (event) => this.handleKey(event), {
       signal: this.listeners.signal,
     });
+    this.listeners.signal.addEventListener(
+      'abort',
+      onFullVersionChange(() => this.showOwnership()),
+    );
     this.show(['start']);
   }
 
@@ -104,19 +115,28 @@ export class GameMenu {
   }
 
   showResult(finished: FinishedShift, best: BestResult | undefined): void {
+    countFinishedShift();
     this.finished = finished;
     this.best = best;
     this.show(['result']);
   }
 
   private restart(): void {
-    this.options.onRestart();
-    this.show(CLOSED_MENU);
+    this.beginAnew(CLOSED_MENU);
   }
 
   private quitToStart(): void {
-    this.options.onRestart();
-    this.show(['start']);
+    this.beginAnew(['start']);
+  }
+
+  /** Ads come only between two shifts, never when the player gives one up. */
+  private beginAnew(stack: MenuStack): void {
+    const begin = () => {
+      this.options.onRestart();
+      this.show(stack);
+    };
+    if (this.stack[0] === 'result') takeAdBreak(begin);
+    else begin();
   }
 
   private show(stack: MenuStack): void {
@@ -135,6 +155,12 @@ export class GameMenu {
     this.options.onToggle(this.isOpen);
   }
 
+  /** Only on screens that depend on it, as showing one anew scrolls it back to the top. */
+  private showOwnership(): void {
+    const screen = visibleScreen(this.stack);
+    if (screen === 'start' || screen === 'fullVersion') this.show(this.stack);
+  }
+
   private render(screen: MenuScreen): HTMLElement[] {
     const goBack = () => this.show(stepBack(this.stack));
     switch (screen) {
@@ -151,8 +177,13 @@ export class GameMenu {
           this.settings,
           (changed) => this.changeSettings(changed),
           this.actions.openTuning,
+          findConsentForm(),
           goBack,
         );
+      case 'fullVersion':
+        return this.fullVersionStore
+          ? fullVersionScreen(this.fullVersionStore, hasFullVersion(), goBack)
+          : [];
     }
   }
 
@@ -164,6 +195,7 @@ export class GameMenu {
       mapId,
       vehicle: this.vehicle,
       best: this.best,
+      hasFullVersion: hasFullVersion(),
       chooseMap: onMapChange,
       chooseVehicle: (id) => this.changeVehicle(id),
     });
