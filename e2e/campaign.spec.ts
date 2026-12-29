@@ -65,6 +65,19 @@ test('a new player begins with the first mission and finds the rest locked', asy
   await testInfo.attach('missions', { body: await page.screenshot(), contentType: 'image/png' });
 });
 
+// Chromium paints these pictures either way; only WebKit on iOS needs the layer (see missions.css).
+test('greyed pictures of locked cities have a layer of their own', async ({ page }) => {
+  await openStartScreen(page, CAMPAIGN);
+  await button(page, 'Misje').click();
+  const pictures = page.locator('.city--locked .city__view');
+  await expect(pictures).toHaveCount(5);
+  for (const picture of await pictures.all()) {
+    await expect(picture).toHaveCSS('filter', 'grayscale(1)');
+    await expect(picture).toHaveCSS('will-change', 'transform');
+    await expect(picture).toHaveJSProperty('naturalWidth', 960);
+  }
+});
+
 test('passing a mission leads to the next one, also after a reload', async ({ page }) => {
   test.setTimeout(90_000);
   await startGame(page, CAMPAIGN);
