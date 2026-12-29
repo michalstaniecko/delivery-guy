@@ -27,7 +27,7 @@ Utwórz `maps/nazwa.json` i otwórz grę z `?map=nazwa` w adresie. Bez parametru
 
 - `climate` (opcjonalnie): folder w `climates/` z wyglądem miasta, np. `pustynia` albo `zima`. Znaki i zasady jazdy są w każdym klimacie takie same.
 - `layout`: jeden napis to jeden wiersz, jeden znak to jeden kafelek. Wszystkie wiersze muszą mieć tę samą długość, rozmiar mapy jest dowolny.
-- `spawn.direction`: kierunek jazdy na starcie, `+col` (w prawo w dół ekranu), `-col`, `+row` (w lewo w dół) lub `-row`.
+- `spawn.direction`: kierunek jazdy na starcie, `+col` (w prawo w dół ekranu), `-col`, `+row` (w lewo w dół) lub `-row`. Na mapie z magazynem auto startuje z pola `depot`, przodem do wyjazdu z placu, a w grze online pozostali gracze stają obok niego.
 - `places` (opcjonalnie): magazyn (`depot`) i adresy (`deliveries`), każdy z polami `id`, `name`, `col`, `row`, `cols`, `rows`. To prostokąty kafelków, na których auto się zatrzymuje. Na mapie bez `places` można tylko jeździć. Razem z `places` podaj `shift`: czas zmiany (`durationSeconds`) i czas na trzecią gwiazdkę (`threeStarSeconds`), w sekundach. Przykład: `maps/zielona-dolina.json`.
 - `street` (opcjonalnie): elementy uliczne, rysowane tak samo jak `layout` i w tym samym rozmiarze, spacja to brak elementu. Znaki są niżej.
 - Droga o szerokości dwóch kafelków dostaje automatycznie linię środkową, a przed skrzyżowaniem przejście dla pieszych. Chodniki i trawniki same dostają krawężniki.

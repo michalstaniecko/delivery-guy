@@ -2,8 +2,8 @@
   "climate": "zima",
   "spawn": {
     "col": 47,
-    "row": 25,
-    "direction": "+col"
+    "row": 29,
+    "direction": "-row"
   },
   "shift": {
     "durationSeconds": 300,

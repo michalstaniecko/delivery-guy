@@ -2,8 +2,8 @@
   "climate": "pustynia",
   "spawn": {
     "col": 20,
-    "row": 28,
-    "direction": "+col"
+    "row": 32,
+    "direction": "-row"
   },
   "shift": {
     "durationSeconds": 270,

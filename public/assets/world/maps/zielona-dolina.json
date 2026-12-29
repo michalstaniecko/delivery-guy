@@ -1,8 +1,8 @@
 {
   "spawn": {
-    "col": 20,
-    "row": 17,
-    "direction": "+col"
+    "col": 19,
+    "row": 21,
+    "direction": "-row"
   },
   "shift": {
     "durationSeconds": 180,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PICKUP } from '../car/carSpec';
-import { headingToVector, tileCenterToWorld, worldToTile, type TileCoord } from '../iso';
+import { headingToVector, TILE_SIDE, tileCenterToWorld, worldToTile, type TileCoord } from '../iso';
 import { buildLaneNetwork, DIRECTIONS } from '../traffic/laneNetwork';
 import type { CityMap } from './cityMap';
 import { parseLevel } from './level';
@@ -93,7 +93,7 @@ const playedMaps = new Set([
 ]);
 
 describe.each([...playedMaps])('the depot of %s', (id) => {
-  const { map, delivery } = parseLevel(readMapFile(`${id}.json`), legend, catalogue);
+  const { map, delivery, spawn } = parseLevel(readMapFile(`${id}.json`), legend, catalogue);
   const { col, row, cols, rows } = delivery!.places.depot;
   const tiles = Array.from({ length: cols * rows }, (_, i) => ({
     col: col + (i % cols),
@@ -106,6 +106,21 @@ describe.each([...playedMaps])('the depot of %s', (id) => {
       expect(map.isRoad(tile.col, tile.row)).toBe(true);
       expect(DIRECTIONS.filter((direction) => nodeAt(tile, direction))).toEqual([]);
     }
+  });
+
+  it('is where a shift starts, with a straight way out to the street', () => {
+    expect(tiles).toContainEqual(spawn.tile);
+    const { nodeAt } = buildLaneNetwork(map);
+    const forward = headingToVector(spawn.heading);
+    const start = tileCenterToWorld(spawn.tile);
+    const wayOut = [1, 2, 3, 4].map((count) =>
+      worldToTile({
+        x: start.x + forward.x * TILE_SIDE * count,
+        y: start.y + forward.y * TILE_SIDE * count,
+      }),
+    );
+    expect(wayOut.map((tile) => map.isRoad(tile.col, tile.row))).toEqual([true, true, true, true]);
+    expect(DIRECTIONS.some((direction) => nodeAt(wayOut[3]!, direction))).toBe(true);
   });
 
   it('lies in front of the warehouse', () => {
