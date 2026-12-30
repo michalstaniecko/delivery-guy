@@ -128,20 +128,23 @@ npx tsx tools/mobile/icons.ts   # ikony z logo zapisanego w index.html
 
 Potrzebne są Node 24, Xcode 26 lub nowszy i Android Studio z SDK 37. Na własnym iPhonie Xcode wymaga wybrania swojego konta w „Signing & Capabilities”. Identyfikator `com.rattletown.app` można zmienić tylko przed pierwszą publikacją w sklepach.
 
-Build do TestFlight idzie przez konto dodane w Xcode. Przed każdym zwiększ `CURRENT_PROJECT_VERSION` w projekcie iOS, bo numer builda nie może się powtórzyć w tej samej wersji:
+Przed każdym wydaniem zwiększ numer builda, ten sam na obu platformach: `CURRENT_PROJECT_VERSION` w projekcie iOS (dwa miejsca) i `versionCode` w `android/app/build.gradle`. Numer nie może się powtórzyć w sklepach. Potem zbuduj wszystko naraz:
 
 ```bash
-npm run mobile:sync
-xcodebuild -project ios/App/App.xcodeproj -scheme App -destination 'generic/platform=iOS' -archivePath ios/App/build/Rattletown.xcarchive -allowProvisioningUpdates DEVELOPMENT_TEAM=8A9ZJPAGY8 archive
-xcodebuild -exportArchive -archivePath ios/App/build/Rattletown.xcarchive -exportOptionsPlist ios/TestFlight.plist -exportPath ios/App/build/export -allowProvisioningUpdates
+npm run mobile:build
 ```
 
-Plik do Google Play podpisuje klucz do przesyłania, który leży poza repozytorium. W `~/.gradle/gradle.properties` wpisz `RATTLETOWN_UPLOAD_STORE_FILE` (pełna ścieżka), `RATTLETOWN_UPLOAD_STORE_PASSWORD`, `RATTLETOWN_UPLOAD_KEY_ALIAS` i `RATTLETOWN_UPLOAD_KEY_PASSWORD`. Przed każdym wgraniem zwiększ `versionCode` w `android/app/build.gradle`:
+Pliki trafiają do `builds/` w głównym folderze repozytorium, także przy budowaniu z worktree. Git ten katalog pomija, a nazwy mówią, co jest w środku:
+
+- `rattletown-1.0.0-build5.aab`: do wgrania w Google Play Console,
+- `rattletown-1.0.0-build5.apk`: do instalacji bezpośrednio na telefonie z Androidem,
+- `rattletown-1.0.0-build5.xcarchive`: do TestFlight, przez konto dodane w Xcode:
 
 ```bash
-npm run mobile:sync
-cd android && ./gradlew bundleRelease   # app/build/outputs/bundle/release/app-release.aab
+xcodebuild -exportArchive -archivePath builds/rattletown-1.0.0-build5.xcarchive -exportOptionsPlist ios/TestFlight.plist -exportPath builds/export -allowProvisioningUpdates
 ```
+
+Pliki na Androida podpisuje klucz do przesyłania, który leży poza repozytorium. W `~/.gradle/gradle.properties` wpisz `RATTLETOWN_UPLOAD_STORE_FILE` (pełna ścieżka), `RATTLETOWN_UPLOAD_STORE_PASSWORD`, `RATTLETOWN_UPLOAD_KEY_ALIAS` i `RATTLETOWN_UPLOAD_KEY_PASSWORD`. Google Play podpisuje grę własnym kluczem, więc wersji ze sklepu i z pliku APK nie da się zainstalować jednej na drugiej: najpierw trzeba odinstalować poprzednią.
 
 Przeglądarka w aplikacji nie umie przyjmować połączeń, więc robi to kod natywny: `LanPlugin.swift` i `LanPlugin.java`, oba według `src/lan/lanPlugin.ts` (TCP, port 25670, wyszukiwanie przez Bonjour). Emulator Androida dołączy do gry w symulatorze iOS pod adresem `10.0.2.2`.
 

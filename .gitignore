@@ -1,6 +1,7 @@
 node_modules
 dist
 dist-server
+builds
 playwright-report
 test-results
 blob-report
