@@ -18,6 +18,7 @@
     "test:e2e": "playwright test",
     "verify": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build && npm run test:e2e",
     "mobile:sync": "vite build && tsx tools/mobile/config.ts && cap sync",
+    "mobile:build": "npm run mobile:sync && tsx tools/mobile/build.ts android && tsx tools/mobile/build.ts ios",
     "mobile:ios": "npm run mobile:sync && cap open ios",
     "mobile:android": "npm run mobile:sync && cap open android"
   },

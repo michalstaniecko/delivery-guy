@@ -7,6 +7,7 @@ export default tseslint.config(
     ignores: [
       'dist',
       'dist-server',
+      'builds',
       'ios',
       'android',
       'node_modules',

@@ -1,5 +1,6 @@
 dist
 dist-server
+builds
 node_modules
 playwright-report
 test-results
